@@ -7,8 +7,6 @@ import { validateCommand } from '../src/commands/validate.js';
 import { previewCommand } from '../src/commands/preview.js';
 import { runCommand } from '../src/commands/run.js';
 import { watchCommand } from '../src/commands/watch.js';
-import { serveCommand } from '../src/commands/serve.js';
-import { interactiveCommand } from '../src/commands/interactive.js';
 import { themeCommand } from '../src/commands/theme.js';
 import { localeCommand } from '../src/commands/locale.js';
 import { connectorCommand } from '../src/commands/connector.js';
@@ -30,12 +28,15 @@ import {
   schemaDeleteCommand,
 } from '../src/commands/schema.js';
 import { formioConvertCommand } from '../src/commands/formio-convert.js';
+import { createExportCommand } from '../src/commands/export-ifc.js';
 import { loadConfig } from '../src/utils/config.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json');
 
 const program = new Command();
+const interactiveCommand = async (options) =>
+  (await import('../src/commands/interactive.js')).interactiveCommand(options);
 
 program.name('form0').description('CLI tools for form0-powered forms').version(version);
 
@@ -44,7 +45,7 @@ await loadConfig();
 
 // Check if no arguments provided - enter interactive mode
 if (process.argv.length === 2) {
-  interactiveCommand();
+  await interactiveCommand();
 } else {
   // Traditional command mode
   program
@@ -74,6 +75,8 @@ if (process.argv.length === 2) {
     .argument('<schema>', 'Path to schema JSON file')
     .description('Print a summary of form fields')
     .action(previewCommand);
+
+  program.addCommand(createExportCommand());
 
   program
     .command('run')
@@ -105,7 +108,7 @@ if (process.argv.length === 2) {
     .option('--app', 'Start the project dev server command from form0.config.js')
     .option('--public-url <url>', 'Override the public app URL used by structured Expo dev servers')
     .description('Start development server with live form preview')
-    .action(serveCommand);
+    .action(async (...args) => (await import('../src/commands/serve.js')).serveCommand(...args));
 
   const schemaProgram = program
     .command('schema')
@@ -308,5 +311,5 @@ if (process.argv.length === 2) {
     .description('Remove local forms that were confirmed deleted in Reform')
     .action((options) => reformSyncPruneCommand(options));
 
-  program.parse();
+  await program.parseAsync();
 }

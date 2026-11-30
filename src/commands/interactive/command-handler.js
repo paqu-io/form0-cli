@@ -15,6 +15,7 @@ import fs from 'fs-extra';
 import { ensureMissingKeysForSchema } from '../../utils/ensure-missing-keys.js';
 import { handleReformCommand } from '../reform.js';
 import { parseInteractiveFormioConvertArgs, runFormioConvertCommand } from '../formio-convert.js';
+import { runInteractiveExport } from '../export-ifc.js';
 import { getServerModeAvailability, parseInteractiveInput } from './command-catalog.js';
 
 /**
@@ -66,7 +67,7 @@ export class CommandHandler {
    * Handle incoming commands
    */
   async handleCommand(input) {
-    const { command, args } = parseInteractiveInput(input);
+    const { command, args, normalized } = parseInteractiveInput(input);
 
     try {
       if (this.aiManager && this.aiManager.isActive()) {
@@ -175,6 +176,10 @@ export class CommandHandler {
 
         case 'schema':
           await this.handleSchemaCommand(args);
+          break;
+
+        case 'export':
+          await runInteractiveExport(normalized.slice(command.length));
           break;
 
         case 'ai':

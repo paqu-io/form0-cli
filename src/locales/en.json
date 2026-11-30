@@ -516,6 +516,7 @@
     "schemaImportCommand": "    schema import <csv> [json]    Convert CSV to JSON schema",
     "schemaExportCommand": "    schema export [csv] [json]    Export current schema to CSV",
     "schemaConvertCommand": "    schema convert formio <json>  [PREVIEW] Convert a Form.io schema to form0",
+    "exportIfcCommand": "    export ifc <plan.json>  Export a BuildingPlan to IFC",
     "schemaConvertOptions": "      options: --output <json>, --report <json>, --dry-run, --allow-lossy, --force",
     "schemaNewCommand": "    schema new                    Create a new schema",
     "schemaDeleteCommand": "    schema delete [name]          Delete a schema",

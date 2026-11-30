@@ -553,6 +553,7 @@
     "schemaImportCommand": "    schema import <csv> [json]  Convertir un CSV en schéma JSON",
     "schemaExportCommand": "    schema export [csv] [json]  Exporter le schéma courant en CSV",
     "schemaConvertCommand": "    schema convert formio <json>  [PREVIEW] Convertir un schéma Form.io en form0",
+    "exportIfcCommand": "    export ifc <plan.json>  Exporter un plan de bâtiment en IFC",
     "schemaConvertOptions": "      options : --output <json>, --report <json>, --dry-run, --allow-lossy, --force",
     "schemaNewCommand": "    schema new           Créer un nouveau schéma",
     "schemaDeleteCommand": "    schema delete [name] Supprimer un schéma",

@@ -79,6 +79,13 @@ const COMMAND_CATALOG = Object.freeze([
     serverHelpKeys: ['interactive.serverMode.schemaCommands'],
     completions: ['import', 'export', 'convert', 'edit', 'keys', 'new', 'delete'],
   },
+  {
+    name: 'export',
+    aliases: [],
+    server: true,
+    serverHelpKeys: ['help.exportIfcCommand'],
+    completions: ['ifc', '-o', '--output', '--schema'],
+  },
   { name: 'ai', aliases: [], server: true, serverHelpKeys: ['help.aiCommand'] },
   {
     name: 'reform',
