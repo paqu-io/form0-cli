@@ -11,6 +11,11 @@ const SERVE_SUBCOMMANDS = [
   '--no-diagnostics',
 ];
 
+const EXPORT_OPTIONS = new Map([
+  ['ifc', ['-o', '--output', '--schema']],
+  ['bot', ['-o', '--output', '--scope-iri', '--source-revision', '--source-plan-iri']],
+]);
+
 const COMMAND_CATALOG = Object.freeze([
   { name: 'help', aliases: ['h'], server: true, serverHelpKeys: ['help.helpCommand'] },
   { name: 'init', aliases: [], server: false },
@@ -83,8 +88,9 @@ const COMMAND_CATALOG = Object.freeze([
     name: 'export',
     aliases: [],
     server: true,
-    serverHelpKeys: ['help.exportIfcCommand'],
-    completions: ['ifc', '-o', '--output', '--schema'],
+    serverHelpKeys: ['help.exportIfcCommand', 'help.exportBotCommand'],
+    completions: ([format]) =>
+      format ? (EXPORT_OPTIONS.get(format) ?? []) : EXPORT_OPTIONS.keys(),
   },
   { name: 'ai', aliases: [], server: true, serverHelpKeys: ['help.aiCommand'] },
   {
@@ -135,8 +141,9 @@ export function getInteractiveCommand(command) {
   return COMMAND_BY_NAME.get(String(command || '').toLowerCase()) || null;
 }
 
-export function getInteractiveCommandCompletions(command) {
-  return [...(getInteractiveCommand(command)?.completions || [])];
+export function getInteractiveCommandCompletions(command, args = []) {
+  const completions = getInteractiveCommand(command)?.completions;
+  return [...(typeof completions === 'function' ? completions(args) : (completions ?? []))];
 }
 
 export function getServerModeAvailability(command, args = []) {

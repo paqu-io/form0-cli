@@ -554,6 +554,7 @@
     "schemaExportCommand": "    schema export [csv] [json]  Exportar el esquema actual a CSV",
     "schemaConvertCommand": "    schema convert formio <json>  [PREVIEW] Convertir un esquema Form.io a form0",
     "exportIfcCommand": "    export ifc <plan.json>  Exportar un plano de edificio a IFC",
+    "exportBotCommand": "    export bot <plan.json> --scope-iri <iri>  Exportar la topología de un edificio a BOT Turtle",
     "schemaConvertOptions": "      opciones: --output <json>, --report <json>, --dry-run, --allow-lossy, --force",
     "schemaNewCommand": "    schema new           Crear un nuevo esquema",
     "schemaDeleteCommand": "    schema delete [name] Eliminar un esquema",

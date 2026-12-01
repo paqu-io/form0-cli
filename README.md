@@ -220,6 +220,7 @@ workflow are unchanged; Pi's new built-in tools, MCP, and extensions are not ena
 - `schema import <csv> [--force]` / `schema export [csv] [--force]` - Convert JSON ↔ CSV
 - `schema convert formio <json> [options]` - **Preview:** Convert an exported Form.io form schema to form0
 - `export ifc <plan.json> [options]` - Export a BuildingPlan to IFC
+- `export bot <plan.json> --scope-iri <iri> [options]` - Export compact BuildingPlan topology to BOT Turtle
 - `schema keys` - Generate missing field keys
 - `test [dir]` - Run the test.js file in a project
 - `connector <action>` - Manage connectors (install/configure/test/reload/status/remove/uninstall/list)
@@ -243,6 +244,7 @@ form0 schema import <csv> [-o <json>] [-f]
 form0 schema export [csv] [-i <json>] [-f]
 form0 schema convert formio <json> [-o <json>] [--report <json>] [--dry-run] [--allow-lossy] [-f]
 form0 export ifc <plan.json> [-o <model.ifc>] [--schema IFC4|IFC2X3]
+form0 export bot <plan.json> --scope-iri <iri> [-o <building.ttl>]
 form0 test [dir]
 form0 connector <action> [name]
 form0 theme [name]
@@ -269,6 +271,32 @@ form0 export ifc plan-full.json --schema IFC2X3 -o building-compatible.ifc
 The IFC contains storeys, rooms with clear-space geometry, physical walls, hosted doors and windows, and beams and columns with recorded geometry. Full-span, full-width wall beams follow the wall footprint through corners. Hosted openings cut through overlapping wall-beam geometry at the opening's height. The command reports these adjustments, omitted elements, and nominal door and window panel geometry on stderr. The band type stays unspecified when the saved plan has no typed value.
 
 IFC2x3 is a compatibility option. Revit 2023.1 opened the shared-wall test model as Basic Walls with a hosted door. Rectangular walls use the solid's span, and their original axis length is recorded as `Form0_WallSurvey.SurveyAxisLength` when the two lengths differ. The published exporter also emits editable wall representations for some matching mitred pairs. The tested automatic mitre still shows a corner issue in Revit 2023.1. IFC4 is available for reference workflows. Autodesk documents IFC4 and IFC4.3 support for linking in Revit 2027. [Revit 2027 IFC support](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-Model/files/GUID-6708CFD6-0AD7-461F-ADE8-6527423EC895.htm)
+
+### Export BuildingPlan topology to BOT
+
+Use compact `building-plan-geometry` JSON v1 in metres. Starting with a saved record and
+its matching schema, generate it with `exportBuildingPlanGeometry({ schema, record })` from
+a version of form0-core that exposes this function. The BOT command does not accept a raw
+form record or the full v2 plan JSON.
+
+```bash
+form0 export bot plan-compact.json --scope-iri https://survey.example.org/plans/building-42 -o building.ttl
+```
+
+In the interactive shell, start with `export bot` and use the same arguments.
+The scope is an absolute HTTP(S) IRI without credentials, a query, or a fragment.
+Choose a different scope for each plan (including its section and repeatable owner
+where applicable) and keep it stable across revisions. It is not fetched.
+
+The command defaults to a `.ttl` file beside the input. It writes only a
+SHACL-conforming graph and does not overwrite existing files. The Turtle contains
+building topology and source references, not an IFC model or a rendered floor plan.
+When available, add an authoritative snapshot ID with `--source-revision <id>` or a
+link to the exact compact JSON with `--source-plan-iri <iri>`. The exporter includes
+a SHA-256 fingerprint of the compact plan whether or not you supply those options.
+
+`form0-cli` installs the BOT exporter automatically. Node.js applications can also
+install and use [form0-exporter-bot](https://www.npmjs.com/package/form0-exporter-bot) directly.
 
 ## Working with values
 

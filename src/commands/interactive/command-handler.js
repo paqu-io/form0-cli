@@ -15,7 +15,7 @@ import fs from 'fs-extra';
 import { ensureMissingKeysForSchema } from '../../utils/ensure-missing-keys.js';
 import { handleReformCommand } from '../reform.js';
 import { parseInteractiveFormioConvertArgs, runFormioConvertCommand } from '../formio-convert.js';
-import { runInteractiveExport } from '../export-ifc.js';
+import { runInteractiveExport } from '../export.js';
 import { getServerModeAvailability, parseInteractiveInput } from './command-catalog.js';
 
 /**

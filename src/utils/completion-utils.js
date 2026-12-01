@@ -55,7 +55,10 @@ export function completer(line) {
     return [hits, args[1]];
   }
 
-  const commandCompletions = getInteractiveCommandCompletions(command);
+  const commandCompletions = getInteractiveCommandCompletions(
+    command,
+    args.slice(1, -1).filter(Boolean)
+  );
   if (commandCompletions.length > 0 && args.length >= 2) {
     const lastArg = args[args.length - 1];
     const hits = commandCompletions.filter((option) => option.startsWith(lastArg));

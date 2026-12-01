@@ -34,6 +34,10 @@ test('interactive completion follows the command catalog', () => {
   assert.ok(completer('serve --a')[0].includes('--app'));
   assert.ok(completer('serve --p')[0].includes('--public-url'));
   assert.ok(completer('conn st')[0].includes('status'));
+  assert.deepEqual(completer('export b')[0], ['bot']);
+  assert.deepEqual(completer('export bot --sc')[0], ['--scope-iri']);
+  assert.deepEqual(completer('export ifc --sc')[0], ['--schema']);
+  assert.equal(getServerModeAvailability('export', ['bot']).allowed, true);
 });
 
 test('server-mode help reuses the main help lines, aligned, with help last', async () => {

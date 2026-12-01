@@ -17,6 +17,7 @@ const ROOT_HELP_COMMAND_KEYS = [
   'schemaExportCommand',
   'schemaConvertCommand',
   'exportIfcCommand',
+  'exportBotCommand',
   'schemaNewCommand',
   'schemaDeleteCommand',
   'schemaEditCommand',
@@ -131,6 +132,7 @@ export function showHelp({ serverMode = false } = {}) {
   console.log(colors.text(command('aiCommand')));
   console.log(colors.text(command('schemaKeysCommand')));
   console.log(colors.text(command('exportIfcCommand')));
+  console.log(colors.text(command('exportBotCommand')));
   console.log();
   console.log(colors.accent1(t('help.engineOperations')));
   console.log(colors.text(command('runCommand')));

@@ -28,7 +28,7 @@ import {
   schemaDeleteCommand,
 } from '../src/commands/schema.js';
 import { formioConvertCommand } from '../src/commands/formio-convert.js';
-import { createExportCommand } from '../src/commands/export-ifc.js';
+import { createExportCommand } from '../src/commands/export.js';
 import { loadConfig } from '../src/utils/config.js';
 
 const require = createRequire(import.meta.url);
