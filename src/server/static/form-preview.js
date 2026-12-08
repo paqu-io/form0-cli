@@ -135,21 +135,24 @@ let settingsThicknessAnchorSelect = null;
 let settingsInheritedChangeSelect = null;
 let settingsSharedWallSelect = null;
 
-/** A labelled settings select with optional help text, appended to `group`. */
+/** A settings select under its label, as one row (the Record preview group's layout), appended to `group`. */
 function appendSettingsSelect(group, id, label, options) {
-  const labelElement = document.createElement('label');
-  labelElement.htmlFor = id;
-  labelElement.textContent = label;
+  const row = document.createElement('label');
+  row.className = 'settings-form-row';
+  row.htmlFor = id;
+  const text = document.createElement('span');
+  text.textContent = label;
   const select = document.createElement('select');
   select.id = id;
   select.className = 'settings-select';
-  for (const [value, text] of options) {
+  for (const [value, optionText] of options) {
     const option = document.createElement('option');
     option.value = value;
-    option.textContent = text;
+    option.textContent = optionText;
     select.appendChild(option);
   }
-  group.append(labelElement, select);
+  row.append(text, select);
+  group.appendChild(row);
   return select;
 }
 const DEFAULT_LABEL_VISIBILITY = {
@@ -277,9 +280,10 @@ function ensureSettingsDialog() {
   body.appendChild(settingsKeyModeSelect);
   body.appendChild(previewEvents.settings());
 
-  const editing = document.createElement('fieldset');
+  const editing = document.createElement('div');
   editing.className = 'settings-group';
-  const editingTitle = document.createElement('legend');
+  const editingTitle = document.createElement('div');
+  editingTitle.className = 'settings-group-title';
   editingTitle.textContent = translations.buildingPlanEditing || 'Building Plan Editing';
   editing.appendChild(editingTitle);
   for (const [key, label] of [
@@ -302,51 +306,35 @@ function ensureSettingsDialog() {
     editing.appendChild(wrapper);
     settingsEditingCheckboxes[key] = checkbox;
   }
-  const policyLabel = document.createElement('label');
-  policyLabel.htmlFor = 'settings-building-plan-inheritedChangePolicy';
-  policyLabel.textContent =
-    translations.buildingPlanInheritedPolicy || 'When topology changes inherited physical values';
-  settingsInheritedChangeSelect = document.createElement('select');
-  settingsInheritedChangeSelect.id = policyLabel.htmlFor;
-  settingsInheritedChangeSelect.className = 'settings-select';
-  for (const [value, label] of [
-    ['ask', translations.buildingPlanInheritedAsk || 'Preview and ask'],
+  settingsInheritedChangeSelect = appendSettingsSelect(
+    editing,
+    'settings-building-plan-inheritedChangePolicy',
+    translations.buildingPlanInheritedPolicy || 'When topology changes inherited physical values',
     [
-      'apply',
-      translations.buildingPlanInheritedApply || 'Apply new defaults automatically (default)',
-    ],
-  ]) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = label;
-    settingsInheritedChangeSelect.appendChild(option);
-  }
+      ['ask', translations.buildingPlanInheritedAsk || 'Preview and ask'],
+      [
+        'apply',
+        translations.buildingPlanInheritedApply || 'Apply new defaults automatically (default)',
+      ],
+    ]
+  );
   settingsInheritedChangeSelect.value = currentEditingPolicy.inheritedChangePolicy;
-  editing.append(policyLabel, settingsInheritedChangeSelect);
-  const anchorLabel = document.createElement('label');
-  anchorLabel.htmlFor = 'settings-building-plan-thicknessAnchor';
-  anchorLabel.textContent =
-    translations.buildingPlanThicknessAnchor || 'When changing wall thickness';
-  settingsThicknessAnchorSelect = document.createElement('select');
-  settingsThicknessAnchorSelect.id = anchorLabel.htmlFor;
-  settingsThicknessAnchorSelect.className = 'settings-select';
-  for (const [value, label] of [
-    ['room_face', translations.buildingPlanAnchorFace || 'Keep active room face fixed (default)'],
-    ['midline', translations.buildingPlanAnchorMidline || 'Keep wall midline fixed'],
-  ]) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = label;
-    settingsThicknessAnchorSelect.appendChild(option);
-  }
+  settingsThicknessAnchorSelect = appendSettingsSelect(
+    editing,
+    'settings-building-plan-thicknessAnchor',
+    translations.buildingPlanThicknessAnchor || 'When changing wall thickness',
+    [
+      ['room_face', translations.buildingPlanAnchorFace || 'Keep active room face fixed (default)'],
+      ['midline', translations.buildingPlanAnchorMidline || 'Keep wall midline fixed'],
+    ]
+  );
   settingsThicknessAnchorSelect.value = currentEditingPolicy.thicknessAnchor;
-  settingsInheritedChangeSelect.value = currentEditingPolicy.inheritedChangePolicy;
   const anchorHelp = document.createElement('div');
   anchorHelp.className = 'settings-group-description';
   anchorHelp.textContent =
     translations.buildingPlanAnchorHelp ||
     'Applies to future edits. Floor-wide changes use the wall reference face when no room is active.';
-  editing.append(anchorLabel, settingsThicknessAnchorSelect, anchorHelp);
+  editing.appendChild(anchorHelp);
   settingsSharedWallSelect = appendSettingsSelect(
     editing,
     'settings-building-plan-sharedWallDrag',
