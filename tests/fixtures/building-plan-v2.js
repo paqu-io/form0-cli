@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import {
   expandBuildingPlanSchema,
   createBuildingPlanSession,
@@ -39,6 +38,7 @@ export function fixture(nodeOverrides = null) {
       ...(nodeOverrides ? { default_wall_height: 3 } : {}),
     },
   }).created.id;
+  // One wall thickness apart: the rooms share a wall where they face each other.
   for (const [x, y] of [
     [0, 0],
     [3, 3.2],
@@ -49,17 +49,11 @@ export function fixture(nodeOverrides = null) {
       rectangle: { x, y, width: 5, height: 3 },
       values: { room_name: { choice: [{ value: 'bedroom', label: 'Bedroom' }], other: [] } },
     });
-  const floor = domain.getSnapshot().floors[0];
-  const faceId = floor.rooms[0].faces[2].id;
-  assert.equal(
-    domain.apply({
-      type: 'bind_faces',
-      floorId,
-      referenceFaceId: faceId,
-      faceId: floor.rooms[1].faces[0].id,
-    }).status,
-    'applied'
-  );
+  // The first room's face on the shared wall.
+  const [first, second] = domain.getSnapshot().floors[0].rooms;
+  const faceId = first.faces.find((face) =>
+    second.faces.some((other) => other.wallId === face.wallId)
+  ).id;
   const record = writeBuildingPlanRecord({ meta, plan: domain.getSnapshot() });
   record.repeatable[nodes.floors.preferredKey][0].id = 0;
   return { ...expanded, meta, nodes, record, floorId, faceId };

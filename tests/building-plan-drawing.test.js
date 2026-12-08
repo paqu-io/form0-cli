@@ -22,9 +22,12 @@ function canvas() {
   });
 }
 
+// Each room's remainder of the shared wall (W3 on the first room, W5 on the second) moves away
+// from the room: the junction with the other room is rebuilt mid-drag, and the other room only
+// gains junction points.
 for (const [roomIndex, label, deltaY] of [
-  [0, 'W3.2', 40],
-  [1, 'W3.1', -40],
+  [0, 'W3', 40],
+  [1, 'W5', -40],
 ])
   for (const type of ['move', 'resize'])
     test(`a ${type} reaches its full endpoint across junction reconstruction (${label})`, async () => {

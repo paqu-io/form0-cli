@@ -38,21 +38,20 @@ for (const jog of [false, true])
         });
       let result = await command({ action: 'open-row', parentScopeId: started.scopes[0].scopeId });
       scopeId = result.scopes.find((scope) => scope.instancePath.length === 1).scopeId;
+      // The jog: the first room's remainder W3 moves 1 m into the room.
       if (jog) {
-        for (const [label, distance] of [
-          ['W3.2', -1],
-          ['W3', 1],
-        ]) {
-          const floor = readBuildingPlanRecord({ meta: f.meta, record: result.state }).floors[0];
-          const face = floor.rooms[0].faces.find(
-            (face) => floor.walls.find((wall) => wall.id === face.wallId).autoLabel === label
-          );
-          result = await command({
-            action: 'building-plan-operation',
-            operation: { type: 'resize_face', floorId: f.floorId, faceId: face.id, distance },
-          });
-          assert.deepEqual(result.issues, []);
-        }
+        const floor = readBuildingPlanRecord({ meta: f.meta, record: result.state }).floors[0];
+        const face = floor.rooms[0].faces.find(
+          (face) => floor.walls.find((wall) => wall.id === face.wallId).autoLabel === 'W3'
+        );
+        result = await command({
+          action: 'building-plan-operation',
+          operation: { type: 'resize_face', floorId: f.floorId, faceId: face.id, distance: -1 },
+        });
+        assert.deepEqual(result.issues, []);
+        const [room] = readBuildingPlanRecord({ meta: f.meta, record: result.state }).floors[0]
+          .rooms;
+        assert.deepEqual([...new Set(room.vertices.map((point) => point.y))].sort(), [0, 2, 3]);
       }
       const renderer = new FormRenderer();
       renderer.setSchema(f.schema, {

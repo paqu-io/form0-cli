@@ -129,18 +129,14 @@ let managedSubmitting = false;
 const FIELD_KEY_MODE_STORAGE_KEY = 'form0-cli-field-key-mode';
 const LABEL_VISIBILITY_STORAGE_KEY = 'form0-cli-label-visibility';
 const EDITING_POLICY_STORAGE_KEY = 'form0-cli-building-plan-editing';
-const ENGINE_STORAGE_KEY = 'form0-cli-building-plan-engine';
 let currentEditingPolicy = normalizeBuildingPlanEditingPolicy();
-// Geometry engine for BuildingPlan edits: today's engine, or the derived core (until the switch).
-let currentDerivedCommands = false;
 let settingsEditingCheckboxes = {};
 let settingsThicknessAnchorSelect = null;
 let settingsInheritedChangeSelect = null;
 let settingsSharedWallSelect = null;
-let settingsEngineSelect = null;
 
 /** A labelled settings select with optional help text, appended to `group`. */
-function appendSettingsSelect(group, id, label, options, help) {
+function appendSettingsSelect(group, id, label, options) {
   const labelElement = document.createElement('label');
   labelElement.htmlFor = id;
   labelElement.textContent = label;
@@ -154,12 +150,6 @@ function appendSettingsSelect(group, id, label, options, help) {
     select.appendChild(option);
   }
   group.append(labelElement, select);
-  if (help) {
-    const description = document.createElement('div');
-    description.className = 'settings-group-description';
-    description.textContent = help;
-    group.appendChild(description);
-  }
   return select;
 }
 const DEFAULT_LABEL_VISIBILITY = {
@@ -368,22 +358,9 @@ function ensureSettingsDialog() {
           'Move it towards the neighbour, widen it away from it (default)',
       ],
       ['move_wall', translations.buildingPlanSharedWallMove || 'Move the whole wall both ways'],
-    ],
-    translations.buildingPlanSharedWallHelp || 'Applies with the derived geometry engine.'
+    ]
   );
   settingsSharedWallSelect.value = currentEditingPolicy.sharedWallDrag;
-  settingsEngineSelect = appendSettingsSelect(
-    editing,
-    'settings-building-plan-engine',
-    translations.buildingPlanEngine || 'Geometry engine',
-    [
-      ['current', translations.buildingPlanEngineCurrent || 'Current (default)'],
-      ['derived', translations.buildingPlanEngineDerived || 'Derived (experimental)'],
-    ],
-    translations.buildingPlanEngineHelp ||
-      'The derived engine is under test. Changing the engine restarts the preview.'
-  );
-  settingsEngineSelect.value = currentDerivedCommands ? 'derived' : 'current';
   body.appendChild(editing);
 
   const labelGroup = document.createElement('div');
@@ -493,7 +470,6 @@ function openSettingsDialog() {
   settingsThicknessAnchorSelect.value = currentEditingPolicy.thicknessAnchor;
   settingsInheritedChangeSelect.value = currentEditingPolicy.inheritedChangePolicy;
   settingsSharedWallSelect.value = currentEditingPolicy.sharedWallDrag;
-  settingsEngineSelect.value = currentDerivedCommands ? 'derived' : 'current';
   pendingFieldKeyMode = currentFieldKeyMode;
   if (settingsKeyModeSelect) {
     settingsKeyModeSelect.value = pendingFieldKeyMode;
@@ -555,17 +531,12 @@ function saveSettingsDialog() {
     inheritedChangePolicy: settingsInheritedChangeSelect.value,
     sharedWallDrag: settingsSharedWallSelect.value,
   });
-  const derivedCommands = settingsEngineSelect.value === 'derived';
-  const engineChanged = derivedCommands !== currentDerivedCommands;
-  currentDerivedCommands = derivedCommands;
   try {
     localStorage.setItem(EDITING_POLICY_STORAGE_KEY, JSON.stringify(currentEditingPolicy));
-    localStorage.setItem(ENGINE_STORAGE_KEY, derivedCommands ? 'derived' : 'current');
   } catch {
     /* Preferences may be unavailable in private browsing. */
   }
   formRenderer.setBuildingPlanEditingPolicy(currentEditingPolicy);
-  formRenderer.setBuildingPlanDerivedCommands(currentDerivedCommands);
   currentFieldKeyMode = pendingFieldKeyMode;
   persistFieldKeyModePreference(currentFieldKeyMode);
 
@@ -581,8 +552,7 @@ function saveSettingsDialog() {
   }
 
   closeSettingsDialog();
-  // Each session keeps the engine it started with: a new engine needs new sessions.
-  if (restartEvents || engineChanged) {
+  if (restartEvents) {
     formStateManager.preserveCurrentValues();
     renderForm();
   }
@@ -605,7 +575,6 @@ formRenderer.setStateManager(formStateManager);
 const operationProcessor = new OperationProcessor(formStateManager);
 const previewEventClient = createPreviewEventClient({
   getBuildingPlanEditingPolicy: () => currentEditingPolicy,
-  getBuildingPlanDerivedCommands: () => currentDerivedCommands,
   accept: (result, request) => previewEvents.accept(result, request),
   present: (operations, respond) => operationProcessor.processPresentations(operations, respond),
   getRecordOptions: () => ({
@@ -690,13 +659,7 @@ try {
 } catch {
   currentEditingPolicy = normalizeBuildingPlanEditingPolicy();
 }
-try {
-  currentDerivedCommands = localStorage.getItem(ENGINE_STORAGE_KEY) === 'derived';
-} catch {
-  currentDerivedCommands = false;
-}
 formRenderer.setBuildingPlanEditingPolicy(currentEditingPolicy);
-formRenderer.setBuildingPlanDerivedCommands(currentDerivedCommands);
 
 /**
  * Trigger a form event

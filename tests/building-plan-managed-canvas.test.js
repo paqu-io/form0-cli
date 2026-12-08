@@ -113,11 +113,12 @@ for (const security of ['safe', 'trusted'])
               return result;
             },
           });
+          // Splitting the shared wall that holds the answer asks whether to copy it.
           const result = await managed.apply({
-            type: 'resize_face',
+            type: 'split_face',
             floorId: f.floorId,
-            faceId: initial.floors[0].rooms[0].faces[1].id,
-            distance: 1,
+            faceId: f.faceId,
+            offset: 1,
           });
           assert.equal(
             shown.length,
@@ -137,16 +138,18 @@ for (const security of ['safe', 'trusted'])
             assert.equal(result, null);
             assert.deepEqual(final, initial);
           } else {
-            assert.equal(result.status, 'applied');
-            assert.equal(Math.max(...final.floors[0].rooms[0].vertices.map((point) => point.x)), 6);
+            // An applied split returns its new cut, to select.
+            assert.equal(result.type, 'editing_cut');
             assert.deepEqual(
               readBuildingPlanRecord({ meta: f.meta, record: client.getCommittedState() }),
               initial
             );
-            assert.ok(
-              final.floors[0].walls.some(
+            // Both pieces keep the answer.
+            assert.equal(
+              final.floors[0].walls.filter(
                 (wall) => wall.overrides.survey_note === 'Keep this inspection answer'
-              )
+              ).length,
+              2
             );
             await managed.history('undo');
             assert.deepEqual(
