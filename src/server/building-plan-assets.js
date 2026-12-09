@@ -30,15 +30,19 @@ export function buildingPlanAssets(coreEntry = import.meta.resolve('form0-core')
   return result;
 }
 
+// A page load fetches every module, and a reload revalidates each one: count in page loads.
+const PAGE_LOADS_PER_MINUTE = 25;
+
 /** Serve the plan's browser modules (`buildingPlanAssets`), under one per-client request limit. */
 export function serveBuildingPlanAssets(app) {
+  const assets = buildingPlanAssets();
   const corePlanAssetLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: 1000,
+    limit: assets.size * PAGE_LOADS_PER_MINUTE,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
   });
-  for (const [route, file] of buildingPlanAssets()) {
+  for (const [route, file] of assets) {
     app.get(route, corePlanAssetLimiter, (_req, res) => res.sendFile(file));
   }
 }
