@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
+import { rateLimit } from 'express-rate-limit';
 
 /** Expose only the statically reachable portable modules, never an unrestricted source folder. */
 export function buildingPlanAssets(coreEntry = import.meta.resolve('form0-core')) {
@@ -27,4 +28,17 @@ export function buildingPlanAssets(coreEntry = import.meta.resolve('form0-core')
   };
   visit('building-plan/browser.js');
   return result;
+}
+
+/** Serve the plan's browser modules (`buildingPlanAssets`), under one per-client request limit. */
+export function serveBuildingPlanAssets(app) {
+  const corePlanAssetLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 1000,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+  });
+  for (const [route, file] of buildingPlanAssets()) {
+    app.get(route, corePlanAssetLimiter, (_req, res) => res.sendFile(file));
+  }
 }
