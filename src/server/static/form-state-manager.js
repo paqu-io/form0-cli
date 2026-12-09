@@ -1066,7 +1066,9 @@ export class FormStateManager {
   updateFieldRequired(field, container, isRequired) {
     if (isRequired === undefined) return;
     const label = container?.querySelector?.(':scope > .field-label-row > label');
-    if (label) label.textContent = `${field.label || field.data_name}${isRequired ? ' *' : ''}`;
+    // The label renderField drew: a plan field's is presented (its unit and translation, G29).
+    const shown = this.formRenderer.presentation?.field(field) ?? field;
+    if (label) label.textContent = `${shown.label || shown.data_name}${isRequired ? ' *' : ''}`;
   }
 
   updateFieldValidation(field, container, value, isRequired, errorMessage) {

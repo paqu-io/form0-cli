@@ -62,3 +62,31 @@ test('an untouched displayed measurement preserves its exact accepted value on b
   input.value = '300';
   assert.equal(state.readFieldValue(field, container), 0.3);
 });
+
+test('a required-state update keeps the presented label: unit and translation (G29)', () => {
+  const expanded = expandBuildingPlanSchema({
+    form: { elements: [{ type: 'BuildingPlanSection', key: 'plan', data_name: 'plan' }] },
+  });
+  const nodes = expanded.buildingPlanMeta[0].repeatablesByNodeKey;
+  const labelAfterUpdate = (locale, node, dataName, required) => {
+    const renderer = new FormRenderer();
+    renderer.locale = locale;
+    renderer.setSchema(expanded.schema, { buildingPlanMeta: expanded.buildingPlanMeta });
+    const state = new FormStateManager(renderer);
+    const label = { textContent: '' };
+    state.updateFieldRequired(
+      nodes[node].fieldsByOriginalDataName[dataName].field,
+      { querySelector: () => label },
+      required
+    );
+    return label.textContent;
+  };
+  // The schema says "Thickness (m)"; the value is shown in millimetres, so the label must say so.
+  assert.equal(labelAfterUpdate('en', 'walls', 'wall_thickness', true), 'Thickness [mm] *');
+  assert.equal(labelAfterUpdate('en', 'walls', 'wall_height', false), 'Height [m]');
+  assert.equal(labelAfterUpdate('es', 'walls', 'wall_thickness', true), 'Espesor [mm] *');
+  assert.equal(
+    labelAfterUpdate('es', 'floors', 'floor_exterior_wall_thickness', true),
+    'Espesor predominante de muros exteriores [mm] *'
+  );
+});
