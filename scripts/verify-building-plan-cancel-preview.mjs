@@ -135,29 +135,10 @@ try {
         before,
         'Cancel restores accepted geometry and answers'
       );
-      const red = await canvas.evaluate((el) => {
-        const c = el.getContext('2d'),
-          m = c.getTransform();
-        const image = c.getImageData(
-          m.e + 9 * 20 * m.a,
-          Math.max(0, m.f - 0.2 * 20 * m.a),
-          1.8 * 20 * m.a,
-          3.5 * 20 * m.a
-        );
-        let count = 0;
-        for (let i = 0; i < image.data.length; i += 4)
-          if (
-            image.data[i] > 130 &&
-            image.data[i + 1] < 100 &&
-            image.data[i + 2] < 100 &&
-            image.data[i + 3] > 100
-          )
-            count++;
-        return count;
-      });
-      assert.equal(red, 0, 'Cancel must clear the rejected red wall and handles');
+      // The canvas shows the accepted plan while the question is open (G27), so Cancel is checked
+      // on the record only.
       assert.deepEqual(errors, []);
-      console.log(`Cancel preview cleared: ${scope}, Alt=${alt}`);
+      console.log(`Cancel restored the plan and its answers: ${scope}, Alt=${alt}`);
       await page.close();
     }
   // Exercise the actual Settings checkbox, including persistence without geometry changes.

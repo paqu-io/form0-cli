@@ -24,7 +24,15 @@
     "release:check": "npm run check && npm run security:audit:prod && npm run package:check",
     "generate-localazy-config": "node scripts/generate-localazy-config.js",
     "localazy:upload": "npm run generate-localazy-config && localazy upload",
-    "localazy:download": "npm run generate-localazy-config && localazy download"
+    "localazy:download": "npm run generate-localazy-config && localazy download",
+    "verify:building-plan:cancel-preview": "node scripts/verify-building-plan-cancel-preview.mjs",
+    "verify:building-plan:continuous-drag": "node scripts/verify-building-plan-continuous-drag.mjs",
+    "verify:building-plan:default-boundaries": "node scripts/verify-building-plan-default-boundaries.mjs",
+    "verify:building-plan:junctions": "node scripts/verify-building-plan-junctions.mjs",
+    "verify:building-plan:preview-drawing": "node scripts/verify-building-plan-preview-drawing.mjs",
+    "verify:building-plan:preview-editors": "node scripts/verify-building-plan-preview-editors.mjs",
+    "verify:building-plan:preview-thickness": "node scripts/verify-building-plan-preview-thickness.mjs",
+    "verify:building-plan:preview-walls": "node scripts/verify-building-plan-preview-walls.mjs"
   },
   "bin": {
     "form0": "./bin/form0.js"

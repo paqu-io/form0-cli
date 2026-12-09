@@ -27,7 +27,7 @@ const recordFor = () =>
   writeBuildingPlanRecord({ meta: f.meta, record: f.record, plan: domain.getSnapshot() });
 for (const [label, distance] of [
   ['W2', 6.2],
-  ['W3.2', 3.2],
+  ['W3', 3.2],
 ]) {
   const plan = domain.getSnapshot(),
     record = recordFor();
@@ -205,12 +205,22 @@ try {
     );
     await command(page, 'open-row', () => control(page, room.id, 'edit').click());
     await command(page, 'open-row', () => control(page, wall.id, 'edit').click());
-    const thickness = f.nodes.walls.fieldsByOriginalDataName.wall_thickness_m.dataName;
+    const thickness = f.nodes.walls.fieldsByOriginalDataName.wall_thickness.dataName;
     await row(page, wall.id).locator(`[data-name="${thickness}"] input`).fill('800');
     const saved = await command(page, 'accept-row', () => control(page, wall.id, 'save').click());
     const plan = readBuildingPlanRecord({ meta: f.meta, record: saved.state }),
       before = readBuildingPlanRecord({ meta: f.meta, record: base });
-    assert.equal(plan.floors[0].walls.length, before.floors[0].walls.length);
+    // The thicker wall moves the other room's face back; the step that leaves is a wall (F4).
+    assert.equal(plan.floors[0].walls.length, before.floors[0].walls.length + 1);
+    assert.ok(
+      plan.floors[0].walls.some(
+        ({ segments: [span] }) =>
+          Math.abs(span.start.x - 8.1) < 1e-6 &&
+          Math.abs(span.end.x - 8.1) < 1e-6 &&
+          Math.abs(Math.abs(span.end.y - span.start.y) - 0.6) < 1e-6
+      ),
+      'The step at x 8.1 is a wall'
+    );
     const scene = buildingPlanCanvasSnapshot({
       meta: f.meta,
       record: saved.state,
@@ -226,7 +236,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      'Real-pointer Room 2 focused thickness Save: completed corner, updated clear outline, fixed active face, no extra owner or dialog.'
+      'Real-pointer Room 2 focused thickness Save: completed corner, updated clear outline, fixed active face, its step a wall, no dialog.'
     );
   }
 } finally {
