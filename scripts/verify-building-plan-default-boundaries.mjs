@@ -302,9 +302,9 @@ try {
             for (let question = 0; result.status === 'pending' && question < 3; question++) {
               const dialog = page.getByRole('alertdialog');
               await dialog.waitFor();
-              let button = dialog.getByRole('button', { name: /^Use new defaults/ });
-              if (!(await button.count()))
-                button = dialog.getByRole('button', { name: 'Copy answers', exact: true });
+              // "Review wall changes" lists the result that applies the edit first: new
+              // defaults, or "Copy answers" (core's `review-question.js`; its labels name values).
+              const button = dialog.locator('.alert-dialog-ok-btn').first();
               const count = replies.length;
               await button.click();
               await until(() =>
