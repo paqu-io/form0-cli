@@ -1,7 +1,6 @@
 import { generateUuidV7 } from './uuid.js';
 import { createDescriptionDialog, createSupportingImageDialog } from './dom-utils.js';
 import { resolveSupportingImageUrl } from './supporting-image-utils.js';
-import { BuildingPlanController } from './building-plan-controller.js';
 import { createSharedBuildingPlanController } from './building-plan-shared-controller.js';
 import { BuildingPlanCanvas } from './building-plan-canvas.js';
 import {
@@ -1539,23 +1538,15 @@ export class FormRenderer {
     let controller = null;
     let canvas = null;
 
-    if (this.formStateManager) {
-      controller =
-        metaEntry?.version === 2
-          ? createSharedBuildingPlanController(
-              this,
-              this.formStateManager,
-              section,
-              contextPath,
-              metaEntry
-            )
-          : new BuildingPlanController(
-              this,
-              this.formStateManager,
-              section,
-              contextPath,
-              metaEntry
-            );
+    // Core makes version 2 plan metadata only; without it the placeholder stays.
+    if (this.formStateManager && metaEntry?.version === 2) {
+      controller = createSharedBuildingPlanController(
+        this,
+        this.formStateManager,
+        section,
+        contextPath,
+        metaEntry
+      );
       canvas = new BuildingPlanCanvas({
         presentation: this.presentation,
         container: canvasContainer,
