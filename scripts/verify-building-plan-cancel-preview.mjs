@@ -58,7 +58,7 @@ try {
     for (const alt of [false, true]) {
       const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
       page.setDefaultTimeout(10000);
-      await page.addInitScript(() =>
+      await page.addInitScript(() => {
         localStorage.setItem(
           'form0-preview-events',
           JSON.stringify({
@@ -67,8 +67,13 @@ try {
             readonly: false,
             fieldInteractions: [],
           })
-        )
-      );
+        );
+        // The CLI copies answers without asking by default; with copying off the drag asks.
+        localStorage.setItem(
+          'form0-cli-building-plan-editing',
+          JSON.stringify({ copyCustomAnswersAutomatically: false })
+        );
+      });
       await page.route('**/api/preview-session', (route) =>
         route.continue({
           postData: JSON.stringify({ ...route.request().postDataJSON(), state: record }),
@@ -135,28 +140,31 @@ try {
         before,
         'Cancel restores accepted geometry and answers'
       );
-      // The canvas shows the accepted plan while the question is open (G27), so Cancel is checked
-      // on the record only.
+      // The canvas shows the drag while the question is open (G27, core); Cancel is checked on the
+      // record.
       assert.deepEqual(errors, []);
       console.log(`Cancel restored the plan and its answers: ${scope}, Alt=${alt}`);
       await page.close();
     }
-  // Exercise the actual Settings checkbox, including persistence without geometry changes.
+  // Exercise the actual Settings checkbox, including persistence without geometry changes. A new
+  // page has no stored Settings: the CLI's default copies answers automatically.
   const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.getByRole('button', { name: 'Open settings', exact: true }).click();
   const checkbox = page.locator('#settings-building-plan-copyCustomAnswersAutomatically');
-  assert.equal(await checkbox.isChecked(), false);
-  await checkbox.check();
-  await page.locator('.settings-modal-footer button.primary-button').click();
-  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
   assert.equal(await checkbox.isChecked(), true);
   await checkbox.uncheck();
   await page.locator('.settings-modal-footer button.primary-button').click();
+  await page.reload();
   await page.getByRole('button', { name: 'Open settings', exact: true }).click();
   assert.equal(await checkbox.isChecked(), false);
+  await checkbox.check();
+  await page.locator('.settings-modal-footer button.primary-button').click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  assert.equal(await checkbox.isChecked(), true);
   await page.close();
-  console.log('CLI auto-copy Settings: off/on/off persisted.');
+  console.log('CLI auto-copy Settings: on by default, then off/on persisted across reloads.');
 } finally {
   await browser.close();
   await new Promise((resolve) => sockets.wss.close(resolve));

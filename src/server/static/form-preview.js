@@ -1,5 +1,5 @@
 import { reviewSubmission } from './submission-review.js';
-import { normalizeBuildingPlanEditingPolicy } from 'form0-core/building-plan';
+import { cliBuildingPlanEditingPolicy } from './building-plan-editing-policy.js';
 import { FormRenderer } from './form-renderer.js';
 import { resolveSupportingImagePath } from './supporting-image-utils.js';
 import { FormStateManager } from './form-state-manager.js';
@@ -129,7 +129,7 @@ let managedSubmitting = false;
 const FIELD_KEY_MODE_STORAGE_KEY = 'form0-cli-field-key-mode';
 const LABEL_VISIBILITY_STORAGE_KEY = 'form0-cli-label-visibility';
 const EDITING_POLICY_STORAGE_KEY = 'form0-cli-building-plan-editing';
-let currentEditingPolicy = normalizeBuildingPlanEditingPolicy();
+let currentEditingPolicy = cliBuildingPlanEditingPolicy();
 let settingsEditingCheckboxes = {};
 let settingsThicknessAnchorSelect = null;
 let settingsInheritedChangeSelect = null;
@@ -511,7 +511,7 @@ function handleSettingsKeyDown(event) {
 
 function saveSettingsDialog() {
   const restartEvents = previewEvents.saveSettings();
-  currentEditingPolicy = normalizeBuildingPlanEditingPolicy({
+  currentEditingPolicy = cliBuildingPlanEditingPolicy({
     ...Object.fromEntries(
       Object.entries(settingsEditingCheckboxes).map(([key, checkbox]) => [key, checkbox.checked])
     ),
@@ -641,11 +641,11 @@ function managedFieldChange(target, fieldName) {
 
 loadLabelVisibilityPreference();
 try {
-  currentEditingPolicy = normalizeBuildingPlanEditingPolicy(
+  currentEditingPolicy = cliBuildingPlanEditingPolicy(
     JSON.parse(localStorage.getItem(EDITING_POLICY_STORAGE_KEY) || '{}')
   );
 } catch {
-  currentEditingPolicy = normalizeBuildingPlanEditingPolicy();
+  currentEditingPolicy = cliBuildingPlanEditingPolicy();
 }
 formRenderer.setBuildingPlanEditingPolicy(currentEditingPolicy);
 
