@@ -25,14 +25,14 @@ test('closed Floor presentation shows Ground floor requirements and preserves Ro
       });
       const row = started.state.repeatable[f.nodes.floors.preferredKey][0];
       for (const name of [
-        'floor_height',
+        'floor_structural_clear_height',
         'floor_interior_wall_thickness',
         'floor_exterior_wall_thickness',
       ])
         assert.equal(row.required[fields[name].dataName], kind === 'ground_floor');
       assert.equal(row.visible[fields.floor_upper_number.dataName], false);
       assert.equal(row.visible[fields.floor_basement_number.dataName], false);
-      assert.equal(row.visible[fields.floor_interior_wall_plaster_thickness.dataName], false);
+      assert.equal(row.visible[fields.floor_interior_plaster_thickness.dataName], false);
       assert.deepEqual(
         readBuildingPlanRecord({ meta: f.meta, record: started.state }),
         readBuildingPlanRecord({ meta: f.meta, record })

@@ -40,15 +40,15 @@ const floorValues = () => ({
     other: [],
   },
   [name('floors', 'floor_elevation')]: 0,
-  [name('floors', 'floor_height')]: 3,
+  [name('floors', 'floor_structural_clear_height')]: 3,
   [name('floors', 'floor_interior_wall_thickness')]: 0.2,
   [name('floors', 'floor_exterior_wall_thickness')]: 0.2,
 });
 /** Two empty floors, the first saved with id 0, the second a sibling with id 'sibling'. */
 export function seed() {
   const session = createBuildingPlanSession();
-  session.apply({ type: 'create_floor', values: { floor_elevation: 0, floor_height: 3 } });
-  session.apply({ type: 'create_floor', values: { floor_elevation: 0, floor_height: 3 } });
+  session.apply({ type: 'create_floor', values: { floor_elevation: 0, floor_structural_clear_height: 3 } });
+  session.apply({ type: 'create_floor', values: { floor_elevation: 0, floor_structural_clear_height: 3 } });
   const record = writeBuildingPlanRecord({ meta, plan: session.getSnapshot() });
   record.repeatable[key('floors')].forEach((floor, index) => {
     floor.id = index ? 'sibling' : 0;
