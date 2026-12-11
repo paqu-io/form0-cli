@@ -1,6 +1,17 @@
 import { expandBuildingPlanSchema } from 'form0-core';
 
-const predefined = ['floors', 'rooms', 'walls', 'columns', 'beams', 'objects', 'doors', 'windows'];
+// Core's plan elements an author can add fields to; wall beams since step 6, 2 (2026-12-11).
+const predefined = [
+  'floors',
+  'rooms',
+  'walls',
+  'columns',
+  'beams',
+  'objects',
+  'doors',
+  'windows',
+  'wall_beams',
+];
 
 /** Virtual authoring entries point at raw configuration; generated definitions are never saved. */
 export function createSchemaAuthoringTree(elements) {

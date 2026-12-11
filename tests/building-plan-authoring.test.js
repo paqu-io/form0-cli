@@ -37,6 +37,37 @@ test('only the plan fields core lets an author route are system routing; the res
     assert.equal(kinds[name], 'protected', name);
 });
 
+test("wall beams have their own entry: core's fields protected, the author's own fields added there", () => {
+  // Step 6, 2 (2026-12-11): core lets an author add fields to wall beams (a "Role", for one); the
+  // CLI listed no wall beams entry, so they could not be added or edited from it.
+  const role = createFieldTemplate('SingleChoiceField', { dataName: 'beam_role' });
+  role.key = 'beam_role';
+  const plan = createFieldTemplate('BuildingPlanSection', { dataName: 'plan' });
+  plan.key = 'plan';
+  plan.node_overrides = { wall_beams: { extra_elements: [role] } };
+  const index = buildSchemaAuthoringIndex([plan]);
+  const entry = index.nodes.find(
+    (node) => node.virtual?.kind === 'predefined' && node.virtual.nodeKey === 'wall_beams'
+  );
+  assert.ok(entry, 'a wall beams entry');
+  const children = index.nodes.filter((node) => node.parent === entry);
+  const system = index.nodes
+    .filter((node) => node.parent === children[0])
+    .map((node) => `${node.virtual.property} ${node.virtual.kind}`);
+  assert.deepEqual(system, [
+    'wall_beam_label protected',
+    'wall_beam_offset protected',
+    'wall_beam_length protected',
+    'wall_beam_width protected',
+    'wall_beam_depth protected',
+    'wall_beam_underside protected',
+  ]);
+  const custom = children.find((node) => node.element === role);
+  assert.ok(custom, "the author's field is in the entry");
+  assert.equal(custom.parentList, plan.node_overrides.wall_beams.extra_elements);
+  assert.equal(entry.virtual.customElements(), plan.node_overrides.wall_beams.extra_elements);
+});
+
 test('virtual predefined, system-routing and inherited-placement entries leave raw definitions intact', () => {
   const field = createFieldTemplate('NumericField', { dataName: 'default_rating' });
   field.key = 'default_rating';
@@ -49,7 +80,7 @@ test('virtual predefined, system-routing and inherited-placement entries leave r
     tree = createSchemaAuthoringTree(schema.form.elements),
     index = buildSchemaAuthoringIndex(schema.form.elements);
   assert.equal(JSON.stringify(schema), before);
-  assert.equal(tree.elements[0].elements.length, 8);
+  assert.equal(tree.elements[0].elements.length, 9);
   assert.ok(index.nodes.some((node) => node.virtual?.kind === 'system'));
   const inherited = index.nodes.find(
     (node) => node.virtual?.kind === 'property' && node.virtual.property === 'fire_rating'
