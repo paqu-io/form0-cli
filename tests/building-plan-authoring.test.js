@@ -7,9 +7,9 @@ import {
 import { createFieldTemplate } from '../src/utils/field-template.js';
 import { formatSchemaPreviewLines } from '../src/utils/display-utils.js';
 
-test("core's receiver fields are protected; its other plan fields stay system routing", () => {
-  // Step 6, 2, unit 3 (2026-12-10): told apart by core's `receiver` binding, no longer by a
-  // `bp_custom_` key.
+test('only the plan fields core lets an author route are system routing; the rest are protected', () => {
+  // Step 6, 2 (2026-12-11): core's `routable` binding decides (a floor's, room's or wall's own
+  // fields); before, the CLI protected only core's receivers and offered routing for the rest.
   const plan = createFieldTemplate('BuildingPlanSection', { dataName: 'plan' });
   plan.key = 'plan';
   const index = buildSchemaAuthoringIndex([plan]);
@@ -17,22 +17,24 @@ test("core's receiver fields are protected; its other plan fields stay system ro
   for (const node of index.nodes)
     if (['protected', 'system'].includes(node.virtual?.kind) && node.virtual.property)
       kinds[`${node.virtual.nodeKey}.${node.virtual.property}`] = node.virtual.kind;
+  const system = Object.keys(kinds).filter((name) => kinds[name] === 'system');
   assert.deepEqual(
-    Object.keys(kinds).filter((name) => kinds[name] === 'protected'),
-    [
-      'rooms.room_elevation',
-      'rooms.room_structural_clear_height',
-      'walls.wall_plaster',
-      'walls.wall_plaster_outside',
-      'walls.wall_plaster_thickness',
-      'walls.wall_plaster_thickness_outside',
-      'walls.wall_ring_beam',
-      'walls.wall_lintel_band',
-      'walls.wall_sill_band',
-    ]
+    system.filter((name) => !name.startsWith('floors.')),
+    ['rooms.room_name', 'walls.wall_label', 'walls.wall_height', 'walls.wall_thickness']
   );
-  assert.equal(kinds['walls.wall_height'], 'system');
   assert.equal(kinds['floors.floor_structural_clear_height'], 'system');
+  for (const name of [
+    'rooms.room_elevation',
+    'walls.wall_plaster_outside',
+    'walls.wall_ring_beam',
+    'doors.door_offset',
+    'doors.door_width',
+    'windows.window_offset',
+    'columns.column_height',
+    'beams.beam_underside',
+    'objects.object_name',
+  ])
+    assert.equal(kinds[name], 'protected', name);
 });
 
 test('virtual predefined, system-routing and inherited-placement entries leave raw definitions intact', () => {

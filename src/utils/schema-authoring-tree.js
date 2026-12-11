@@ -41,13 +41,14 @@ export function createSchemaAuthoringTree(elements) {
             !['storage', 'geometry', 'derived'].includes(item.binding.role) &&
             !['storage', 'geometry', 'derived'].includes(item.binding.storageRole)
         )) {
-          const receiver = item.binding.receiver === true;
+          // Core says which fields an author may route (step 6, 2, 2026-12-11).
+          const routable = item.binding.routable === true;
           const control = {
             ...item.field,
-            label: `${item.field.label} [${receiver ? 'protected receiver' : 'system routing'}]`,
+            label: `${item.field.label} [${routable ? 'system routing' : 'protected'}]`,
           };
           bindings.set(control, {
-            kind: receiver ? 'protected' : 'system',
+            kind: routable ? 'system' : 'protected',
             nodeKey,
             property: item.originalDataName,
             config,
