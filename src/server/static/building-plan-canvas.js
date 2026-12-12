@@ -1175,20 +1175,12 @@ export class BuildingPlanCanvas {
         return;
       }
       let placementPoint = clampPointToRoom(point, roomRect);
-      let wallSegmentIndex = -1;
-      let wallRatio = 0;
       const wallSnap = this.snapPointToWall(placementPoint, room.id);
-      if (wallSnap) {
-        placementPoint = wallSnap.point;
-        wallSegmentIndex = wallSnap.segmentIndex;
-        wallRatio = wallSnap.ratio;
-      }
+      if (wallSnap) placementPoint = wallSnap.point;
       const ratios = getRoomRatios(placementPoint, roomRect);
       const created = await this.controller?.createColumn?.(room.id, {
         centerU: ratios.u,
         centerV: ratios.v,
-        wallSegmentIndex,
-        wallRatio,
         width: DEFAULT_COLUMN_WIDTH_M,
         height: DEFAULT_COLUMN_HEIGHT_M,
         vertical: DEFAULT_COLUMN_VERTICAL_HEIGHT_M,
@@ -1357,9 +1349,6 @@ export class BuildingPlanCanvas {
             endV: beam.endV,
             width: beam.width,
             height: beam.height,
-            wallSegmentIndex: beam.wallSegmentIndex,
-            startRatio: beam.startRatio,
-            endRatio: beam.endRatio,
           },
         };
         this.setHoverState(null);
@@ -1397,9 +1386,6 @@ export class BuildingPlanCanvas {
             endV: beam.endV,
             width: beam.width,
             height: beam.height,
-            wallSegmentIndex: beam.wallSegmentIndex,
-            startRatio: beam.startRatio,
-            endRatio: beam.endRatio,
           },
           roomRect,
         };
@@ -1905,20 +1891,12 @@ export class BuildingPlanCanvas {
         y: point.y + state.offsetY,
       };
       let clamped = clampPointToRoom(center, roomRect);
-      let wallSegmentIndex = -1;
-      let wallRatio = 0;
       const wallSnap = this.snapPointToWall(clamped, column.roomId);
-      if (wallSnap) {
-        clamped = wallSnap.point;
-        wallSegmentIndex = wallSnap.segmentIndex;
-        wallRatio = wallSnap.ratio;
-      }
+      if (wallSnap) clamped = wallSnap.point;
       const ratios = getRoomRatios(clamped, roomRect);
       column.preview = {
         centerU: ratios.u,
         centerV: ratios.v,
-        wallSegmentIndex,
-        wallRatio,
       };
       state.moved = true;
       this.render();
@@ -2077,9 +2055,6 @@ export class BuildingPlanCanvas {
             startV: preview.startV,
             endU: preview.endU,
             endV: preview.endV,
-            wallSegmentIndex: preview.wallSegmentIndex,
-            startRatio: preview.startRatio,
-            endRatio: preview.endRatio,
             width: DEFAULT_BEAM_WIDTH_M,
             height: DEFAULT_BEAM_HEIGHT_M,
           });
@@ -2185,8 +2160,6 @@ export class BuildingPlanCanvas {
           await this.controller?.updateColumn?.(column.id, {
             centerU: preview.centerU,
             centerV: preview.centerV,
-            wallSegmentIndex: preview.wallSegmentIndex,
-            wallRatio: preview.wallRatio,
           });
         }
         if (column.preview) {
@@ -2211,9 +2184,6 @@ export class BuildingPlanCanvas {
             startV: preview.startV,
             endU: preview.endU,
             endV: preview.endV,
-            wallSegmentIndex: preview.wallSegmentIndex,
-            startRatio: preview.startRatio,
-            endRatio: preview.endRatio,
           });
         }
         if (beam.preview) {
@@ -2448,29 +2418,11 @@ export class BuildingPlanCanvas {
     const startRatios = getRoomRatios(start, roomRect);
     const endRatios = getRoomRatios(end, roomRect);
 
-    let wallSegmentIndex = -1;
-    let startRatio = 0;
-    let endRatio = 1;
-
-    if (
-      startSnap &&
-      endSnap &&
-      startSnap.wallId === endSnap.wallId &&
-      startSnap.segmentIndex === endSnap.segmentIndex
-    ) {
-      wallSegmentIndex = startSnap.segmentIndex;
-      startRatio = startSnap.ratio;
-      endRatio = endSnap.ratio;
-    }
-
     return {
       startU: startRatios.u,
       startV: startRatios.v,
       endU: endRatios.u,
       endV: endRatios.v,
-      wallSegmentIndex,
-      startRatio,
-      endRatio,
       startPoint: start,
       endPoint: end,
     };
@@ -2857,11 +2809,6 @@ export class BuildingPlanCanvas {
     const centerV = preview ? preview.centerV : column.centerV;
     const widthMeters = preview && preview.width != null ? preview.width : column.width;
     const heightMeters = preview && preview.height != null ? preview.height : column.height;
-    const wallSegmentIndex =
-      preview && preview.wallSegmentIndex != null
-        ? preview.wallSegmentIndex
-        : column.wallSegmentIndex;
-    const wallRatio = preview && preview.wallRatio != null ? preview.wallRatio : column.wallRatio;
 
     const center = {
       x: roomRect.x + centerU * roomRect.width,
@@ -2892,7 +2839,6 @@ export class BuildingPlanCanvas {
 
     column._renderRect = rect;
     column._renderCenter = center;
-    column._wallAttachment = { segmentIndex: wallSegmentIndex, ratio: wallRatio };
 
     return { center, rect, label, labelAnchor, widthPx, heightPx };
   }
