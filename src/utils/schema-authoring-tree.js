@@ -49,9 +49,14 @@ export function createSchemaAuthoringTree(elements) {
         for (const item of descriptor.fields.filter(
           (item) =>
             item.binding?.system &&
-            // Hidden, written by core: its model, geometry and references (step 6, 2, unit 4).
-            !['storage', 'geometry', 'derived', 'reference'].includes(item.binding.role) &&
-            !['storage', 'geometry', 'derived', 'reference'].includes(item.binding.storageRole)
+            // Written by core: its model, geometry and hidden references (step 6, 2, unit 4). The
+            // references it shows (unit 6: a room's area) are listed, protected.
+            !['storage', 'geometry', 'derived'].includes(item.binding.role) &&
+            !['storage', 'geometry', 'derived'].includes(item.binding.storageRole) &&
+            !(
+              [item.binding.role, item.binding.storageRole].includes('reference') &&
+              item.field.visible === false
+            )
         )) {
           // Core says which fields an author may route (step 6, 2, 2026-12-11).
           const routable = item.binding.routable === true;

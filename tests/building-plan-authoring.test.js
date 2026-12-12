@@ -37,6 +37,31 @@ test('only the plan fields core lets an author route are system routing; the res
     assert.equal(kinds[name], 'protected', name);
 });
 
+test('the measures core shows are listed, protected; the fields it writes and hides are not', () => {
+  // Step 6, 2, unit 6 (2026-12-12): a room's area and perimeter and a room's wall length are
+  // written by core (role `reference`, like the ids) but shown read-only, so the tree lists them.
+  const plan = createFieldTemplate('BuildingPlanSection', { dataName: 'plan' });
+  plan.key = 'plan';
+  const index = buildSchemaAuthoringIndex([plan]);
+  const kinds = {};
+  for (const node of index.nodes)
+    if (['protected', 'system'].includes(node.virtual?.kind) && node.virtual.property)
+      kinds[`${node.virtual.nodeKey}.${node.virtual.property}`] = node.virtual.kind;
+  for (const name of ['rooms.room_area', 'rooms.room_perimeter', 'walls.wall_face_length'])
+    assert.equal(kinds[name], 'protected', name);
+  for (const name of [
+    'rooms.room_id',
+    'rooms.room_vertices',
+    'rooms.room_model',
+    'walls.wall_face_model',
+    'wall_sides.wall_side_model',
+    'walls.wall_face_wall_label',
+    'columns.column_center_x',
+    'doors.door_wall_id',
+  ])
+    assert.equal(kinds[name], undefined, name);
+});
+
 test("wall beams have their own entry: core's fields protected, the author's own fields added there", () => {
   // Step 6, 2 (2026-12-11): core lets an author add fields to wall beams (a "Role", for one); the
   // CLI listed no wall beams entry, so they could not be added or edited from it.
