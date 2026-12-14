@@ -3,7 +3,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
-import { validateSchema, createFormEngine } from 'form0-core';
+import {
+  validateSchema,
+  createFormEngine,
+  buildFormRecordSnapshot,
+  createBuildingPlanEditor,
+  expandBuildingPlanSchema,
+} from 'form0-core';
 import { registryHasForm } from '../src/utils/schema-registry.js';
 
 // The web template owns the app schemas; mobile receives byte-identical copies.
@@ -25,6 +31,11 @@ const files = [
   ['tests/starter-schemas.test.mjs', 'tests/starter-schemas.test.mjs'],
   ['docs/starter-schema-review.md', 'docs/starter-schema-review.md'],
   ...formIds.map((id) => [`src/forms/${id}/schema.json`, `src/forms/${id}/schema.json`]),
+  // The survey starts from an example plan; the starter tests read it in both templates.
+  [
+    'src/forms/building-condition-survey/start-record.json',
+    'src/forms/building-condition-survey/start-record.json',
+  ],
   [
     'public/supporting-images/evidence-photo-guide.png',
     'assets/supporting-images/evidence-photo-guide.png',
@@ -44,6 +55,23 @@ for (const id of formIds) {
   const engine = createFormEngine({ schema });
   engine.eval();
   if (engine.getDiagnostics().length) throw new Error(`${id} has calculation diagnostics.`);
+  // A form's example record (the survey's plan): core opens it as the template does.
+  const startRecord = await readFile(
+    path.join(values['web-root'], `src/forms/${id}/start-record.json`),
+    'utf8'
+  ).catch((error) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (startRecord) {
+    const expanded = expandBuildingPlanSchema(schema);
+    const { raw_values, repeatable } = buildFormRecordSnapshot(
+      expanded.schema,
+      JSON.parse(startRecord)
+    );
+    for (const meta of expanded.buildingPlanMeta)
+      createBuildingPlanEditor({ meta, record: { values: raw_values, repeatable } }).getRecord();
+  }
 }
 
 const different = [];

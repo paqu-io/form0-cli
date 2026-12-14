@@ -1,6 +1,7 @@
 import { generateUuidV7 } from './uuid.js';
 import { createDescriptionDialog, createSupportingImageDialog } from './dom-utils.js';
 import { resolveSupportingImageUrl } from './supporting-image-utils.js';
+import { buildingPlanFieldTag, buildingPlanSourceLabel } from './building-plan-field-tag.js';
 import { createSharedBuildingPlanController } from './building-plan-shared-controller.js';
 import { BuildingPlanCanvas } from './building-plan-canvas.js';
 import {
@@ -1976,9 +1977,15 @@ export class FormRenderer {
   updateBuildingPlanFieldPresentation(field, container, contextPath, state) {
     if (!state) return;
     if (state.managed || state.applicable === false) container.style.display = 'none';
-    if (!state.source && !state.outside) return;
-    const source = state.source || { scope: 'schema', mode: 'inherit' };
+    // The tag, then the source or, when the value can be reset, Reset in its place (as the web).
+    const tag = buildingPlanFieldTag(state);
+    const canReset = Boolean(state.inheritable && state.source?.mode === 'override');
+    const source = state.source && !canReset ? buildingPlanSourceLabel(state.source.scope) : null;
     let group = container.querySelector('[data-building-plan-source]');
+    if (!tag && !source && !canReset) {
+      group?.remove();
+      return;
+    }
     if (!group) {
       group = document.createElement('div');
       group.dataset.buildingPlanSource = 'true';
@@ -1995,18 +2002,11 @@ export class FormRenderer {
       group.appendChild(reset);
       container.prepend(group);
     }
-    const owner = state.outside
-      ? 'Exterior'
-      : state.opposite
-        ? 'Opposite face'
-        : state.scope === 'physical_wall'
-          ? 'Shared physical wall'
-          : 'Room side';
-    group.setAttribute('aria-label', owner);
-    group.querySelector('[data-source-label]').textContent =
-      `${owner} · ${source.mode === 'inherit' ? 'Inherited from' : 'Override at'} ${{ floor: 'floor default', room: 'room default', physical_wall: 'this wall', room_face: 'this room side', construction_segment: 'this wall portion', schema: 'form default' }[source.scope] || source.scope} `;
+    const text = [tag, source].filter(Boolean).join(' · ');
+    group.setAttribute('aria-label', text || 'Reset to inheritance');
+    group.querySelector('[data-source-label]').textContent = text;
     const reset = group.querySelector('[data-building-plan-reset]');
-    reset.hidden = !state.inheritable || source.mode !== 'override';
+    reset.hidden = !canReset;
     reset.onclick = () => this.managedPreview?.resetProperty?.(contextPath, state.dataName);
   }
 
