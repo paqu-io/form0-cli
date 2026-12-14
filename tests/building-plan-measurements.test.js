@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { expandBuildingPlanSchema } from 'form0-core';
 import { FormRenderer } from '../src/server/static/form-renderer.js';
 import { FormStateManager } from '../src/server/static/form-state-manager.js';
+import { labelElement, marks, withDocument } from './helpers/label-element.js';
 
 test('CLI controls convert displayed millimetres while managed values remain metres', () => {
   const schema = {
@@ -73,12 +74,16 @@ test('a required-state update keeps the presented label: unit and translation (G
     renderer.locale = locale;
     renderer.setSchema(expanded.schema, { buildingPlanMeta: expanded.buildingPlanMeta });
     const state = new FormStateManager(renderer);
-    const label = { textContent: '' };
-    state.updateFieldRequired(
-      nodes[node].fieldsByOriginalDataName[dataName].field,
-      { querySelector: () => label },
-      required
+    const label = labelElement();
+    withDocument(() =>
+      state.updateFieldRequired(
+        nodes[node].fieldsByOriginalDataName[dataName].field,
+        { querySelector: () => label },
+        required
+      )
     );
+    // A required label's asterisk is its own span (drawn red).
+    assert.deepEqual(marks(label), required ? [['required-mark', '*']] : []);
     return label.textContent;
   };
   // The schema says "Thickness (m)"; the value is shown in millimetres, so the label must say so.

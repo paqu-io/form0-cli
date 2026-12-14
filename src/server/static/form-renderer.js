@@ -1,5 +1,9 @@
 import { generateUuidV7 } from './uuid.js';
-import { createDescriptionDialog, createSupportingImageDialog } from './dom-utils.js';
+import {
+  createDescriptionDialog,
+  createSupportingImageDialog,
+  setFieldLabelText,
+} from './dom-utils.js';
 import { resolveSupportingImageUrl } from './supporting-image-utils.js';
 import { buildingPlanFieldTag, buildingPlanSourceLabel } from './building-plan-field-tag.js';
 import { createSharedBuildingPlanController } from './building-plan-shared-controller.js';
@@ -1755,8 +1759,7 @@ export class FormRenderer {
       labelRow.className = 'field-label-row';
       const label = document.createElement('label');
       label.id = `${idBase}_label`;
-      label.textContent = field.label || field.data_name;
-      if (field.required) label.textContent += ' *';
+      setFieldLabelText(label, field.label || field.data_name, field.required);
       // Only set for attribute for simple fields that have a direct input with matching id
       const simpleFieldTypes = [
         'TextField',

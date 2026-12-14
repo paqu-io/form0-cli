@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FormStateManager } from '../src/server/static/form-state-manager.js';
+import { labelElement, marks, withDocument } from './helpers/label-element.js';
 
 test('checkbox synchronization preserves an explicit empty Other beside regular selections', () => {
   const boxes = [{ value: 'red' }, { value: '__other__' }];
@@ -79,7 +80,7 @@ function feedbackManager() {
 
 test('required labels follow evaluated conditions and retain translated measurement labels', () => {
   const manager = feedbackManager();
-  const label = { textContent: 'Hauteur libre structurelle [m]' };
+  const label = labelElement('Hauteur libre structurelle [m]');
   const field = {
     type: 'NumericField',
     data_name: 'height',
@@ -87,12 +88,15 @@ test('required labels follow evaluated conditions and retain translated measurem
     required: false,
   };
   const container = { querySelector: () => label };
-  manager.updateFieldValidation(field, container, 3, true);
+  withDocument(() => manager.updateFieldValidation(field, container, 3, true));
   assert.equal(label.textContent, 'Hauteur libre structurelle [m] *');
-  manager.updateFieldValidation(field, container, 3, true);
+  withDocument(() => manager.updateFieldValidation(field, container, 3, true));
   assert.equal(label.textContent, 'Hauteur libre structurelle [m] *');
-  manager.updateFieldValidation(field, container, 3, false);
+  // The asterisk is its own span (drawn red), once.
+  assert.deepEqual(marks(label), [['required-mark', '*']]);
+  withDocument(() => manager.updateFieldValidation(field, container, 3, false));
   assert.equal(label.textContent, 'Hauteur libre structurelle [m]');
+  assert.deepEqual(marks(label), []);
 });
 
 test('signature presence feedback is immediate, instance-local and follows current required policy', () => {

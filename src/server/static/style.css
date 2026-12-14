@@ -35,6 +35,11 @@ body {
     font-weight: 500; 
 }
 
+/* A required field's asterisk: the preview's validation red (2026-12-14). */
+.required-mark {
+    color: #e74c3c;
+}
+
 .primary-button {
     background: #6c757d;
     border: 1px solid #5c636a;

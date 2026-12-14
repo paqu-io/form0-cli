@@ -5,6 +5,15 @@ function createElement(documentRef, tagName, className, text) {
   return element;
 }
 
+/**
+ * A field label's text, with a required field's asterisk in its own span, drawn in the form's
+ * validation red (`.required-mark`, 2026-12-14): the label's text still reads "… *".
+ */
+export function setFieldLabelText(label, text, required, documentRef = document) {
+  label.textContent = required ? `${text} ` : text;
+  if (required) label.appendChild(createElement(documentRef, 'span', 'required-mark', '*'));
+}
+
 export function createDescriptionDialog(header, description, documentRef = document) {
   const dialog = createElement(documentRef, 'div', 'description-dialog');
   dialog.style.display = 'none';
