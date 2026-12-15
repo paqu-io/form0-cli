@@ -98,8 +98,9 @@ export function createCanvasFloorStager(schema, metadata) {
           );
         if (!field && inlineSection(info.field.elements)) continue;
         if (!field) invalid(`Unknown canvas value field "${name}".`);
-        if (old == null && value == null && ['CalculatedField', 'LabelField'].includes(field.type))
-          continue;
+        // Display only or the engine's (a calculated value, such as one from a new room's area):
+        // nothing to write, as in core's rows; normalising it would refuse (2026-12-15).
+        if (['CalculatedField', 'LabelField', 'TitleField'].includes(field.type)) continue;
         result.values[name] = normalizeFieldValue(field, value);
       }
       const children = new Map(
