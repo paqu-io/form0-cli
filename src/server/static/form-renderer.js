@@ -5,9 +5,9 @@ import {
   setFieldLabelText,
 } from './dom-utils.js';
 import { resolveSupportingImageUrl } from './supporting-image-utils.js';
-import { buildingPlanFieldTag, buildingPlanSourceLabel } from './building-plan-field-tag.js';
 import { createSharedBuildingPlanController } from './building-plan-shared-controller.js';
 import { BuildingPlanCanvas } from './building-plan-canvas.js';
+import { markBuildingPlanField } from './building-plan-field-marks.js';
 import {
   createBuildingPlanPresentation,
   getBuildingPlanFieldState,
@@ -1723,32 +1723,6 @@ export class FormRenderer {
     fieldDiv.setAttribute('data-context-key', contextKey);
     fieldDiv.setAttribute('data-context-path', JSON.stringify(contextPath));
     fieldDiv.setAttribute('data-field-key', compositeKey);
-    const planMeta = this.currentBuildingPlanMeta?.find(
-      (meta) => meta.version === 2 && meta.fieldBindings[field.data_name]
-    );
-    if (planMeta && contextPath.length) {
-      try {
-        const record = this.getBuildingPlanRecord();
-        if (this.planPresentationState !== this.activeRepeatableState) {
-          this.planPresentationState = this.activeRepeatableState;
-          this.planPresentationCache = new Map();
-        }
-        if (!this.planPresentationCache.has(planMeta.dataName))
-          this.planPresentationCache.set(
-            planMeta.dataName,
-            readBuildingPlanRecord({ meta: planMeta, record })
-          );
-        const plan = this.planPresentationCache.get(planMeta.dataName);
-        this.updateBuildingPlanFieldPresentation(
-          field,
-          fieldDiv,
-          contextPath,
-          getBuildingPlanFieldState(planMeta, record, plan, contextPath, field.data_name)
-        );
-      } catch {
-        /* New drafts receive their model identity before managed rendering. */
-      }
-    }
     const sanitizedContext = contextKey === 'root' ? '' : contextKey.replace(/[^a-zA-Z0-9]+/g, '_');
     const idBase = sanitizedContext ? `${field.data_name}_${sanitizedContext}` : field.data_name;
 
@@ -1757,6 +1731,7 @@ export class FormRenderer {
       // Label row (label + info icon)
       const labelRow = document.createElement('div');
       labelRow.className = 'field-label-row';
+      labelRow.dataset.fieldLabelRow = 'true';
       const label = document.createElement('label');
       label.id = `${idBase}_label`;
       setFieldLabelText(label, field.label || field.data_name, field.required);
@@ -1970,6 +1945,33 @@ export class FormRenderer {
     }
 
     fieldDiv.appendChild(input);
+    // A building plan field's marks, once its label row and control exist (G35).
+    const planMeta = this.currentBuildingPlanMeta?.find(
+      (meta) => meta.version === 2 && meta.fieldBindings[field.data_name]
+    );
+    if (planMeta && contextPath.length) {
+      try {
+        const record = this.getBuildingPlanRecord();
+        if (this.planPresentationState !== this.activeRepeatableState) {
+          this.planPresentationState = this.activeRepeatableState;
+          this.planPresentationCache = new Map();
+        }
+        if (!this.planPresentationCache.has(planMeta.dataName))
+          this.planPresentationCache.set(
+            planMeta.dataName,
+            readBuildingPlanRecord({ meta: planMeta, record })
+          );
+        const plan = this.planPresentationCache.get(planMeta.dataName);
+        this.updateBuildingPlanFieldPresentation(
+          field,
+          fieldDiv,
+          contextPath,
+          getBuildingPlanFieldState(planMeta, record, plan, contextPath, field.data_name)
+        );
+      } catch {
+        /* New drafts receive their model identity before managed rendering. */
+      }
+    }
     container.appendChild(fieldDiv);
 
     if (field.type !== 'LabelField') {
@@ -1980,37 +1982,14 @@ export class FormRenderer {
   updateBuildingPlanFieldPresentation(field, container, contextPath, state) {
     if (!state) return;
     if (state.managed || state.applicable === false) container.style.display = 'none';
-    // The tag, then the source or, when the value can be reset, Reset in its place (as the web).
-    const tag = buildingPlanFieldTag(state);
-    const canReset = Boolean(state.inheritable && state.source?.mode === 'override');
-    const source = state.source && !canReset ? buildingPlanSourceLabel(state.source.scope) : null;
-    let group = container.querySelector('[data-building-plan-source]');
-    if (!tag && !source && !canReset) {
-      group?.remove();
-      return;
-    }
-    if (!group) {
-      group = document.createElement('div');
-      group.dataset.buildingPlanSource = 'true';
-      group.className = 'description-subtext';
-      group.setAttribute('role', 'group');
-      const label = document.createElement('span');
-      label.dataset.sourceLabel = 'true';
-      group.appendChild(label);
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.dataset.buildingPlanReset = 'true';
-      reset.className = 'repeatable-instance-action';
-      reset.textContent = 'Reset to inheritance';
-      group.appendChild(reset);
-      container.prepend(group);
-    }
-    const text = [tag, source].filter(Boolean).join(' · ');
-    group.setAttribute('aria-label', text || 'Reset to inheritance');
-    group.querySelector('[data-source-label]').textContent = text;
-    const reset = group.querySelector('[data-building-plan-reset]');
-    reset.hidden = !canReset;
-    reset.onclick = () => this.managedPreview?.resetProperty?.(contextPath, state.dataName);
+    markBuildingPlanField({
+      container,
+      field,
+      state,
+      presentation: this.presentation,
+      readOnly: field.read_only === true || Boolean(container.classList?.contains('readonly')),
+      onReset: () => this.managedPreview?.resetProperty?.(contextPath, state.dataName),
+    });
   }
 
   /**

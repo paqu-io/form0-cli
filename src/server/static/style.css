@@ -1592,3 +1592,159 @@ body {
   gap: 6px;
   margin: 8px 0;
 }
+
+/* A building plan field's marks, as on the web and mobile (G35, aligned 2026-12-15): where the
+   field sits after its label, plain muted words; a shared wall's with its icon and a dotted
+   underline, a button opening its note; the inherited source, or Reset, inside the field. */
+.plan-field-tag {
+  flex-shrink: 0;
+  color: #666;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.plan-field-tag-root {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.plan-field-tag-shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-family: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.plan-field-tag-shared:hover,
+.plan-field-tag-shared[aria-expanded='true'] {
+  color: #222;
+}
+
+.plan-field-tag-shared:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+}
+
+.plan-field-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(290px, calc(100vw - 32px));
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: #222;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+
+.plan-field-note[hidden] {
+  display: none;
+}
+
+.plan-field-note-title {
+  font-weight: 600;
+}
+
+.plan-field-note-body {
+  color: #666;
+}
+
+.plan-icon {
+  display: inline-flex;
+}
+
+.plan-source-frame {
+  position: relative;
+}
+
+.plan-source-frame > .plan-source-slot {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+
+/* In a dropdown's frame, before its arrow. */
+.plan-source-frame[data-source-frame='select'] > .plan-source-slot {
+  right: 28px;
+}
+
+/* Room for the source by its label's length (`--source-chars`). */
+.field .plan-source-frame[data-source='inherit'] > input,
+.field .plan-source-frame[data-source='reset'] > input {
+  padding-right: calc(var(--source-chars, 13) * 0.44rem + 2.5rem);
+}
+
+.field .plan-source-frame[data-source='inherit'] > select,
+.field .plan-source-frame[data-source='reset'] > select {
+  padding-right: calc(var(--source-chars, 13) * 0.44rem + 4rem);
+}
+
+/* An inherited value reads as linked, not typed: dashed outline, muted text, until edited. */
+.field .plan-source-frame[data-source='inherit'] > input:not(:focus):not(:disabled),
+.field .plan-source-frame[data-source='inherit'] > select:not(:focus):not(:disabled) {
+  border-style: dashed;
+  background: #f7f7f7;
+  color: #666;
+}
+
+.plan-source-chip,
+.plan-source-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.plan-source-chip {
+  background: #eee;
+  color: #555;
+}
+
+.plan-source-reset {
+  border: 1px solid #bbb;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+
+.plan-source-reset:hover {
+  background: #f3f3f3;
+}
+
+.plan-source-reset:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 1px;
+}
+
+.plan-source-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
