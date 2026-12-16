@@ -97,8 +97,20 @@ export function createPreviewEditor({
   onResolveHiddenValue,
   initialFreshness = null,
   evaluationOptions = {},
+  locale = 'en',
+  measurementSystem,
 }) {
   const dispatcher = createEventSession(configuration);
+  // The plan's questions in the page's language and the form's units (G33): the page sends both
+  // when it opens the session; a system other than si or imperial is the form's.
+  const buildingPlanOptions = {
+    locale: typeof locale === 'string' ? locale : 'en',
+    measurementSystem: ['si', 'imperial'].includes(measurementSystem)
+      ? measurementSystem
+      : schema.form?.measurement_system === 'imperial'
+        ? 'imperial'
+        : 'si',
+  };
   const coordinator = createRecordCoordinator({
     ...evaluationOptions,
     schema,
@@ -156,6 +168,7 @@ export function createPreviewEditor({
         floorPath: entry.path,
         editor: createBuildingPlanEditor({
           meta,
+          ...buildingPlanOptions,
           record: {
             values: {},
             repeatable: { [floorsKey]: entry.kind === 'new' ? [] : [clone(entry.row)] },
@@ -1151,6 +1164,7 @@ export function createPreviewEditor({
         if (floorMeta && !entry.buildingPlan) {
           const guard = createBuildingPlanEditor({
             meta: floorMeta,
+            ...buildingPlanOptions,
             record: { values: {}, repeatable: { [part.repeatableKey]: rows } },
           });
           const proposed = guard.removeRow([part], {
@@ -1277,6 +1291,8 @@ export function createPreviewSessionManager({
         serializeRecord: (state, options) => serializeRecord(schema, state, options),
         evaluateRepeatable,
         createEngine,
+        locale: request.locale,
+        measurementSystem: request.measurementSystem,
       });
       if (sessions.size >= maxSessions) dispose(sessions.keys().next().value);
       const session = {

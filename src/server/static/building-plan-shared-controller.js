@@ -21,6 +21,10 @@ export function createSharedBuildingPlanController(
     meta,
     managedTransactions: true,
     editingPolicy: renderer.buildingPlanEditingPolicy,
+    // The plan's language and units (G33): the door question's words, the step drags land on,
+    // and its own session's.
+    locale: renderer.presentation?.locale,
+    measurementSystem: renderer.presentation?.measurementSystem,
     // The door cut, core's question (G34): asked docked on this controller's canvas, the edit
     // shown done.
     confirmOpeningRemoval: async (question) => {

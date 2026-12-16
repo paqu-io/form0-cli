@@ -493,7 +493,10 @@ export function createPreviewEventUI({
       const epoch = ++sessionGeneration;
       renderer.setManagedPreview(hooks);
       intent++;
-      const started = await client.start(configuration, state, recordOptions);
+      const started = await client.start(configuration, state, recordOptions, {
+        locale: renderer.presentation?.locale,
+        measurementSystem: renderer.presentation?.measurementSystem,
+      });
       if (epoch !== sessionGeneration || !started.controller) return started.result || started;
       controller = started.controller || null;
       globalThis.form0PreviewEvents = controller;

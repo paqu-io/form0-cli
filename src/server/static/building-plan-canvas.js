@@ -684,6 +684,8 @@ export class BuildingPlanCanvas {
 
   setPresentation(presentation) {
     this.presentation = presentation;
+    this.controller?.setLocale?.(presentation.locale);
+    this.controller?.setMeasurementSystem?.(presentation.measurementSystem);
     if (!this.cutDistanceLabel) return;
     const text = `${presentation.t('Split distance')} [${presentation.unitFor()}]`;
     this.cutDistanceLabel.firstChild.textContent = `${text} `;

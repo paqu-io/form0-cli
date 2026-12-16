@@ -259,11 +259,15 @@ export function createPreviewEventClient({
     });
   }
   return {
-    async start(configuration, state, recordOptions = {}) {
+    // `plan`: the page's locale and the form's measurement system, for the server's plan editor:
+    // its questions are worded in them (G33).
+    async start(configuration, state, recordOptions = {}, plan = {}) {
       const captured = clone({
         configuration,
         state,
         recordOptions,
+        locale: plan.locale,
+        measurementSystem: plan.measurementSystem,
       });
       this.dispose();
       const epoch = generation;
