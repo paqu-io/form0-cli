@@ -1748,3 +1748,60 @@ body {
   justify-content: flex-end;
   margin-top: 4px;
 }
+
+/* A plan question docked at the bottom of the canvas showing its floor (G34): a light veil over
+   the rest of the page, the canvas's drawing area left to the pointer (pan and wheel zoom). */
+.plan-question-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.plan-question-card {
+  position: fixed;
+  z-index: 1001;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75em 1.25em;
+  padding: 1em 1.125em;
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(20, 23, 28, 0.16);
+  text-align: left;
+}
+
+.plan-question-text {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
+.plan-question-text .alert-dialog-header {
+  margin-bottom: 0.4em;
+}
+
+.plan-question-text .alert-dialog-text {
+  margin: 0;
+}
+
+.plan-question-buttons {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin-left: auto;
+}
+
+.plan-question-buttons .plan-question-secondary {
+  background: #fff;
+  color: #222;
+  border: 1px solid #c4c9d1;
+}
+
+.plan-question-buttons .plan-question-secondary:hover,
+.plan-question-buttons .plan-question-secondary:focus {
+  background: #f1f3f5;
+}

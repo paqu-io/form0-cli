@@ -1,4 +1,5 @@
 import { BuildingPlanCanvasController } from 'form0-core/building-plan';
+import { uiOperationHandlers } from './operation-handlers/ui-operations.js';
 
 /** Keep preview navigation and managed row controls around the portable canvas rules. */
 export function createSharedBuildingPlanController(
@@ -20,9 +21,15 @@ export function createSharedBuildingPlanController(
     meta,
     managedTransactions: true,
     editingPolicy: renderer.buildingPlanEditingPolicy,
-    confirmOpeningRemoval: (issue) =>
-      globalThis.confirm?.(`${issue.message}\n\nKeep this position and remove the opening(s)?`) ===
-      true,
+    // The door cut, core's question (G34): asked docked on this controller's canvas, the edit
+    // shown done.
+    confirmOpeningRemoval: async (question) => {
+      const reply = await uiOperationHandlers.MESSAGEBOX({
+        ...question,
+        askedFrom: controller.questionDockId ?? null,
+      });
+      return reply?.value === 'remove-openings';
+    },
     readRecord: () =>
       renderer.getBuildingPlanRecord?.(contextPath) ||
       owner({ values: {}, repeatable: renderer.activeRepeatableState || {} }),

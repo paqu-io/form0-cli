@@ -3,6 +3,19 @@ import {
   buildingPlanLabelPlacement,
   createBuildingPlanPresentation,
 } from 'form0-core/building-plan';
+import {
+  closeQuestion,
+  drawQuestion,
+  frameQuestion,
+  openQuestion,
+  questionPointer,
+} from './building-plan-question-mode.js';
+import { stopViewMotion } from './building-plan-view-motion.js';
+import { registerQuestionDock } from './building-plan-question-dock.js';
+
+// A question's close waits a moment, so one that follows at once (the next of an edit's
+// questions) keeps the view (G34).
+const QUESTION_CLOSE_MS = 220;
 const MODE_SELECT = 'select';
 const MODE_DRAW_ROOM = 'draw-room';
 const MODE_DRAW_WALL = 'draw-wall';
@@ -268,10 +281,51 @@ export class BuildingPlanCanvas {
     this.buildUI();
     this.attachEvents();
     this.subscribeToController();
+    this.registerQuestionDock();
     this.render();
   }
 
+  /**
+   * Plan questions about the floor this canvas shows dock on it (G34): while one is open the
+   * canvas draws what it names and only pans and zooms (`building-plan-question-mode.js`).
+   */
+  registerQuestionDock() {
+    let closing = null;
+    let opened = false;
+    this.finishQuestion = () => {
+      clearTimeout(closing);
+      closing = null;
+      if (!opened) return;
+      opened = false;
+      this.controller?.clearQuestion?.();
+      closeQuestion(this);
+    };
+    this.questionDock = registerQuestionDock({
+      floorId: () => this.controller?.floorId ?? null,
+      element: () => this.canvas,
+      open: (focus) => {
+        clearTimeout(closing);
+        closing = null;
+        if (!opened) {
+          opened = true;
+          openQuestion(this);
+        }
+        this.controller?.showQuestion?.(focus);
+      },
+      frame: (inset) => frameQuestion(this, inset),
+      close: () => {
+        clearTimeout(closing);
+        closing = setTimeout(() => this.finishQuestion(), QUESTION_CLOSE_MS);
+      },
+    });
+    // The questions the controller asks itself (the door cut) dock here first.
+    if (this.controller) this.controller.questionDockId = this.questionDock.id;
+  }
+
   destroy() {
+    stopViewMotion(this);
+    this.finishQuestion?.();
+    this.questionDock?.unregister();
     this.stopEdgePan();
     if (this.moveFrame != null) cancelAnimationFrame(this.moveFrame);
     this.canvas?.removeEventListener('pointercancel', this.boundPointerCancel);
@@ -300,6 +354,7 @@ export class BuildingPlanCanvas {
   }
 
   setZoom(level, focal = { x: this.canvas.width / 2, y: this.canvas.height / 2 }) {
+    stopViewMotion(this);
     const next = clamp(level, BUILDING_PLAN_ZOOM_LIMITS.min, BUILDING_PLAN_ZOOM_LIMITS.max);
     const point = {
       x: (focal.x - this.panOffset.x) / this.zoomLevel,
@@ -374,6 +429,7 @@ export class BuildingPlanCanvas {
       [
         'Reset view',
         () => {
+          stopViewMotion(this);
           this.zoomLevel = 1;
           this.panOffset = { x: 0, y: 0 };
           this.render();
@@ -785,6 +841,10 @@ export class BuildingPlanCanvas {
   attachEvents() {
     this.canvas.style.touchAction = 'none';
     this.boundMouseDown = (event) => {
+      // A press stops the view's move where it is (`building-plan-view-motion.js`).
+      stopViewMotion(this);
+      // A plan question open on the canvas: a drag pans, nothing else (G34).
+      if (questionPointer(this, 'down', event)) return;
       if (this.activePointerId != null) return;
       this.activePointerId = event.pointerId;
       this.lastPointerEvent = event;
@@ -828,12 +888,14 @@ export class BuildingPlanCanvas {
     };
     this.flushPointerMove = flushMove;
     this.boundMouseMove = (event) => {
+      if (questionPointer(this, 'move', event)) return;
       this.lastPointerEvent = event;
       this.queueEdgePan(event);
       this.pendingMove = event;
       if (this.moveFrame == null) this.moveFrame = requestAnimationFrame(flushMove);
     };
     this.boundMouseUp = async (event) => {
+      if (questionPointer(this, 'up', event)) return;
       if (this.activePointerId !== event.pointerId) return;
       flushMove();
       this.activePointerId = null;
@@ -877,6 +939,8 @@ export class BuildingPlanCanvas {
       this.controller?.clearPreview?.({ clearIssues: true });
     };
     this.boundGestureKey = (event) => {
+      // Esc answers an open plan question (keeps the previous layout).
+      if (this.questionView) return;
       if (
         event.key === 'Escape' &&
         (this.activePointerId != null || ['split', 'rejoin', 'pin'].includes(this.mode))
@@ -925,6 +989,8 @@ export class BuildingPlanCanvas {
       this.doors = snapshot.doors || [];
       this.windows = snapshot.windows || [];
       this.floors = snapshot.floors || [];
+      // What an open plan question names (G34), drawn over the plan.
+      this.question = snapshot.question || null;
       this.activeFloorIndex =
         typeof snapshot.activeFloorIndex === 'number' ? snapshot.activeFloorIndex : 0;
       this.hasFloors = this.floors.length > 0;
@@ -982,6 +1048,11 @@ export class BuildingPlanCanvas {
 
   updateCursor() {
     if (!this.canvas) return;
+    // A plan question open: the canvas only pans (G34).
+    if (this.questionView) {
+      this.canvas.style.cursor = this.questionPan ? 'grabbing' : 'grab';
+      return;
+    }
     if (this.mode !== MODE_SELECT) {
       this.canvas.style.cursor = 'crosshair';
       return;
@@ -2749,6 +2820,7 @@ export class BuildingPlanCanvas {
       };
       this.drawDraftRoom(snapped);
     }
+    drawQuestion(this);
   }
 
   computeLabelRect(
