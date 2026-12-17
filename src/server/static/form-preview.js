@@ -1,3 +1,4 @@
+import { buildingPlanIssueMessages } from 'form0-core/building-plan';
 import { reviewSubmission } from './submission-review.js';
 import { cliBuildingPlanEditingPolicy } from './building-plan-editing-policy.js';
 import { FormRenderer } from './form-renderer.js';
@@ -1441,7 +1442,7 @@ async function handleManagedSubmit() {
       });
       showGlobalError(
         result.issues?.length
-          ? result.issues.map((issue) => issue.message).join('\n')
+          ? buildingPlanIssueMessages(result.issues).join('\n')
           : previewEvents.formatSummary(result.validationSummary || {})
       );
       return;

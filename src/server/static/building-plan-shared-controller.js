@@ -1,4 +1,4 @@
-import { BuildingPlanCanvasController } from 'form0-core/building-plan';
+import { BuildingPlanCanvasController, buildingPlanIssueMessages } from 'form0-core/building-plan';
 import { uiOperationHandlers } from './operation-handlers/ui-operations.js';
 
 /** Keep preview navigation and managed row controls around the portable canvas rules. */
@@ -64,7 +64,8 @@ export function createSharedBuildingPlanController(
       });
     },
     reportIssues: (issues) => {
-      issue.textContent = issues[0]?.message || '';
+      // Every sentence, each once (2026-12-17); the first alone lost the others.
+      issue.textContent = buildingPlanIssueMessages(issues).join(' ');
       issue.dataset.diagnostics = JSON.stringify(issues);
       issue.hidden = !issues.length;
     },

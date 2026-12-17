@@ -1,3 +1,4 @@
+import { buildingPlanIssueMessages } from 'form0-core/building-plan';
 import {
   cancelSubmissionReview,
   clearValidationFindings,
@@ -68,9 +69,10 @@ export function createPreviewEventUI({
     return { instancePath, scopeId: scope?.scopeId };
   };
   const report = (result) => {
+    // Each distinct sentence once (2026-12-17): a refusal carries one issue per wall it touches.
     if (result?.notificationIssues?.length)
-      showError(result.notificationIssues.map((issue) => issue.message).join('\n'));
-    if (result?.issues?.length) showError(result.issues.map((issue) => issue.message).join('\n'));
+      showError(buildingPlanIssueMessages(result.notificationIssues).join('\n'));
+    if (result?.issues?.length) showError(buildingPlanIssueMessages(result.issues).join('\n'));
     if (result?.validationSummary?.hasErrors) showError(formatSummary(result.validationSummary));
     return result;
   };
