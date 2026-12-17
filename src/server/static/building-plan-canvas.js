@@ -1490,35 +1490,8 @@ export class BuildingPlanCanvas {
 
       const openingHandleHit = this.findOpeningHandle(point);
       if (openingHandleHit) {
-        const { type, openingId, handle, geometry } = openingHandleHit;
-        if (type === 'door') {
-          this.selectedDoorId = openingId;
-          this.selectedWindowId = null;
-        } else {
-          this.selectedWindowId = openingId;
-          this.selectedDoorId = null;
-        }
-        this.selectedWallId = geometry.wall?.id || null;
-        const dragHandle = handle === 'center' ? 'move' : handle;
-        this.openingDragState = {
-          type,
-          handle: dragHandle,
-          openingId,
-          pointerStart: point,
-          originalStart: geometry.startRatio,
-          originalEnd: geometry.endRatio,
-          originalSegmentIndex: geometry.segmentIndex,
-          spanRatio: geometry.spanRatio,
-          moved: false,
-        };
-        this.setHoverState(null);
-        const focusFn = type === 'door' ? this.controller?.focusDoor : this.controller?.focusWindow;
-        if (typeof focusFn === 'function') {
-          this.pendingFocus = () => focusFn.call(this.controller, openingId);
-        }
-        this.updateButtonStates();
-        this.updateCursor();
-        this.render();
+        const { handle } = openingHandleHit;
+        this.grabOpening(openingHandleHit, handle === 'center' ? 'move' : handle, point);
         return;
       }
 
@@ -1538,6 +1511,7 @@ export class BuildingPlanCanvas {
             originalEnd: geometry.endRatio,
             originalSegmentIndex: geometry.segmentIndex,
             spanRatio: geometry.spanRatio,
+            grabCenter: geometry.centerPoint,
             moved: false,
           };
           this.setHoverState(null);
@@ -1910,6 +1884,8 @@ export class BuildingPlanCanvas {
       const renderedPoints = this.getRenderedWallPoints(wall);
       if (!Array.isArray(renderedPoints) || renderedPoints.length < 2) return;
 
+      // A press that moves less than 3 screen pixels edits nothing (as the web's).
+      if (!state.moved && distance(point, state.pointerStart) < 3 / (this.zoomLevel || 1)) return;
       if (state.handle === 'move') {
         let segmentIndex = state.originalSegmentIndex;
         let centerRatio;
@@ -1922,6 +1898,16 @@ export class BuildingPlanCanvas {
           if (!segment) return;
           centerRatio = clamp(projectScalarToSegment(point, segment.start, segment.end), 0, 1);
         }
+        // The point grabbed stays under the pointer, wherever on the opening it was grabbed.
+        if (state.grabOffset === undefined) {
+          const segment = getSegmentPoints(renderedPoints, state.originalSegmentIndex);
+          state.grabOffset =
+            segment && state.grabCenter
+              ? projectScalarToSegment(state.pointerStart, segment.start, segment.end) -
+                projectScalarToSegment(state.grabCenter, segment.start, segment.end)
+              : 0;
+        }
+        centerRatio -= state.grabOffset;
         const minCenter = state.spanRatio / 2;
         const maxCenter = 1 - state.spanRatio / 2;
         const clampedCenter = clamp(centerRatio, minCenter, maxCenter);
@@ -1936,7 +1922,10 @@ export class BuildingPlanCanvas {
       } else {
         const segment = getSegmentPoints(renderedPoints, state.originalSegmentIndex);
         if (!segment) return;
-        const ratio = clamp(projectScalarToSegment(point, segment.start, segment.end), 0, 1);
+        // By as much as the pointer moved, from the end grabbed (as the web's).
+        const along = (at) => projectScalarToSegment(at, segment.start, segment.end);
+        const grabbed = state.handle === 'start' ? state.originalStart : state.originalEnd;
+        const ratio = clamp(grabbed + along(point) - along(state.pointerStart), 0, 1);
         let startRatio = state.originalStart;
         let endRatio = state.originalEnd;
         if (state.handle === 'start') {
@@ -3668,6 +3657,33 @@ export class BuildingPlanCanvas {
     };
   }
 
+  /** Selects an opening and starts dragging it: `handle` is move, start or end (as the web's). */
+  grabOpening({ type, openingId, geometry }, handle, point) {
+    this.selectedDoorId = type === 'door' ? openingId : null;
+    this.selectedWindowId = type === 'door' ? null : openingId;
+    this.selectedWallId = geometry.wall?.id || null;
+    this.openingDragState = {
+      type,
+      handle,
+      openingId,
+      pointerStart: point,
+      originalStart: geometry.startRatio,
+      originalEnd: geometry.endRatio,
+      originalSegmentIndex: geometry.segmentIndex,
+      spanRatio: geometry.spanRatio,
+      grabCenter: geometry.centerPoint,
+      moved: false,
+    };
+    this.setHoverState(null);
+    const focusFn = type === 'door' ? this.controller?.focusDoor : this.controller?.focusWindow;
+    if (typeof focusFn === 'function') {
+      this.pendingFocus = () => focusFn.call(this.controller, openingId);
+    }
+    this.updateButtonStates();
+    this.updateCursor();
+    this.render();
+  }
+
   findOpeningHandle(point) {
     const priority = [];
     if (this.selectedDoorId) {
@@ -3697,17 +3713,19 @@ export class BuildingPlanCanvas {
       const { type, opening } = priority[i];
       const geometry = this.getOpeningGeometry(opening);
       if (!geometry) continue;
-      const startDist = distance(point, geometry.startPoint);
-      if (startDist <= OPENING_HANDLE_RADIUS) {
-        return { type, openingId: opening.id, handle: 'start', geometry };
-      }
-      const endDist = distance(point, geometry.endPoint);
-      if (endDist <= OPENING_HANDLE_RADIUS) {
-        return { type, openingId: opening.id, handle: 'end', geometry };
-      }
-      const centerDist = distance(point, geometry.centerPoint);
-      if (centerDist <= OPENING_HANDLE_RADIUS) {
-        return { type, openingId: opening.id, handle: 'center', geometry };
+      // Within 10 screen pixels, the nearest of the three: a narrow opening's middle is its
+      // centre, not its start (whose circle reached it at any zoom).
+      const reach = OPENING_HANDLE_RADIUS / (this.zoomLevel || 1);
+      const nearest = [
+        ['center', geometry.centerPoint],
+        ['start', geometry.startPoint],
+        ['end', geometry.endPoint],
+      ]
+        .map(([handle, at]) => ({ handle, gap: distance(point, at) }))
+        .filter(({ gap }) => gap <= reach)
+        .sort((a, b) => a.gap - b.gap)[0];
+      if (nearest) {
+        return { type, openingId: opening.id, handle: nearest.handle, geometry };
       }
     }
 
