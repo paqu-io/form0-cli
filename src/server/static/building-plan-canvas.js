@@ -11,6 +11,11 @@ import {
   questionPointer,
 } from './building-plan-question-mode.js';
 import { stopViewMotion } from './building-plan-view-motion.js';
+import {
+  createDoorFlipButtons,
+  drawDoorSwing,
+  updateDoorFlipButtons,
+} from './building-plan-door-swing.js';
 import { registerQuestionDock } from './building-plan-question-dock.js';
 
 // A question's close waits a moment, so one that follows at once (the next of an edit's
@@ -422,6 +427,17 @@ export class BuildingPlanCanvas {
     this.toolbar.appendChild(this.beamButton);
     this.toolbar.appendChild(this.doorButton);
     this.toolbar.appendChild(this.windowButton);
+    // A selected door's Flip hinge and Flip side (door swing, 2026-12-17): always there,
+    // disabled unless a door is selected in a canvas that edits.
+    this.toolbar.append(
+      ...createDoorFlipButtons(this, (label) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'building-plan-toolbar-button';
+        button.textContent = label;
+        return button;
+      })
+    );
     this.toolbar.appendChild(this.clearButton);
     for (const [label, action] of [
       ['Zoom in', () => this.setZoom(this.zoomLevel * 1.25)],
@@ -2779,6 +2795,8 @@ export class BuildingPlanCanvas {
   render() {
     if (!this.ctx) return;
     this.updateCutControls();
+    // Flip hinge and Flip side follow the selection (door swing, 2026-12-17).
+    updateDoorFlipButtons(this);
 
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -3571,6 +3589,14 @@ export class BuildingPlanCanvas {
     ctx.moveTo(geometry.startPoint.x, geometry.startPoint.y);
     ctx.lineTo(geometry.endPoint.x, geometry.endPoint.y);
     ctx.stroke();
+    // Its leaf and quarter arc over the band (door swing, 2026-12-17): core's, as drawn here.
+    if (isDoor)
+      drawDoorSwing(ctx, geometry, {
+        swing: opening.swing || null,
+        thickness: ctx.lineWidth,
+        color: strokeColor,
+        pixel: 1 / this.zoomLevel,
+      });
     ctx.restore();
 
     const labelType = isDoor ? 'doors' : 'windows';
