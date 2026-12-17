@@ -7,6 +7,7 @@ import {
 import { resolveSupportingImageUrl } from './supporting-image-utils.js';
 import { createSharedBuildingPlanController } from './building-plan-shared-controller.js';
 import { BuildingPlanCanvas } from './building-plan-canvas.js';
+import { DEFAULT_DISPLAY_SETTINGS } from './building-plan-display-settings.js';
 import { markBuildingPlanField } from './building-plan-field-marks.js';
 import {
   createBuildingPlanPresentation,
@@ -76,6 +77,7 @@ export class FormRenderer {
     this.repeatableCollapseState = new Map();
     this.buildingPlanRepeatableDataNames = new Set();
     this.labelVisibilitySettings = { ...DEFAULT_LABEL_VISIBILITY };
+    this.displaySettings = { ...DEFAULT_DISPLAY_SETTINGS };
   }
 
   /**
@@ -196,6 +198,14 @@ export class FormRenderer {
           }
         }
     }
+  }
+
+  /** Settings, "Building Plan Display" (windows, 2026-12-17): to every plan canvas. */
+  setDisplaySettings(settings = {}) {
+    this.displaySettings = { ...DEFAULT_DISPLAY_SETTINGS, ...settings };
+    this.buildingPlanRegistry.forEach((entry) => {
+      entry?.canvas?.setDisplaySettings?.(this.displaySettings);
+    });
   }
 
   setLabelVisibilitySettings(settings = {}) {
@@ -1557,6 +1567,7 @@ export class FormRenderer {
         container: canvasContainer,
         controller: this.managedPreview?.canvasController?.(controller) || controller,
         labelSettings: this.labelVisibilitySettings,
+        displaySettings: this.displaySettings,
       });
       if (controller.isSharedModel) {
         for (const [label, direction] of [

@@ -1,6 +1,8 @@
 {
   "client": {
     "buildingPlanEditing": "Modifica della pianta",
+    "buildingPlanDisplay": "Visualizzazione della pianta",
+    "buildingPlanWindowSwing": "Apertura delle finestre (ante e archi)",
     "buildingPlanSnapping": "Allineamento magnetico",
     "buildingPlanEdgePan": "Spostare la vista vicino ai bordi durante il trascinamento",
     "buildingPlanAutoCopy": "Copia automaticamente le risposte personalizzate",

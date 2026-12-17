@@ -1,6 +1,7 @@
 import { buildingPlanIssueMessages } from 'form0-core/building-plan';
 import { reviewSubmission } from './submission-review.js';
 import { cliBuildingPlanEditingPolicy } from './building-plan-editing-policy.js';
+import { loadDisplaySettings, persistDisplaySettings } from './building-plan-display-settings.js';
 import { FormRenderer } from './form-renderer.js';
 import { resolveSupportingImagePath } from './supporting-image-utils.js';
 import { FormStateManager } from './form-state-manager.js';
@@ -135,6 +136,18 @@ let settingsEditingCheckboxes = {};
 let settingsThicknessAnchorSelect = null;
 let settingsInheritedChangeSelect = null;
 let settingsSharedWallSelect = null;
+// Settings, "Building Plan Display" (windows, 2026-12-17): `building-plan-display-settings.js`.
+let currentDisplaySettings = loadDisplaySettings(browserStorage());
+let settingsWindowSwingCheckbox = null;
+
+/** The browser's storage, or null where reading it throws (private browsing). */
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** A settings select under its label, as one row (the Record preview group's layout), appended to `group`. */
 function appendSettingsSelect(group, id, label, options) {
@@ -406,6 +419,26 @@ function ensureSettingsDialog() {
   labelGroup.appendChild(labelList);
   body.appendChild(labelGroup);
 
+  // How the plan is drawn (windows, 2026-12-17): windows' sashes and arcs, off by default.
+  const display = document.createElement('div');
+  display.className = 'settings-group';
+  const displayTitle = document.createElement('div');
+  displayTitle.className = 'settings-group-title';
+  displayTitle.textContent = translations.buildingPlanDisplay || 'Building Plan Display';
+  display.appendChild(displayTitle);
+  const windowSwingItem = document.createElement('label');
+  windowSwingItem.className = 'settings-checkbox-item';
+  settingsWindowSwingCheckbox = document.createElement('input');
+  settingsWindowSwingCheckbox.type = 'checkbox';
+  settingsWindowSwingCheckbox.id = 'settings-building-plan-window-swing';
+  settingsWindowSwingCheckbox.checked = currentDisplaySettings.windowSwing;
+  const windowSwingText = document.createElement('span');
+  windowSwingText.textContent =
+    translations.buildingPlanWindowSwing || 'Window swings (sashes and arcs)';
+  windowSwingItem.append(settingsWindowSwingCheckbox, windowSwingText);
+  display.appendChild(windowSwingItem);
+  body.appendChild(display);
+
   const footer = document.createElement('div');
   footer.className = 'settings-modal-footer';
 
@@ -459,6 +492,7 @@ function openSettingsDialog() {
   settingsThicknessAnchorSelect.value = currentEditingPolicy.thicknessAnchor;
   settingsInheritedChangeSelect.value = currentEditingPolicy.inheritedChangePolicy;
   settingsSharedWallSelect.value = currentEditingPolicy.sharedWallDrag;
+  settingsWindowSwingCheckbox.checked = currentDisplaySettings.windowSwing;
   pendingFieldKeyMode = currentFieldKeyMode;
   if (settingsKeyModeSelect) {
     settingsKeyModeSelect.value = pendingFieldKeyMode;
@@ -539,6 +573,9 @@ function saveSettingsDialog() {
   if (typeof formRenderer.setLabelVisibilitySettings === 'function') {
     formRenderer.setLabelVisibilitySettings(currentLabelVisibility);
   }
+  currentDisplaySettings = { windowSwing: settingsWindowSwingCheckbox.checked };
+  persistDisplaySettings(browserStorage(), currentDisplaySettings);
+  formRenderer.setDisplaySettings(currentDisplaySettings);
 
   closeSettingsDialog();
   if (restartEvents) {
@@ -641,6 +678,7 @@ function managedFieldChange(target, fieldName) {
 }
 
 loadLabelVisibilityPreference();
+formRenderer.setDisplaySettings(currentDisplaySettings);
 try {
   currentEditingPolicy = cliBuildingPlanEditingPolicy(
     JSON.parse(localStorage.getItem(EDITING_POLICY_STORAGE_KEY) || '{}')

@@ -12,10 +12,11 @@ import {
 } from './building-plan-question-mode.js';
 import { stopViewMotion } from './building-plan-view-motion.js';
 import {
-  createDoorFlipButtons,
+  createOpeningFlipButtons,
   drawDoorSwing,
-  updateDoorFlipButtons,
-} from './building-plan-door-swing.js';
+  drawWindowSwing,
+  updateOpeningFlipButtons,
+} from './building-plan-opening-swing.js';
 import { registerQuestionDock } from './building-plan-question-dock.js';
 
 // A question's close waits a moment, so one that follows at once (the next of an edit's
@@ -41,6 +42,8 @@ const DOOR_LINE_WIDTH = 6;
 const WINDOW_LINE_WIDTH = 6;
 const DOOR_COLOR = '#2b8a3e';
 const WINDOW_COLOR = '#1c7ed6';
+// A double casement's line across its band, where its sashes meet (windows, 2026-12-17).
+const WINDOW_MEETING_COLOR = '#ffffff';
 const COLUMN_COLOR = '#f59f00';
 const BEAM_COLOR = '#7048e8';
 const LABEL_BACKGROUND = '#ffffff';
@@ -240,11 +243,13 @@ function roundPoints(points, decimals = ROUND_DECIMALS) {
 }
 
 export class BuildingPlanCanvas {
-  constructor({ container, controller, labelSettings = {}, presentation }) {
+  constructor({ container, controller, labelSettings = {}, displaySettings = {}, presentation }) {
     this.container = container;
     this.controller = controller;
     this.presentation = presentation || createBuildingPlanPresentation();
     this.labelSettings = { ...DEFAULT_LABEL_SETTINGS, ...labelSettings };
+    // Settings, "Building Plan Display": windows' sashes and arcs, off by default (2026-12-17).
+    this.windowSwing = displaySettings.windowSwing === true;
 
     this.mode = MODE_SELECT;
     this.rooms = [];
@@ -381,6 +386,14 @@ export class BuildingPlanCanvas {
     }
   }
 
+  /** The Settings' "Building Plan Display" (`building-plan-display-settings.js`), drawn again. */
+  setDisplaySettings(settings = {}) {
+    const windowSwing = settings.windowSwing === true;
+    if (windowSwing === this.windowSwing) return;
+    this.windowSwing = windowSwing;
+    this.render();
+  }
+
   shouldShowLabel(type) {
     if (!this.labelSettings) return true;
     if (Object.prototype.hasOwnProperty.call(this.labelSettings, type)) {
@@ -427,10 +440,10 @@ export class BuildingPlanCanvas {
     this.toolbar.appendChild(this.beamButton);
     this.toolbar.appendChild(this.doorButton);
     this.toolbar.appendChild(this.windowButton);
-    // A selected door's Flip hinge and Flip side (door swing, 2026-12-17): always there,
-    // disabled unless a door is selected in a canvas that edits.
+    // A selected door's or window's Flip hinge and Flip side (door swing and windows,
+    // 2026-12-17): always there, disabled unless one is selected in a canvas that edits.
     this.toolbar.append(
-      ...createDoorFlipButtons(this, (label) => {
+      ...createOpeningFlipButtons(this, (label) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'building-plan-toolbar-button';
@@ -2784,8 +2797,8 @@ export class BuildingPlanCanvas {
   render() {
     if (!this.ctx) return;
     this.updateCutControls();
-    // Flip hinge and Flip side follow the selection (door swing, 2026-12-17).
-    updateDoorFlipButtons(this);
+    // Flip hinge and Flip side follow the selection (door swing and windows, 2026-12-17).
+    updateOpeningFlipButtons(this);
 
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -3585,6 +3598,17 @@ export class BuildingPlanCanvas {
         thickness: ctx.lineWidth,
         color: strokeColor,
         pixel: 1 / this.zoomLevel,
+      });
+    // A window's sashes and arcs with the Settings' "Window swings" on, a double casement's
+    // line across its band either way (windows, 2026-12-17).
+    else
+      drawWindowSwing(ctx, geometry, {
+        swing: opening.swing || null,
+        thickness: ctx.lineWidth,
+        color: strokeColor,
+        gap: WINDOW_MEETING_COLOR,
+        pixel: 1 / this.zoomLevel,
+        showSwing: this.windowSwing,
       });
     ctx.restore();
 

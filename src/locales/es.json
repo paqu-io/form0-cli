@@ -1,6 +1,8 @@
 {
   "client": {
     "buildingPlanEditing": "Edición del plano",
+    "buildingPlanDisplay": "Visualización del plano",
+    "buildingPlanWindowSwing": "Apertura de las ventanas (hojas y arcos)",
     "buildingPlanSnapping": "Alineación magnética",
     "buildingPlanEdgePan": "Desplazar cerca de los bordes al arrastrar",
     "buildingPlanAutoCopy": "Copiar automáticamente las respuestas personalizadas",

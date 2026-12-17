@@ -673,6 +673,8 @@
   },
   "client": {
     "buildingPlanEditing": "Building Plan Editing",
+    "buildingPlanDisplay": "Building Plan Display",
+    "buildingPlanWindowSwing": "Window swings (sashes and arcs)",
     "buildingPlanSnapping": "Magnetic alignment",
     "buildingPlanEdgePan": "Pan near canvas edges while dragging",
     "buildingPlanAutoCopy": "Copy custom answers automatically",
