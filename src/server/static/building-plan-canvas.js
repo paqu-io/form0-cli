@@ -18,6 +18,7 @@ import {
   updateOpeningFlipButtons,
 } from './building-plan-opening-swing.js';
 import { registerQuestionDock } from './building-plan-question-dock.js';
+import { dragColumn, placeColumn } from './building-plan-column-drag.js';
 
 // A question's close waits a moment, so one that follows at once (the next of an edit's
 // questions) keeps the view (G34).
@@ -1268,21 +1269,8 @@ export class BuildingPlanCanvas {
     }
 
     if (this.mode === MODE_DRAW_COLUMN) {
-      const room = this.findRoomAtPoint(point);
-      if (!room) {
-        return;
-      }
-      const roomRect = this.getRoomRect(room.id);
-      if (!roomRect) {
-        return;
-      }
-      let placementPoint = clampPointToRoom(point, roomRect);
-      const wallSnap = this.snapPointToWall(placementPoint, room.id);
-      if (wallSnap) placementPoint = wallSnap.point;
-      const ratios = getRoomRatios(placementPoint, roomRect);
-      const created = await this.controller?.createColumn?.(room.id, {
-        centerU: ratios.u,
-        centerV: ratios.v,
+      // Where core's column snapping puts it (column placement, 2026-12-20).
+      const created = await placeColumn(this, point, {
         width: DEFAULT_COLUMN_WIDTH_M,
         height: DEFAULT_COLUMN_HEIGHT_M,
         vertical: DEFAULT_COLUMN_VERTICAL_HEIGHT_M,
@@ -1416,6 +1404,7 @@ export class BuildingPlanCanvas {
           pointerStart: point,
           offsetX: center.x - point.x,
           offsetY: center.y - point.y,
+          lastCenter: { x: center.x, y: center.y },
           moved: false,
         };
         this.setHoverState(null);
@@ -1971,26 +1960,8 @@ export class BuildingPlanCanvas {
     }
 
     if (this.mode === MODE_SELECT && this.columnDragState) {
-      const state = this.columnDragState;
-      const column = this.columns.find((c) => c.id === state.columnId);
-      if (!column) return;
-      const roomRect = this.getRoomRect(column.roomId);
-      if (!roomRect) return;
-
-      const center = {
-        x: point.x + state.offsetX,
-        y: point.y + state.offsetY,
-      };
-      let clamped = clampPointToRoom(center, roomRect);
-      const wallSnap = this.snapPointToWall(clamped, column.roomId);
-      if (wallSnap) clamped = wallSnap.point;
-      const ratios = getRoomRatios(clamped, roomRect);
-      column.preview = {
-        centerU: ratios.u,
-        centerV: ratios.v,
-      };
-      state.moved = true;
-      this.render();
+      // Through core's column snapping (column placement, 2026-12-20).
+      if (dragColumn(this, point)) this.render();
       return;
     }
 
