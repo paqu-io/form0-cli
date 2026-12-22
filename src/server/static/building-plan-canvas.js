@@ -19,6 +19,7 @@ import {
 } from './building-plan-opening-swing.js';
 import { registerQuestionDock } from './building-plan-question-dock.js';
 import { dragColumn, placeColumn } from './building-plan-column-drag.js';
+import { handleWalls, litWallPoints, openingWallAt, pickWall } from './building-plan-wall-pick.js';
 
 // A question's close waits a moment, so one that follows at once (the next of an edit's
 // questions) keeps the view (G34).
@@ -1235,7 +1236,7 @@ export class BuildingPlanCanvas {
       const opening = this.findOpeningNearPoint(point);
       const column = this.findColumnHit(point)?.column;
       const beam = this.findBeamHit(point)?.beam;
-      const wall = this.findWallNearPoint(point)?.wall;
+      const wall = pickWall(this, point)?.wall;
       const room = this.findRoomAtPoint(point);
       this.pendingFocus = opening
         ? () =>
@@ -1257,7 +1258,7 @@ export class BuildingPlanCanvas {
     if (this.mode === 'pin') {
       this.pendingFocus = null;
       this.pinTarget = this.cutAllowed()
-        ? this.findWallNearPoint(point, this.controller.scope?.roomId)?.wall.id
+        ? pickWall(this, point, this.controller.scope?.roomId)?.wall.id
         : null;
       return;
     }
@@ -1310,7 +1311,7 @@ export class BuildingPlanCanvas {
     }
 
     if (this.mode === MODE_DRAW_DOOR || this.mode === MODE_DRAW_WINDOW) {
-      const wallHit = this.findWallNearPoint(point);
+      const wallHit = openingWallAt(this, point);
       if (wallHit && wallHit.wall) {
         const created = await this.placeOpening(
           this.mode === MODE_DRAW_DOOR ? 'door' : 'window',
@@ -1549,8 +1550,7 @@ export class BuildingPlanCanvas {
       return;
     }
 
-    const wallHit = this.findWallNearPoint(point);
-    const wall = wallHit ? wallHit.wall : null;
+    const wall = pickWall(this, point)?.wall || null;
     const room = this.findRoomAtPoint(point);
 
     if (this.mode === MODE_SELECT && wall) {
@@ -2592,13 +2592,17 @@ export class BuildingPlanCanvas {
     return null;
   }
 
-  findWallNearPoint(point, roomId = null) {
+  /**
+   * The nearest wall to `point`, along its row; `lineOf` gives another line for each wall (a press
+   * picks along the line it lights up over, `building-plan-wall-pick.js`).
+   */
+  findWallNearPoint(point, roomId = null, lineOf = (wall) => this.getRenderedWallPoints(wall)) {
     const preferred = this.controller?.getActiveRoomId?.() || this.selectedRoomId;
     const edges = [],
       labels = [];
     for (const wall of this.walls) {
       if (roomId && wall.roomId !== roomId) continue;
-      const points = this.getRenderedWallPoints(wall);
+      const points = lineOf(wall);
       if (!points?.length) continue;
       const inMaterial = this.wallFootprints
         ?.find((entry) => entry.id === wall.physicalWallId)
@@ -2620,7 +2624,8 @@ export class BuildingPlanCanvas {
           },
         };
         if (dist < WALL_HIT_TOLERANCE || (inMaterial && along >= 0 && along <= 1)) edges.push(hit);
-        if (index === 0 && wall._labelRect && pointInRect(point, wall._labelRect)) labels.push(hit);
+        if (index === 0 && wall._labelRect && pointInRect(point, wall._labelRect))
+          labels.push({ ...hit, onName: true });
       }
     }
     // A badge must not conceal a short neighbouring edge. Resolve geometry first,
@@ -2639,13 +2644,16 @@ export class BuildingPlanCanvas {
     if (!point) return null;
     const preferred = this.controller?.getActiveRoomId?.() || this.selectedRoomId;
     const hits = [];
-    for (const wall of this.walls) {
-      const points = this.getRenderedWallPoints(wall);
+    for (const wall of handleWalls(this, point)) {
+      // Where a selected wall's end marks are drawn.
+      const points = litWallPoints(this, wall);
       if (!points || points.length < 2) continue;
       for (const index of [0, points.length - 1]) {
         const handlePoint = points[index],
           dist = distance(point, handlePoint);
-        if (dist <= WALL_HANDLE_HIT_RADIUS) hits.push({ wall, index, handlePoint, distance: dist });
+        // Screen pixels, as the web's: a selected wall's end must not cover the wall beside it.
+        if (dist <= WALL_HANDLE_HIT_RADIUS / (this.zoomLevel || 1))
+          hits.push({ wall, index, handlePoint, distance: dist });
       }
     }
     hits.sort(
@@ -3388,10 +3396,12 @@ export class BuildingPlanCanvas {
     ctx.save();
     ctx.strokeStyle = this.selectedWallId === wall.id ? '#d12d2d' : '#444';
     ctx.lineWidth = this.selectedWallId === wall.id ? 4 : 3;
+    // A selected wall runs on over the covered stretches next to it, up to the room's corner.
+    const lit = this.selectedWallId === wall.id ? litWallPoints(this, wall) : points;
     ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    for (let i = 1; i < points.length; i += 1) {
-      ctx.lineTo(points[i].x, points[i].y);
+    ctx.moveTo(lit[0].x, lit[0].y);
+    for (let i = 1; i < lit.length; i += 1) {
+      ctx.lineTo(lit[i].x, lit[i].y);
     }
     if (!this.wallFootprints || this.selectedWallId === wall.id) ctx.stroke();
     ctx.restore();
@@ -3403,7 +3413,7 @@ export class BuildingPlanCanvas {
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#d12d2d';
       ctx.lineWidth = 1;
-      [start, end].forEach((point) => {
+      [lit[0], lit.at(-1)].forEach((point) => {
         ctx.beginPath();
         ctx.rect(point.x - half, point.y - half, handleSize, handleSize);
         ctx.fill();
