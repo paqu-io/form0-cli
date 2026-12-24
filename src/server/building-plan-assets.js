@@ -34,8 +34,7 @@ export function buildingPlanAssets(coreEntry = import.meta.resolve('form0-core')
 const PAGE_LOADS_PER_MINUTE = 25;
 
 /** Serve the plan's browser modules (`buildingPlanAssets`), under one per-client request limit. */
-export function serveBuildingPlanAssets(app) {
-  const assets = buildingPlanAssets();
+export function serveBuildingPlanAssets(app, assets = buildingPlanAssets()) {
   const corePlanAssetLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: assets.size * PAGE_LOADS_PER_MINUTE,
@@ -43,6 +42,10 @@ export function serveBuildingPlanAssets(app) {
     legacyHeaders: false,
   });
   for (const [route, file] of assets) {
-    app.get(route, corePlanAssetLimiter, (_req, res) => res.sendFile(file));
+    // Named from its own folder: a path with a folder starting with a dot is refused otherwise, and
+    // pnpm keeps packages under `node_modules/.pnpm/`.
+    app.get(route, corePlanAssetLimiter, (_req, res) =>
+      res.sendFile(path.basename(file), { root: path.dirname(file) })
+    );
   }
 }
