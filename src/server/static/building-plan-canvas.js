@@ -2790,6 +2790,8 @@ export class BuildingPlanCanvas {
       return;
     }
 
+    // Names go over every element, whichever is drawn first (`paintNames`), as in form0-react.
+    this.waitingNames = [];
     this.rooms.forEach((room) => this.drawRoom(room));
 
     this.drawPhysicalWalls();
@@ -2800,6 +2802,7 @@ export class BuildingPlanCanvas {
     this.columns.forEach((column) => this.drawColumn(column));
 
     this.drawOpenings();
+    this.paintNames();
     this.drawEditingCuts();
     this.drawCornerControls();
 
@@ -2852,9 +2855,22 @@ export class BuildingPlanCanvas {
 
   drawLabelBadge(text, anchor, options = {}) {
     if (!this.ctx || !text) return null;
-    const ctx = this.ctx;
     const rect = this.computeLabelRect(text, anchor, options);
     if (!rect) return null;
+    if (this.waitingNames) this.waitingNames.push(() => this.paintLabelBadge(text, rect, options));
+    else this.paintLabelBadge(text, rect, options);
+    return rect;
+  }
+
+  /** The names of the elements drawn so far, over all of them: a door covered the next wall's. */
+  paintNames() {
+    const names = this.waitingNames || [];
+    this.waitingNames = null;
+    names.forEach((paint) => paint());
+  }
+
+  paintLabelBadge(text, rect, options) {
+    const ctx = this.ctx;
     ctx.save();
     ctx.font = labelFont(options.scale);
     ctx.fillStyle = LABEL_BACKGROUND;
@@ -2869,7 +2885,6 @@ export class BuildingPlanCanvas {
     ctx.textBaseline = 'middle';
     ctx.fillText(text, rect.x + rect.width / 2, rect.y + rect.height / 2);
     ctx.restore();
-    return rect;
   }
 
   getColumnRenderInfo(column) {
