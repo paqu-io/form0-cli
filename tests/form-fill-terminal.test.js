@@ -8,7 +8,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { formFillCommand } from '../src/commands/form-fill.js';
 import { createRecordFiles, readRecordFile } from '../src/form-fill/record-file.js';
 import { setLocale } from '../src/utils/i18n.js';
-import { surveySchema } from './helpers/form-fill.js';
+import { surveySchema, surveyWithRooms } from './helpers/form-fill.js';
 
 // `form0 form fill` from the first line to the file it leaves.
 
@@ -69,6 +69,31 @@ test('a form is filled in, saved, opened again and saved to the same file', () =
     const second = await json(at('a.json'));
     assert.deepEqual([second.id, second.form_values.checked], [first.id, 7]);
     assert.deepEqual((await readdir(folder)).sort(), ['a.json', 'form.json']);
+  }));
+
+test('rows are typed by their short id, and the prompt says which one is open', () =>
+  inFolder(async (at) => {
+    await writeFile(at('form.json'), JSON.stringify(surveyWithRooms()));
+    const printed = await typed(at('form.json'), [
+      'add row rooms room="Living room" state=good',
+      'add row cracks',
+      'set width 2.5',
+      'save row',
+      'save row',
+      'inspect rooms',
+      'open #2',
+      'remove #1',
+      'set reference A',
+      `save ${at('a.json')}`,
+    ]);
+    assert.match(printed, /New: rooms #1/);
+    assert.match(printed, /rooms #1 \/ cracks #2> set width 2\.5\n/);
+    assert.match(printed, /cracks #2 is in rooms #1 now, which is still open/);
+    assert.match(printed, /rooms #1 is in the form now/);
+    assert.match(printed, /\n {4}#1 {2}Living room, 1, good\n/);
+    assert.match(printed, /open that one first\. {2}#1/);
+    assert.match(printed, /Removed: rooms #1 {2}\(Living room, 1, good\)/);
+    assert.deepEqual((await json(at('a.json'))).form_values.survey_rooms, []);
   }));
 
 test('no other file is written over', () =>

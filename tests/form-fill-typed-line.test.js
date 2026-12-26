@@ -2,16 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FORM_COMMANDS } from '../src/form-fill/definitions.js';
+import { createShortIds } from '../src/form-fill/short-ids.js';
 import { readTypedLine } from '../src/form-fill/typed-line.js';
 import { completeLine } from '../src/form-fill/complete-line.js';
 import { setLocale } from '../src/utils/i18n.js';
+import { formByCommands, surveyWithRooms } from './helpers/form-fill.js';
 
 // A typed line as the command it is, plain data.
 
 setLocale('en');
 const TYPES = { count: 'NumericField', notes: 'TextField', areas: 'MultiChoiceField' };
+const ids = createShortIds();
+ids.short('a-1');
+ids.short(7);
 const read = (line) =>
-  readTypedLine(line, { definitions: FORM_COMMANDS, typeOf: (name) => TYPES[name] });
+  readTypedLine(line, {
+    definitions: FORM_COMMANDS,
+    typeOf: (name) => TYPES[name],
+    idOf: ids.long,
+  });
 const refused = (line) => {
   try {
     return read(line);
@@ -55,6 +64,25 @@ test('arguments go by name, by as much of it as is clear, or in their place', ()
   assert.deepEqual(read('dance now'), { command: 'dance' });
 });
 
+test('rows go by their short id, and one is added with its answers', () => {
+  assert.deepEqual(read('open row #1'), { command: 'open_row', row: 'a-1' });
+  assert.deepEqual(read('open #2'), { command: 'open_row', row: 7 });
+  assert.deepEqual(read('remove #1'), { command: 'remove_row', row: 'a-1' });
+  assert.deepEqual(read('inspect #1'), { command: 'inspect', name: 'a-1' });
+  assert.deepEqual(read('open row a-1'), { command: 'open_row', row: 'a-1' });
+  assert.deepEqual(read('set notes #1').values, { notes: '#1' });
+  assert.deepEqual(read('save row'), { command: 'save_row' });
+  assert.deepEqual(read('save rows.json'), { command: 'save', to: 'rows.json' });
+  assert.deepEqual(read('add row rooms'), { command: 'add_row', list: 'rooms' });
+  assert.deepEqual(read('add row rooms count=2 notes="a b"'), {
+    command: 'add_row',
+    list: 'rooms',
+    values: { count: 2, notes: 'a b' },
+  });
+  assert.equal(refused('open #3'), 'unknown_id');
+  assert.equal(ids.short('a-1'), '#1');
+});
+
 test('a line that cannot be read says why', () => {
   assert.equal(refused('set notes'), 'no_value');
   assert.equal(refused('set count=2 notes="a'), 'open_quote');
@@ -65,26 +93,31 @@ test('a line that cannot be read says why', () => {
   assert.equal(refused('save --to'), 'no_value');
 });
 
-test('Tab offers commands, fields, choices and the replies to a question', () => {
-  const entry = (choices) => ({ field: { choices } });
-  const commands = {
-    definitions: FORM_COMMANDS,
-    form: {
-      fields: new Map([
-        ['outcome', entry([{ value: 'clear' }, { value: 'follow_up' }])],
-        ['other', entry()],
-      ]),
-      sections: new Map([['details', {}]]),
-    },
-    question: () => ({ choices: [{ id: 'office' }] }),
-  };
-  const offered = (line) => completeLine(line, commands)[0];
+test('Tab offers commands, what can be answered now, rows and the replies to a question', async () => {
+  const commands = await formByCommands(surveyWithRooms());
+  const short = createShortIds();
+  const offered = (line) => completeLine(line, commands, short)[0];
   assert.deepEqual(offered('se'), ['set ']);
-  assert.deepEqual(offered('set o'), ['outcome ', 'other ']);
-  assert.deepEqual(offered('clear o'), ['outcome', 'other']);
+  assert.deepEqual(offered('sa'), ['save ']);
+  assert.deepEqual(offered('add '), ['row ']);
+  assert.deepEqual(offered('add row '), ['rooms ']);
+  assert.deepEqual(offered('add row rooms b'), ['beds=']);
+  assert.deepEqual(offered('set r'), ['reference ', 'route ']);
+  assert.deepEqual(offered('clear a'), ['areas', 'arrived', 'all_beds']);
   assert.deepEqual(offered('set outcome f'), ['follow_up']);
-  assert.deepEqual(offered('answer '), ['office', 'cancel']);
-  assert.deepEqual(offered('inspect de'), ['details']);
+  assert.deepEqual(offered('inspect la'), ['last', 'later']);
+
+  const { row } = await commands.run({ command: 'add_row', list: 'rooms', values: { room: 'A' } });
+  assert.deepEqual(offered('set be'), ['beds ']);
+  assert.deepEqual(offered('add row '), ['cracks ']);
+  assert.deepEqual(offered('open row '), []);
+  assert.deepEqual(offered('save r'), ['row']);
+  await commands.run({ command: 'save_row' });
+  assert.deepEqual(offered('open row '), [short.short(row.id)]);
+  assert.deepEqual(offered('remove row #'), ['#1']);
+  await commands.run({ command: 'set', values: { outcome: 'follow_up' } });
+  assert.deepEqual(offered('answer '), ['site', 'note', 'cancel']);
+  commands.session.dispose();
 });
 
 test('the four languages have the same texts, and every command is described', () => {

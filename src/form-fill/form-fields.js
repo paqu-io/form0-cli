@@ -11,42 +11,45 @@ const ANSWERED = new Set([
   'TimeField',
   'StatusField',
 ]);
-/** What holds other fields, or only shows a text. */
-const NOT_ANSWERS = new Set([
-  'Section',
-  'RepeatableSection',
-  'BuildingPlanSection',
-  'LabelField',
-  'TitleField',
-]);
+/** What only shows a text, or is drawn. */
+const NOT_ANSWERS = new Set(['BuildingPlanSection', 'LabelField', 'TitleField']);
 
 /**
- * The form's own fields, in order, without those of its rows and its plan.
+ * The form's fields, sections and lists (its repeatable sections), without those of its plan. Each
+ * says the sections it is in, outermost first, and the `list` whose rows have it: null for the
+ * form's own. A name is used once in the whole form.
  * @param {object} form the schema's `form`
- * @returns {{ fields: Map<string, { name: string, field: object, sections: string[] }>,
- *   sections: Map<string, { name: string, label: string, sections: string[] }> }} each with the
- *   sections it is in, outermost first
+ * @returns {{ elements: object[], fields: Map<string, object>, sections: Map<string, object>,
+ *   lists: Map<string, object> }} `elements`: fields and lists, in the form's order
  */
 export function readFormFields(form) {
   const fields = new Map();
   const sections = new Map();
-  const visit = (elements, within) => {
-    for (const field of elements || []) {
-      const name = field.data_name;
+  const lists = new Map();
+  const elements = [];
+  const visit = (children, within, list) => {
+    for (const field of children || []) {
+      const { data_name: name, label, key } = field;
+      const entry = { name, label, field, sections: within, list };
       if (field.type === 'Section') {
-        sections.set(name, { name, label: field.label, sections: within });
-        visit(field.elements, [...within, name]);
-      } else if (!NOT_ANSWERS.has(field.type)) fields.set(name, { name, field, sections: within });
+        sections.set(name, entry);
+        visit(field.elements, [...within, name], list);
+      } else if (field.type === 'RepeatableSection') {
+        lists.set(name, { ...entry, key: key?.trim() ? key : name });
+        elements.push(lists.get(name));
+        visit(field.elements, [], name);
+      } else if (!NOT_ANSWERS.has(field.type)) {
+        fields.set(name, entry);
+        elements.push(entry);
+      }
     }
   };
-  visit(form.elements, []);
-  const status = form.status_field;
-  if (status?.enabled)
-    fields.set(status.data_name, { name: status.data_name, field: status, sections: [] });
-  return { fields, sections };
+  visit(form.elements, [], null);
+  if (form.status_field?.enabled) visit([form.status_field], [], null);
+  return { elements, fields, sections, lists };
 }
 
-/** Whether a field or a section is asked now: neither it nor a section around it is hidden. */
+/** Whether a record (the form or a row) asks a field now: no section around it is hidden either. */
 export const isShown = ({ name, sections }, { visible = {} }) =>
   [...sections, name].every((part) => visible[part] !== false);
 
@@ -72,10 +75,10 @@ export function plainAnswer({ field }, value) {
 
 /** A field in a list: enough to know what it is, whether it is answered and whether it must be. */
 export function fieldLine(entry, state) {
-  const { name, field } = entry;
+  const { name, label, field } = entry;
   return {
     field: name,
-    label: field.label,
+    label,
     value: plainAnswer(entry, state.values[name]),
     ...(state.required?.[name] ? { required: true } : {}),
     ...(isFilledByForm(entry, state) ? { readOnly: true } : {}),

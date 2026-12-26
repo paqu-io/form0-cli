@@ -1,6 +1,7 @@
 import { createRecordEvaluator } from 'form0-core';
 import { serializePreviewRecord } from '../server/express-server.js';
 import { createPreviewSessionManager } from '../server/preview-events/editor.js';
+import { rowKey } from './form-records.js';
 import { detailsToKeep, withKeptDetails } from './record-details.js';
 
 /**
@@ -29,11 +30,15 @@ export async function createFormSession({ schema, record = null, locale }) {
   const questions = new Map();
   let notices = [];
   let state = null;
+  let scopes = [];
   let sequence = 0;
 
-  /** Keeps what a reply of the session brings: the form as it is, its questions and its alerts. */
+  /** Keeps what a reply of the session brings: the form, its open rows, questions and alerts. */
   function receive(result) {
-    if (result.state) state = result.state;
+    if (result.state) ({ state, scopes } = result);
+    for (const { scopeId } of result.retiredScopes ?? [])
+      for (const [id, question] of questions)
+        if (question.scopeId === scopeId) questions.delete(id);
     for (const { operation, params, scopeId, instancePath } of result.presentations ?? []) {
       if (operation === 'MESSAGEBOX')
         questions.set(params.requestId, { ...params, scopeId, instancePath });
@@ -52,8 +57,8 @@ export async function createFormSession({ schema, record = null, locale }) {
     })
   );
   const { sessionId } = started;
-  const root = { scopeId: started.scopes[0].scopeId, instancePath: [] };
-  const send = async (action, more = {}, scope = root) =>
+  const at = (path) => scopes.find((scope) => rowKey(scope.instancePath) === rowKey(path));
+  const send = async (action, more = {}, scope = at([])) =>
     receive(
       await manager.command({
         sessionId,
@@ -77,7 +82,26 @@ export async function createFormSession({ schema, record = null, locale }) {
       notices = [];
       return taken;
     },
-    update: (name, value) => send('update', { fieldKey: name, values: { [name]: value } }),
+    /** The rows being edited, outermost first: where each is. */
+    openPaths: () =>
+      scopes
+        .map(({ instancePath }) => instancePath)
+        .filter((path) => path.length)
+        .sort((a, b) => a.length - b.length),
+    /** Answers a field of the form, or of the open row at `path`. */
+    update: (name, value, path = []) =>
+      send('update', { fieldKey: name, values: { [name]: value } }, at(path)),
+    /** Opens a row that is there, or a new one with what it starts with. */
+    openRow: (path, row = null) =>
+      send(
+        'open-row',
+        { parentScopeId: at(path.slice(0, -1))?.scopeId, ...(row && { row, recordKind: 'new' }) },
+        { instancePath: path }
+      ),
+    /** Puts an open row in the form, checked as the form's own Save does. */
+    acceptRow: (path) => send('accept-row', { intent: 'submit' }, at(path)),
+    cancelRow: (path) => send('cancel', {}, at(path)),
+    removeRow: (path) => send('remove-row', { affectedPath: path }, at(path.slice(0, -1))),
     /** A question is answered once, even when what follows from it fails. */
     reply(id, response) {
       const question = questions.get(id);

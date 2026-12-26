@@ -7,6 +7,7 @@ import { createFormSession } from '../form-fill/form-session.js';
 import { helpText } from '../form-fill/help-text.js';
 import { printedAnswer } from '../form-fill/print-answer.js';
 import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
+import { createShortIds } from '../form-fill/short-ids.js';
 import { readTypedLine } from '../form-fill/typed-line.js';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { getLocale, t } from '../utils/i18n.js';
@@ -51,39 +52,49 @@ export async function formFillCommand(schemaPath, options = {}) {
     return;
   }
   const { session, commands } = opened;
-  const { definitions, form, open, run } = commands;
+  const { definitions, form, now, open, run } = commands;
+  const ids = createShortIds();
   const typeOf = (name) => form.fields.get(name)?.field.type;
   const asked = async (line) => {
     try {
-      return await run(readTypedLine(line, { definitions, typeOf }));
+      return await run(readTypedLine(line, { definitions, typeOf, idOf: ids.long }));
     } catch (error) {
       if (!error.issues) throw error;
-      return { status: 'refused', changed: [], shown: [], hidden: [], notices: [], ...error };
+      return { status: 'refused', ...error };
     }
+  };
+
+  /** Says which row is open: `rooms #1 / cracks #4> `. */
+  const promptNow = () => {
+    const rows = now().open.map(({ list, id }) => `${list} ${ids.short(id)}`);
+    return `${rows.join(' / ') || t('formFill.prompt')}> `;
   };
 
   let terminal = null;
   try {
-    say(printedAnswer(await open()));
+    say(printedAnswer(await open(), ids));
     say(colors.textMuted(t('formFill.hint')));
     // Only now: lines that come before anyone reads them would be lost.
     terminal = createInterface({
       input,
       output: input.isTTY ? output : undefined,
-      completer: (line) => completeLine(line, commands),
-      prompt: `${t('formFill.prompt')}> `,
+      completer: (line) => completeLine(line, commands, ids),
     });
     let ended = false;
     terminal.once('close', () => (ended = true));
     // Piped lines can end while the last of them is still being carried out.
-    const prompt = () => !ended && terminal.prompt();
+    const prompt = () => {
+      if (ended) return;
+      terminal.setPrompt(promptNow());
+      terminal.prompt();
+    };
     prompt();
     for await (const typed of terminal) {
       const line = typed.trim();
       if (line === 'exit') break;
-      if (line && !input.isTTY) say(`${t('formFill.prompt')}> ${line}`);
+      if (line && !input.isTTY) say(`${promptNow()}${line}`);
       if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4)));
-      else if (line) say(printedAnswer(await asked(typed)));
+      else if (line) say(printedAnswer(await asked(typed), ids));
       prompt();
     }
   } finally {

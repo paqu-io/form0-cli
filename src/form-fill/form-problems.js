@@ -21,8 +21,9 @@ export function createProblemWords(schema) {
     }, state)?.values?.[name];
   return (findings, state) =>
     findings.map(({ kind, fieldName: name, message, instancePath = [] }) => {
-      const row = instancePath.at(-1);
-      const where = row ? { row: row.instanceId ?? row.index } : {};
+      // The rows to open to get there, outermost first.
+      const rows = instancePath.map(({ instanceId, index }) => instanceId ?? index);
+      const where = rows.length ? { rows } : {};
       if (kind === 'custom' || !name) return { code: 'custom', message, ...where };
       const field = owned.get(name)?.field ?? { type: 'TextField' };
       const label = field.label ? { label: field.label } : {};

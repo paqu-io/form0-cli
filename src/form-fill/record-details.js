@@ -17,10 +17,45 @@ export function detailsToKeep(record) {
   };
 }
 
-/** The record as it goes to the file: with its form's id, and what the opened one had besides. */
-export function withKeptDetails(saved, opened, form) {
-  const kept = Object.entries(opened ?? {}).filter(
-    ([name, value]) => value != null && saved[name] == null && !LIVE.test(name)
+const isRow = (value) => value?.id != null && typeof value.form_values === 'object';
+
+/** What the opened record or row said, where the saved one says nothing. */
+function missing(saved, opened, isLive) {
+  const kept = Object.entries(opened).filter(
+    ([name, value]) => value != null && saved[name] == null && !isLive(name)
   );
-  return { ...saved, ...Object.fromEntries(kept), form_id: opened?.form_id ?? form.id ?? null };
+  return Object.fromEntries(kept);
 }
+
+/** Answers with the details of the rows among them put back, however deep. */
+function withKeptRows(answers, opened) {
+  const entries = Object.entries(answers ?? {}).map(([name, value]) => {
+    if (!Array.isArray(value) || !value.some(isRow)) return [name, value];
+    const before = Array.isArray(opened?.[name]) ? opened[name].filter(isRow) : [];
+    return [
+      name,
+      value.map((row) => {
+        const own = before.find(({ id }) => id === row.id);
+        if (!own) return row;
+        // Who changed it last still holds for a row nobody touched.
+        const untouched = own.updated_at_client === row.updated_at_client;
+        const isLive = (detail) =>
+          LIVE.test(detail) && !(untouched && detail.startsWith('updated_'));
+        return {
+          ...row,
+          ...missing(row, own, isLive),
+          form_values: withKeptRows(row.form_values, own.form_values),
+        };
+      }),
+    ];
+  });
+  return Object.fromEntries(entries);
+}
+
+/** The record as it goes to the file: with its form's id, and what the opened one had besides. */
+export const withKeptDetails = (saved, opened, form) => ({
+  ...saved,
+  ...missing(saved, opened ?? {}, (name) => LIVE.test(name)),
+  form_values: withKeptRows(saved.form_values, opened?.form_values),
+  form_id: opened?.form_id ?? form.id ?? null,
+});

@@ -1,13 +1,23 @@
-import { isDeepStrictEqual } from 'node:util';
-import { answerIssue, checkedAnswer } from './check-answer.js';
+import { createFieldAnswers } from './answer-fields.js';
 import { FORM_COMMANDS, takesValue } from './definitions.js';
 import { formChanges, shortChanges } from './form-changes.js';
-import { canAnswer, isFilledByForm, isShown, plainAnswer, readFormFields } from './form-fields.js';
+import { readFormFields } from './form-fields.js';
 import { createProblemWords, firstProblems } from './form-problems.js';
+import { createFormView, isInside } from './form-records.js';
 import { inspectForm } from './inspect-form.js';
 import { formIssue, refusal } from './refusals.js';
+import { createRowCommands } from './row-commands.js';
 
-const NOTHING = { changed: [], shown: [], hidden: [] };
+const NOTHING = { created: [], changed: [], removed: [], shown: [], hidden: [] };
+/** What the session itself refuses, rather than the form's own code. */
+const NOT_POSSIBLE = new Set([
+  'invalid_target',
+  'invalid_request',
+  'editor_already_open',
+  'scope_closed',
+  'readonly_scope',
+  'readonly_field',
+]);
 
 /** A command against its definition: every argument that is wrong is said at once. */
 function argumentIssues(definition, command) {
@@ -37,10 +47,11 @@ function argumentIssues(definition, command) {
  * terminal's work; this knows neither, so it can move to form0-core with the session.
  *
  * An answer: `status` (`applied`; `unchanged`: nothing to do, or only read; `refused`: nothing was
- * done, `issues` say why; `needs_answer`: `question` is open), `changed` (the form's answers, before
- * and after), `shown` and `hidden` (fields and sections asked now, or no longer), `notices` (the
- * form's own alerts), `issues`, `question`, `problems` (how many things stop a save), and what
- * `inspect` read. **A form's question comes after its answer is kept**, unlike the plan's: with
+ * done, `issues` say why; `needs_answer`: `question` is open), `created` and `removed` (rows),
+ * `changed` (the answers of the form and of each row, before and after), `shown` and `hidden`
+ * (fields, sections and lists asked now, or no longer), `notices` (the form's own alerts),
+ * `issues`, `question`, `row` (the innermost open one, or null), `problems` (how many things stop
+ * that row from being saved, or the form when none is open), and what `inspect` read. **A form's question comes after its answer is kept**, unlike the plan's: with
  * `needs_answer`, what is in `changed` is done.
  *
  * @param {object} options
@@ -51,6 +62,7 @@ function argumentIssues(definition, command) {
  */
 export function createFormCommands({ schema, session, files }) {
   const form = readFormFields(schema.form);
+  const view = createFormView({ form, session });
   const wordProblems = createProblemWords(schema);
   let running = Promise.resolve();
   let last = null;
@@ -61,89 +73,59 @@ export function createFormCommands({ schema, session, files }) {
     const { requestId, title, message, buttons, input } = asked;
     return { id: requestId, title, message, choices: buttons, input: input === true };
   };
-  const answer = async (command, status, more = {}) => ({
-    command: command?.command ?? null,
-    status,
-    ...NOTHING,
-    notices: session.takeNotices(),
-    issues: [],
-    ...more,
-    question: question(),
-    problems: (await session.problems()).length,
-  });
+  /** What stops the open row from being saved, or else the form. */
+  async function problemsHere() {
+    const { path } = view.here() ?? { path: [] };
+    const found = await session.problems();
+    return found.filter(({ instancePath = [] }) => isInside(instancePath, path));
+  }
+  async function answer(command, status, more = {}) {
+    const here = view.here();
+    return {
+      command: command?.command ?? null,
+      status,
+      ...NOTHING,
+      notices: session.takeNotices(),
+      issues: [],
+      ...more,
+      question: question(),
+      row: here && { id: here.id, list: here.list },
+      problems: (await problemsHere()).length,
+    };
+  }
 
   /** What a command did, from the form before and after it. */
   function settle(command, before, { issues = [], stopped = false, ...more } = {}) {
-    const changes = formChanges(form, before, session.state());
-    const didNothing = Object.values(changes).every((list) => !list.length);
+    const after = view.now();
+    const changes = formChanges(form, before, after);
+    const opened = after.open.length > before.open.length;
+    const didNothing = Object.values(changes).every((list) => !list.length) && !opened;
     let status = 'applied';
     if (question()) status = 'needs_answer';
-    else if (didNothing && !more.saved) status = stopped ? 'refused' : 'unchanged';
+    else if (didNothing && !more.saved && !more.closed) status = stopped ? 'refused' : 'unchanged';
     return answer(command, status, { ...changes, issues, ...more });
   }
   /** What the session refused, or the form's own code got wrong. */
-  const sessionIssues = ({ issues = [] }) =>
-    issues.map(({ message }) => formIssue('form_failed', { reason: message }));
+  const sessionIssues = ({ issues = [], notificationIssues = [] }) =>
+    [...issues, ...notificationIssues].map(({ code, message }) =>
+      formIssue(NOT_POSSIBLE.has(code) ? 'not_possible' : 'form_failed', { reason: message })
+    );
+  /** The form or a row that wasn't saved: why, and what its own code did or asks meanwhile. */
+  async function unsaved(command, before, result) {
+    const found = wordProblems(result.validationSummary?.orderedIssues ?? [], session.state());
+    const issues = [...sessionIssues(result), ...firstProblems(found)];
+    const settled = await settle(command, before, { issues });
+    return settled.question ? settled : { ...settled, status: 'refused' };
+  }
 
-  const named = (name) => {
-    const entry = form.fields.get(name);
-    if (!entry) return formIssue('unknown_field', { field: name }, { field: name });
-    if (!canAnswer(entry) && !isFilledByForm(entry, session.state()))
-      return formIssue('not_here', { field: name }, { field: name });
-    return null;
-  };
-  /** Asked again for each answer: the one before it may show, hide or fill in this field. */
-  const stopsNow = (entry) => {
-    const params = [{ field: entry.name }, { field: entry.name }];
-    if (!isShown(entry, session.state())) return formIssue('hidden_field', ...params);
-    if (isFilledByForm(entry, session.state())) return formIssue('read_only_field', ...params);
-    return null;
-  };
+  const context = { form, session, view, question, settle, sessionIssues, unsaved };
+  const fields = createFieldAnswers(context);
+  const rows = createRowCommands({ ...context, fields });
 
-  /** Answers fields one after the other, as a person does, up to the first that can't be. */
   async function set(command, values) {
-    const issues = [];
-    const answers = Object.entries(values).flatMap(([name, given]) => {
-      const issue = named(name);
-      if (issue) issues.push(issue);
-      const entry = form.fields.get(name);
-      if (issue || isFilledByForm(entry, session.state())) return issue ? [] : [{ entry }];
-      try {
-        return [{ entry, value: checkedAnswer(entry, given) }];
-      } catch (error) {
-        if (!error.issues) throw error;
-        issues.push(...error.issues);
-        return [];
-      }
-    });
-    if (issues.length) throw refusal(...issues);
-
-    const before = session.state();
-    const notSet = [];
-    let stopped = false;
-    for (const { entry, value } of answers) {
-      if (stopped || question()) {
-        notSet.push(entry.name);
-        continue;
-      }
-      const stop = stopsNow(entry);
-      if (stop) {
-        issues.push(stop);
-        stopped = true;
-        continue;
-      }
-      const now = session.state().values[entry.name];
-      if (!isDeepStrictEqual(plainAnswer(entry, now), plainAnswer(entry, value))) {
-        const failed = sessionIssues(await session.update(entry.name, value));
-        issues.push(...failed);
-        stopped = failed.length > 0;
-      }
-      const kept = answerIssue(entry, session.state().values[entry.name]);
-      if (kept) issues.push(kept);
-    }
-    if (notSet.length)
-      issues.push(formIssue('not_set', { fields: notSet.join(', ') }, { fields: notSet }));
-    return settle(command, before, { issues, stopped });
+    const answers = fields.check(values);
+    const before = view.now();
+    return settle(command, before, await fields.fill(answers));
   }
 
   async function reply(command) {
@@ -158,36 +140,42 @@ export function createFormCommands({ schema, session, files }) {
     }
     if (choice && input && command.text == null) throw refusal(formIssue('missing_text'));
     if (command.text != null && !(choice && input)) throw refusal(formIssue('no_text'));
-    const before = session.state();
+    const before = view.now();
     const response = choice ? { value: choice.id, input: command.text } : { cancelled: true };
     const issues = sessionIssues(await session.reply(requestId, response));
     return settle(command, before, { issues, stopped: issues.length > 0 });
   }
 
   async function save(command) {
+    const here = view.here();
+    if (here) {
+      const { id, list } = here;
+      throw refusal(formIssue('row_open', { list }, { row: id, list }));
+    }
     const file = await files.place(command.to);
-    const before = session.state();
+    const before = view.now();
     const result = await session.save((record) => files.write(file, record));
-    if (result.eligible) return settle(command, before, { saved: file });
-    const found = wordProblems(result.validationSummary?.orderedIssues ?? [], session.state());
-    const issues = [...sessionIssues(result), ...firstProblems(found)];
-    const settled = await settle(command, before, { issues });
-    return settled.question ? settled : { ...settled, status: 'refused' };
+    return result.eligible
+      ? settle(command, before, { saved: file })
+      : unsaved(command, before, result);
   }
 
-  async function inspect(command) {
-    const state = session.state();
-    const read =
+  const read = (command) =>
+    inspectForm(command, { form, title: schema.form.name, now: view.now(), last });
+  const inspect = async (command) =>
+    answer(
+      command,
+      'unchanged',
       command.what === 'problems'
-        ? { toFix: wordProblems(await session.problems(), state) }
-        : inspectForm(command, { form, title: schema.form.name, state, last });
-    return answer(command, 'unchanged', read);
-  }
+        ? { toFix: wordProblems(await problemsHere(), session.state()) }
+        : read(command)
+    );
 
   const RUN = {
     inspect,
     set: (command) => set(command, command.values),
     clear: (command) => set(command, { [command.field]: null }),
+    ...rows,
     answer: reply,
     save,
   };
@@ -216,13 +204,13 @@ export function createFormCommands({ schema, session, files }) {
     definitions: FORM_COMMANDS,
     form,
     question,
+    /** The rows of the form and those that are open, as `createFormView`'s. */
+    now: view.now,
     /** The form as it opens: its outline, and what its own code said or asked. */
     open: () =>
       inTurn(async () => {
-        const state = session.state();
-        const read = inspectForm({}, { form, title: schema.form.name, state });
         const issues = sessionIssues(session);
-        return answer(null, question() ? 'needs_answer' : 'unchanged', { ...read, issues });
+        return answer(null, question() ? 'needs_answer' : 'unchanged', { ...read({}), issues });
       }),
     /** Runs a command after those before it; a mistake in the command is an answer too. */
     run: (command) =>
@@ -232,10 +220,14 @@ export function createFormCommands({ schema, session, files }) {
           return answer(command, 'refused', { issues: error.issues });
         });
         if (command?.command === 'inspect') return full;
-        const { changed, shown, hidden, ...rest } = full;
-        last = { command: full.command, status: full.status, changed, shown, hidden };
-        const named = [command?.field, ...Object.keys(command?.values ?? {})];
-        return { ...rest, ...shortChanges(last, named) };
+        const { created, changed, removed, shown, hidden, ...rest } = full;
+        const { status } = full;
+        last = { command: full.command, status, created, changed, removed, shown, hidden };
+        const named = {
+          fields: [command?.field, ...Object.keys(command?.values ?? {})],
+          row: rest.closed?.id ?? rest.row?.id,
+        };
+        return { ...rest, ...shortChanges({ created, changed, removed, shown, hidden }, named) };
       }),
   };
 }

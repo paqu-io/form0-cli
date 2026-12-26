@@ -864,7 +864,25 @@
         "singular": "{count} thing to fix before saving: inspect problems",
         "plural": "{count} things to fix before saving: inspect problems"
       },
-      "ready": "Ready to save"
+      "ready": "Ready to save",
+      "rows": {
+        "singular": "{count} row",
+        "plural": "{count} rows"
+      },
+      "noRows": "No rows yet.",
+      "isOpen": "open",
+      "created": "New: {row}",
+      "removed": "Removed: {row}",
+      "rowSaved": "{row} is in the form now; save puts it in the file.",
+      "rowInRow": "{row} is in {outer} now, which is still open.",
+      "rowDropped": "{row} closed, as it was before.",
+      "moreRows": "and {count} more rows: inspect last",
+      "inList": "in {list}",
+      "readyRow": "Ready: save row",
+      "toFixRow": {
+        "singular": "{count} thing to fix before saving the row: inspect problems",
+        "plural": "{count} things to fix before saving the row: inspect problems"
+      }
     },
     "help": {
       "field": "field",
@@ -875,17 +893,36 @@
     },
     "commands": {
       "inspect": {
-        "description": "Reads the form: its fields with their answers, or only what you name.",
-        "what": "outline: the fields asked now. problems: what to fix before saving. last: all that the last command changed.",
-        "name": "A field, in full, or a section."
+        "description": "Reads the form, or the open row: its fields with their answers, or only what you name.",
+        "what": "outline: the fields the form asks now. problems: what to fix before saving. last: all that the last command changed.",
+        "name": "A field, in full, a section, a list, or a row such as #3."
       },
       "set": {
         "description": "Answers a field, or several: set notes=\"a b\" count=2.",
-        "values": "The field's name and its answer: the rest of the line, as you type it. A choice goes by its id, several with commas between them."
+        "values": "The field's name and its answer: the rest of the line, as you type it. A choice goes by its id, several with commas between them. A row's field needs its row open."
       },
       "clear": {
         "description": "Empties a field's answer.",
         "field": "The field's name."
+      },
+      "add_row": {
+        "description": "Adds a row to a list and opens it; it is in the form after save row.",
+        "list": "The list's name.",
+        "values": "Its first answers: name=\"a b\" count=2."
+      },
+      "open_row": {
+        "description": "Opens a row, to change it.",
+        "row": "Its id, such as #3."
+      },
+      "save_row": {
+        "description": "Checks the open row and puts it in the form."
+      },
+      "cancel_row": {
+        "description": "Closes the open row and drops what was done in it."
+      },
+      "remove_row": {
+        "description": "Removes a row, with the rows inside it.",
+        "row": "Its id, such as #3."
       },
       "answer": {
         "description": "Answers the question the form asked.",
@@ -935,7 +972,18 @@
       "cannot_write": "{file} couldn't be saved: {reason}",
       "cannot_open": "{file} couldn't be opened: {reason}",
       "not_a_record": "{file} isn't a saved form.",
-      "other_form": "{file} was saved from another form."
+      "other_form": "{file} was saved from another form.",
+      "not_possible": "That can't be done: {reason}",
+      "unknown_list": "There is no list {list} in this form.",
+      "unknown_row": "There is no such row.",
+      "unknown_id": "Nothing has been shown as {id}.",
+      "no_open_row": "{field} is in a row of {list}: open or add one first.",
+      "no_row_for_list": "{list} is in a row of {outer}: open or add one first.",
+      "not_in_list": "{field} isn't a field of {list}.",
+      "row_open": "Save or cancel the open row of {list} first.",
+      "row_is_open": "This row is open: save or cancel it first.",
+      "open_outer_row": "This row is inside another one: open that one first.",
+      "no_row_open": "No row is open."
     }
   }
 }

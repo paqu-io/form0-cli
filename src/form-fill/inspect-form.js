@@ -1,11 +1,13 @@
+import { rowAnswers } from './form-changes.js';
 import { fieldLine, fieldView, isShown } from './form-fields.js';
 import { formIssue, refusal } from './refusals.js';
 
-/** The fields asked now, with their answers, by section and in the form's order. */
-function outline(form, title, state, only = null) {
+/** What a record asks now, with its answers, by section and in the form's order. */
+function partsOf(form, list, record, only = null) {
   const parts = [];
-  for (const entry of form.fields.values()) {
-    if (!isShown(entry, state) || (only && !entry.sections.includes(only))) continue;
+  for (const entry of form.elements) {
+    if (entry.list !== list || !isShown(entry, record)) continue;
+    if (only && !entry.sections.includes(only)) continue;
     const section = entry.sections.at(-1) ?? null;
     if (parts.at(-1)?.section !== section)
       parts.push({
@@ -13,23 +15,94 @@ function outline(form, title, state, only = null) {
         ...(section ? { label: form.sections.get(section).label } : {}),
         fields: [],
       });
-    parts.at(-1).fields.push(fieldLine(entry, state));
+    const { name, label, key } = entry;
+    parts
+      .at(-1)
+      .fields.push(
+        form.lists.has(name)
+          ? { list: name, label, count: record.repeatable?.[key]?.length ?? 0 }
+          : fieldLine(entry, record)
+      );
   }
-  return { form: title, parts };
+  return parts;
+}
+
+/** A row's fields, open or not. */
+export const rowOutline = (form, { id, list, record }) => ({
+  row: id,
+  list,
+  label: form.lists.get(list).label,
+  parts: partsOf(form, list, record),
+});
+
+/** As many answers tell one row of a list from another. */
+const TELLING = 3;
+
+/** What a row is about: the fields its author titles it by, or else the first ones answered. */
+function telling(form, row) {
+  const answers = rowAnswers(form, row);
+  const { title_field: title } = form.lists.get(row.list).field;
+  const titled = (title?.enabled === false ? [] : (title?.elements ?? [])).flatMap(
+    (reference) =>
+      [...form.fields.values()].find(({ name, field }) => [name, field.key].includes(reference))
+        ?.name ?? []
+  );
+  const names = titled.some((name) => name in answers) ? titled : Object.keys(answers);
+  const told = names.filter((name) => name in answers).slice(0, TELLING);
+  return Object.fromEntries(told.map((name) => [name, answers[name]]));
+}
+
+/** The rows of a list: those of the row it is in, when that is open, or all there are. */
+function rowsOf(form, list, { rows, open }) {
+  const outer = open.find((row) => row.list === list.list);
+  const listed = rows.filter(
+    (row) => row.list === list.name && (!outer || row.within.at(-1) === outer.id)
+  );
+  return {
+    list: list.name,
+    label: list.label,
+    rows: listed.map((row) => ({
+      id: row.id,
+      ...(row.within.length ? { within: row.within } : {}),
+      ...(open.some(({ key }) => key === row.key) ? { open: true } : {}),
+      answers: telling(form, row),
+    })),
+  };
 }
 
 /**
- * What `inspect` reads, added to its answer: `outline` (the form's fields, or a section's), `field`
- * (one in full), or `last` (all that the last command changed).
+ * What `inspect` reads, added to its answer: `outline` (what the form asks, a row or a section),
+ * `field` (one in full), `rows` (a list's), or `last` (all that the last command changed). With
+ * nothing named, the innermost open row, or else the form.
+ * @param {{ what?: string, name?: string | number }} asked
+ * @param {object} options
+ * @param {object} options.now as `createFormView`'s
  */
-export function inspectForm({ what, name }, { form, title, state, last }) {
+export function inspectForm({ what, name }, { form, title, now, last }) {
+  const { state, rows, open } = now;
   if (what === 'last') return { last };
-  if (name == null) return { outline: outline(form, title, state) };
-  const entry = form.fields.get(name);
-  if (entry) return { field: fieldView(entry, state) };
-  const section = form.sections.get(name);
-  if (!section) throw refusal(formIssue('unknown_name', { name }, { name }));
-  if (!isShown(section, state))
+  if (name == null) {
+    const here = what ? null : open.at(-1);
+    return {
+      outline: here ? rowOutline(form, here) : { form: title, parts: partsOf(form, null, state) },
+    };
+  }
+  const row = rows.find(({ id }) => id === name);
+  if (row) return { outline: rowOutline(form, row) };
+  if (form.lists.has(name)) return { rows: rowsOf(form, form.lists.get(name), now) };
+
+  const entry = form.fields.get(name) ?? form.sections.get(name);
+  if (!entry) throw refusal(formIssue('unknown_name', { name }, { name }));
+  const { list } = entry;
+  const record = list === null ? state : open.find((opened) => opened.list === list)?.record;
+  if (form.fields.has(name)) {
+    // Without a row to read it from: what it is, as its author set it.
+    const asSet = { values: {}, required: { [name]: entry.field.required === true } };
+    return { field: { ...fieldView(entry, record ?? asSet), ...(list ? { list } : {}) } };
+  }
+  if (!record) throw refusal(formIssue('no_open_row', { field: name, list }, { list }));
+  if (!isShown(entry, record))
     throw refusal(formIssue('hidden_field', { field: name }, { field: name }));
-  return { outline: outline(form, title, state, name) };
+  const parts = partsOf(form, list, record, name);
+  return { outline: { ...(list ? { list } : { form: title }), parts } };
 }

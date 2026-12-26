@@ -864,7 +864,25 @@
         "singular": "{count} cosa da correggere prima di salvare: inspect problems",
         "plural": "{count} cose da correggere prima di salvare: inspect problems"
       },
-      "ready": "Pronto da salvare"
+      "ready": "Pronto da salvare",
+      "rows": {
+        "singular": "{count} riga",
+        "plural": "{count} righe"
+      },
+      "noRows": "Ancora nessuna riga.",
+      "isOpen": "aperta",
+      "created": "Nuova: {row}",
+      "removed": "Rimossa: {row}",
+      "rowSaved": "{row} è ora nel modulo; save la mette nel file.",
+      "rowInRow": "{row} è ora in {outer}, che è ancora aperta.",
+      "rowDropped": "{row} chiusa, com'era prima.",
+      "moreRows": "e altre {count} righe: inspect last",
+      "inList": "in {list}",
+      "readyRow": "Pronta: save row",
+      "toFixRow": {
+        "singular": "{count} cosa da correggere prima di salvare la riga: inspect problems",
+        "plural": "{count} cose da correggere prima di salvare la riga: inspect problems"
+      }
     },
     "help": {
       "field": "campo",
@@ -875,17 +893,36 @@
     },
     "commands": {
       "inspect": {
-        "description": "Legge il modulo: i campi con le loro risposte, o solo ciò che indichi.",
-        "what": "outline: i campi chiesti ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando.",
-        "name": "Un campo, per intero, o una sezione."
+        "description": "Legge il modulo, o la riga aperta: i campi con le loro risposte, o solo ciò che indichi.",
+        "what": "outline: i campi che il modulo chiede ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando.",
+        "name": "Un campo, per intero, una sezione, una lista o una riga come #3."
       },
       "set": {
         "description": "Risponde a un campo, o a più campi: set notes=\"a b\" count=2.",
-        "values": "Il nome del campo e la risposta: il resto della riga, così come lo scrivi. Una scelta si indica con il suo id; più scelte, separate da virgole."
+        "values": "Il nome del campo e la risposta: il resto della riga di testo, così come lo scrivi. Una scelta si indica con il suo id; più scelte, separate da virgole. Il campo di una riga richiede che la sua riga sia aperta."
       },
       "clear": {
         "description": "Svuota la risposta di un campo.",
         "field": "Il nome del campo."
+      },
+      "add_row": {
+        "description": "Aggiunge una riga a una lista e la apre; è nel modulo dopo save row.",
+        "list": "Il nome della lista.",
+        "values": "Le sue prime risposte: name=\"a b\" count=2."
+      },
+      "open_row": {
+        "description": "Apre una riga per modificarla.",
+        "row": "Il suo id, come #3."
+      },
+      "save_row": {
+        "description": "Controlla la riga aperta e la mette nel modulo."
+      },
+      "cancel_row": {
+        "description": "Chiude la riga aperta e scarta ciò che vi è stato fatto."
+      },
+      "remove_row": {
+        "description": "Rimuove una riga, con le righe che contiene.",
+        "row": "Il suo id, come #3."
       },
       "answer": {
         "description": "Risponde alla domanda fatta dal modulo.",
@@ -935,7 +972,18 @@
       "cannot_write": "Impossibile salvare {file}: {reason}",
       "cannot_open": "Impossibile aprire {file}: {reason}",
       "not_a_record": "{file} non è un modulo salvato.",
-      "other_form": "{file} è stato salvato da un altro modulo."
+      "other_form": "{file} è stato salvato da un altro modulo.",
+      "not_possible": "Non si può fare: {reason}",
+      "unknown_list": "Non c'è nessuna lista {list} in questo modulo.",
+      "unknown_row": "Questa riga non esiste.",
+      "unknown_id": "Nulla è stato mostrato come {id}.",
+      "no_open_row": "{field} è in una riga di {list}: aprine o aggiungine una prima.",
+      "no_row_for_list": "{list} è in una riga di {outer}: aprine o aggiungine una prima.",
+      "not_in_list": "{field} non è un campo di {list}.",
+      "row_open": "Salva o annulla prima la riga aperta di {list}.",
+      "row_is_open": "Questa riga è aperta: prima salvala o annullala.",
+      "open_outer_row": "Questa riga è dentro un'altra: apri prima quella.",
+      "no_row_open": "Nessuna riga è aperta."
     }
   }
 }

@@ -3,8 +3,8 @@
  * `BUILDING_PLAN_COMMANDS`, so that one typed line, one help and later an AI's tools are made from
  * both. What each does is said in the locale files (`formFill.commands.<name>`), by argument.
  *
- * Argument types: `oneOf` (`choices`), `name` (of a field or a section), `values` (answers by their
- * field's name), `text`. `bare`: it can be typed in its place, without its flag; so can every
+ * Argument types: `oneOf` (`choices`), `name` (of a field, a section or a list, or a row's id),
+ * `list` (its name), `row` (its id), `values` (answers by their field's name), `text`. `bare`: it can be typed in its place, without its flag; so can every
  * required one. `rest`: typed, it takes all that is left of the line, spaces and all.
  */
 export const FORM_COMMANDS = Object.freeze([
@@ -18,6 +18,17 @@ export const FORM_COMMANDS = Object.freeze([
   { name: 'set', arguments: [{ name: 'values', type: 'values', required: true }] },
   { name: 'clear', arguments: [{ name: 'field', type: 'name', required: true }] },
   {
+    name: 'add_row',
+    arguments: [
+      { name: 'list', type: 'list', required: true },
+      { name: 'values', type: 'values', bare: true },
+    ],
+  },
+  { name: 'open_row', arguments: [{ name: 'row', type: 'row', required: true }] },
+  { name: 'save_row', arguments: [] },
+  { name: 'cancel_row', arguments: [] },
+  { name: 'remove_row', arguments: [{ name: 'row', type: 'row', required: true }] },
+  {
     name: 'answer',
     arguments: [
       { name: 'choice', type: 'text', required: true },
@@ -29,9 +40,13 @@ export const FORM_COMMANDS = Object.freeze([
 ]);
 
 const isText = (value) => typeof value === 'string' && value !== '';
+/** A row can have a number for an id. */
+const isId = (value) => isText(value) || Number.isFinite(value);
 const TYPES = {
   oneOf: (value, { choices }) => choices.includes(value),
-  name: isText,
+  name: isId,
+  list: isText,
+  row: isId,
   text: (value) => typeof value === 'string',
   values: (value) =>
     value !== null &&

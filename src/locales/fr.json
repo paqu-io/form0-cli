@@ -864,7 +864,25 @@
         "singular": "{count} chose à corriger avant d'enregistrer : inspect problems",
         "plural": "{count} choses à corriger avant d'enregistrer : inspect problems"
       },
-      "ready": "Prêt à enregistrer"
+      "ready": "Prêt à enregistrer",
+      "rows": {
+        "singular": "{count} ligne",
+        "plural": "{count} lignes"
+      },
+      "noRows": "Pas encore de lignes.",
+      "isOpen": "ouverte",
+      "created": "Nouvelle : {row}",
+      "removed": "Supprimée : {row}",
+      "rowSaved": "{row} est maintenant dans le formulaire ; save la met dans le fichier.",
+      "rowInRow": "{row} est maintenant dans {outer}, qui est encore ouverte.",
+      "rowDropped": "{row} fermée, comme elle était avant.",
+      "moreRows": "et {count} lignes de plus : inspect last",
+      "inList": "dans {list}",
+      "readyRow": "Prête : save row",
+      "toFixRow": {
+        "singular": "{count} chose à corriger avant d'enregistrer la ligne : inspect problems",
+        "plural": "{count} choses à corriger avant d'enregistrer la ligne : inspect problems"
+      }
     },
     "help": {
       "field": "champ",
@@ -875,17 +893,36 @@
     },
     "commands": {
       "inspect": {
-        "description": "Lit le formulaire : ses champs avec leurs réponses, ou seulement ce que vous nommez.",
-        "what": "outline : les champs demandés maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé.",
-        "name": "Un champ, en entier, ou une section."
+        "description": "Lit le formulaire, ou la ligne ouverte : ses champs avec leurs réponses, ou seulement ce que vous nommez.",
+        "what": "outline : les champs que le formulaire demande maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé.",
+        "name": "Un champ, en entier, une section, une liste ou une ligne comme #3."
       },
       "set": {
         "description": "Répond à un champ, ou à plusieurs : set notes=\"a b\" count=2.",
-        "values": "Le nom du champ et sa réponse : le reste de la ligne, tel que vous le tapez. Un choix se donne par son id ; plusieurs, séparés par des virgules."
+        "values": "Le nom du champ et sa réponse : le reste de la ligne, tel que vous le tapez. Un choix se donne par son id ; plusieurs, séparés par des virgules. Le champ d'une ligne demande que sa ligne soit ouverte."
       },
       "clear": {
         "description": "Vide la réponse d'un champ.",
         "field": "Le nom du champ."
+      },
+      "add_row": {
+        "description": "Ajoute une ligne à une liste et l'ouvre ; elle est dans le formulaire après save row.",
+        "list": "Le nom de la liste.",
+        "values": "Ses premières réponses : name=\"a b\" count=2."
+      },
+      "open_row": {
+        "description": "Ouvre une ligne pour la modifier.",
+        "row": "Son id, comme #3."
+      },
+      "save_row": {
+        "description": "Vérifie la ligne ouverte et la met dans le formulaire."
+      },
+      "cancel_row": {
+        "description": "Ferme la ligne ouverte et abandonne ce qui y a été fait."
+      },
+      "remove_row": {
+        "description": "Supprime une ligne, avec les lignes qu'elle contient.",
+        "row": "Son id, comme #3."
       },
       "answer": {
         "description": "Répond à la question posée par le formulaire.",
@@ -935,7 +972,18 @@
       "cannot_write": "Impossible d'enregistrer {file} : {reason}",
       "cannot_open": "Impossible d'ouvrir {file} : {reason}",
       "not_a_record": "{file} n'est pas un formulaire enregistré.",
-      "other_form": "{file} a été enregistré depuis un autre formulaire."
+      "other_form": "{file} a été enregistré depuis un autre formulaire.",
+      "not_possible": "Impossible : {reason}",
+      "unknown_list": "Il n'y a pas de liste {list} dans ce formulaire.",
+      "unknown_row": "Cette ligne n'existe pas.",
+      "unknown_id": "Rien n'a été affiché comme {id}.",
+      "no_open_row": "{field} est dans une ligne de {list} : ouvrez-en ou ajoutez-en une d'abord.",
+      "no_row_for_list": "{list} est dans une ligne de {outer} : ouvrez-en ou ajoutez-en une d'abord.",
+      "not_in_list": "{field} n'est pas un champ de {list}.",
+      "row_open": "Enregistrez ou annulez d'abord la ligne ouverte de {list}.",
+      "row_is_open": "Cette ligne est ouverte : enregistrez-la ou annulez-la d'abord.",
+      "open_outer_row": "Cette ligne est dans une autre : ouvrez d'abord celle-là.",
+      "no_row_open": "Aucune ligne n'est ouverte."
     }
   }
 }

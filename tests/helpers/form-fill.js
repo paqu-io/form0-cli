@@ -75,6 +75,33 @@ export const surveySchema = () => ({
   },
 });
 
+/** The same with rooms, each with its cracks; the form counts the rooms' beds. */
+export const surveyWithRooms = () => {
+  const schema = surveySchema();
+  schema.form.elements.push(
+    field('RepeatableSection', 'rooms', {
+      key: 'survey_rooms',
+      label: 'Rooms',
+      elements: [
+        field('TextField', 'room', { required: true, label: 'Room' }),
+        field('NumericField', 'beds', { min: 0, format: 'integer', default_value: 1 }),
+        field('SingleChoiceField', 'state', { choices: choices('good', 'bad') }),
+        field('TextField', 'why', {
+          required: true,
+          visible: false,
+          visible_conditions: { field_id: 'state', operator: 'equal_to', value: 'bad' },
+        }),
+        field('RepeatableSection', 'cracks', {
+          label: 'Cracks',
+          elements: [field('NumericField', 'width', { required: true, format: 'float' })],
+        }),
+      ],
+    }),
+    field('CalculatedField', 'all_beds', { calculate: "REPEATABLESUM($rooms, 'beds')" })
+  );
+  return schema;
+};
+
 /** The commands on a form just opened; `written` has what was saved, by file. */
 export async function formByCommands(authored = surveySchema(), { record = null } = {}) {
   const { schema } = expandBuildingPlanSchema(authored);

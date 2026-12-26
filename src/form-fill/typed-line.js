@@ -1,5 +1,6 @@
 import { takesValue } from './definitions.js';
 import { formIssue, refusal } from './refusals.js';
+import { isShortId } from './short-ids.js';
 import { typedAnswer } from './typed-answers.js';
 
 /**
@@ -9,6 +10,7 @@ import { typedAnswer } from './typed-answers.js';
  *   set rooms_checked=2 notes="a b"    several
  *   save --to record.json              an argument by its name, or as much of it as is clear (--t)
  *   answer office                      or in its place
+ *   open row #3, or open #3            a row by its short id
  */
 
 const WORD = /^\s*("(?:[^"\\]|\\.)*"|[^\s"]\S*)(?=\s|$)/;
@@ -30,14 +32,16 @@ function nextWord(rest) {
 }
 
 /** The definition a line starts with: `add_row` is typed `add row`. */
-function commandOf(line, definitions) {
-  const words = line.trim().split(/\s+/);
+function commandOf(typed, definitions) {
+  // Only a row has a `#`, so `remove #3` is clear without saying so.
+  const line = typed.trim().replace(/^(open|remove)(?=\s+#)/, '$1 row');
+  const words = line.split(/\s+/);
   const fits = ({ name }) => name.split('_').every((part, index) => part === words[index]);
   const [definition] = definitions
     .filter(fits)
     .sort((a, b) => b.name.split('_').length - a.name.split('_').length);
   const count = definition?.name.split('_').length ?? 0;
-  const rest = line.trim().replace(new RegExp(`^(?:\\S+\\s*){${count}}`), '');
+  const rest = line.replace(new RegExp(`^(?:\\S+\\s*){${count}}`), '');
   return { definition, words, rest };
 }
 
@@ -78,10 +82,11 @@ function typedValues(rest, typeOf) {
  * @param {object} options
  * @param {object[]} options.definitions the commands there are
  * @param {(field: string) => string | undefined} options.typeOf a field's type, by its name
+ * @param {(short: string) => string | number | undefined} options.idOf the real id of `#3`
  * @returns {{ command: string }} with its arguments, not yet checked
  * @throws a refusal: a flag the command doesn't have, a quote left open, a word too many
  */
-export function readTypedLine(line, { definitions, typeOf }) {
+export function readTypedLine(line, { definitions, typeOf, idOf }) {
   const { definition, words, rest: start } = commandOf(line, definitions);
   if (!definition) return { command: words[0] };
   const command = { command: definition.name };
@@ -89,6 +94,12 @@ export function readTypedLine(line, { definitions, typeOf }) {
     definition.arguments.filter(
       ({ name, required, bare }) => (required || bare) && !Object.hasOwn(command, name)
     );
+  const meant = ({ type }, word) => {
+    if (!['row', 'name'].includes(type) || !isShortId(word)) return word;
+    const id = idOf(word);
+    if (id === undefined) throw refusal(formIssue('unknown_id', { id: word }));
+    return id;
+  };
   let rest = start;
   while (rest.trim()) {
     const flag = FLAG.exec(rest);
@@ -96,7 +107,7 @@ export function readTypedLine(line, { definitions, typeOf }) {
       const argument = flagged(flag[1], definition);
       const value = nextWord(rest.slice(flag[0].length));
       if (!value) throw refusal(formIssue('no_value', { field: `--${flag[1]}` }));
-      command[argument.name] = value.word;
+      command[argument.name] = meant(argument, value.word);
       rest = value.rest;
       continue;
     }
@@ -112,7 +123,7 @@ export function readTypedLine(line, { definitions, typeOf }) {
     const { word, rest: after } = nextWord(rest);
     const argument = free().find((entry) => takesValue(entry, word));
     if (!argument) throw refusal(formIssue('unexpected_word', { word }, { word }));
-    command[argument.name] = word;
+    command[argument.name] = meant(argument, word);
     rest = after;
   }
   return command;

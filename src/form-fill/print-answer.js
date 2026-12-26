@@ -30,29 +30,53 @@ const difference = ({ field, count, ...values }) => {
   return `${colors.label(field)}${both}`;
 };
 
-const appeared = ({ section, count, required, field, readOnly }) => {
-  const name = colors.label(section ?? field);
-  const about = section ? tn('formFill.print.fields', count) : marks({ required, readOnly });
-  return about ? `${name} (${about})` : name;
-};
+const appeared =
+  (ids) =>
+  ({ row, section, list, count, required, field, readOnly }) => {
+    const place = row == null ? '' : `${ids.short(row)} `;
+    const name = `${place}${colors.label(section ?? list ?? field)}`;
+    const about = section ? tn('formFill.print.fields', count) : marks({ required, readOnly });
+    return about ? `${name} (${about})` : name;
+  };
 
-function outlineLines({ form, parts }) {
+const rowName = (ids, { list, id }) => `${colors.label(list)} ${colors.code(ids.short(id))}`;
+const answersLine = (answers) => Object.values(answers).map(shownValue).join(', ');
+
+function outlineLines({ form, row, list, label: listLabel, parts }, ids) {
+  const nameOf = (line) => line.field ?? line.list;
   const width = Math.max(
     0,
-    ...parts.flatMap(({ fields }) => fields.map(({ field }) => field.length))
+    ...parts.flatMap(({ fields }) => fields.map((line) => nameOf(line).length))
   );
+  const title = row == null ? (form ?? list) : `${listLabel} ${ids.short(row)}`;
   return [
-    colors.header(form),
+    colors.header(title),
     ...parts.flatMap(({ section, label, fields }) => [
       ...(section ? [`  ${colors.fieldSection(label)} ${colors.textMuted(section)}`] : []),
       ...fields.map((line) => {
         const about = marks(line);
-        const name = colors.label(line.field.padEnd(width));
-        return `    ${name}  ${shownValue(line.value)}${about ? `  (${about})` : ''}  ${colors.textMuted(line.label)}`;
+        // What is in no section stands to the left of what is.
+        const indent = section ? '    ' : '  ';
+        const name = colors.label(nameOf(line).padEnd(width + (section ? 0 : 2)));
+        const value = line.list
+          ? colors.info(tn('formFill.print.rows', line.count))
+          : shownValue(line.value);
+        return `${indent}${name}  ${value}${about ? `  (${about})` : ''}  ${colors.textMuted(line.label)}`;
       }),
     ]),
   ];
 }
+
+const rowLines = ({ list, label, rows }, ids) => [
+  `${colors.header(label)} ${colors.textMuted(list)}`,
+  ...(rows.length ? [] : [`    ${colors.textMuted(say('noRows'))}`]),
+  ...rows.map(({ id, within = [], open, answers }) => {
+    // A row without an id can be read, but no command can name it.
+    const name = id == null ? '-' : [...within, id].map(ids.short).join(' / ');
+    const about = open ? `  (${colors.warning(say('isOpen'))})` : '';
+    return `    ${colors.code(name)}  ${answersLine(answers)}${about}`;
+  }),
+];
 
 const choiceLines = (choices, before = '') => {
   const width = Math.max(...choices.map(({ value }) => value.length));
@@ -71,6 +95,7 @@ function fieldLines({
   min,
   max,
   format,
+  list,
   ...more
 }) {
   const about = marks(more);
@@ -81,7 +106,7 @@ function fieldLines({
     format,
   ].filter(Boolean);
   return [
-    `${colors.label(field)}  ${label}${about ? `  (${about})` : ''}`,
+    `${colors.label(field)}  ${label}${about ? `  (${about})` : ''}${list ? `  ${colors.textMuted(say('inList', { list }))}` : ''}`,
     `  ${shownValue(value)}`,
     ...(description ? [`  ${colors.textMuted(description)}`] : []),
     ...(limits.length ? [`  ${limits.join(', ')}`] : []),
@@ -90,11 +115,15 @@ function fieldLines({
   ];
 }
 
-const issueLine = ({ message, label, expected, code }) => {
-  const about = label && code !== 'custom' ? `  ${colors.textMuted(label)}` : '';
-  const takes = expected?.choices ? choiceLines(expected.choices) : [];
-  return [`  ${colors.warning('!')} ${message}${about}`, ...takes].join('\n');
-};
+const issueLine =
+  (ids) =>
+  ({ message, label, expected, code, row, rows = row == null ? [] : [row] }) => {
+    const place = rows.map((id) => ids.short(id)).join(' / ');
+    const about = [place, code === 'custom' ? '' : label].filter(Boolean).join('  ');
+    const takes = expected?.choices ? choiceLines(expected.choices) : [];
+    const line = `  ${colors.warning('!')} ${message}${about ? `  ${colors.textMuted(about)}` : ''}`;
+    return [line, ...takes].join('\n');
+  };
 
 const questionLines = ({ title, message, choices, input }) => [
   `  ${colors.info('?')} ${[title && colors.label(title), message].filter(Boolean).join('. ')}`,
@@ -109,11 +138,36 @@ const questionLines = ({ title, message, choices, input }) => [
   ),
 ];
 
-function changeLines({ changed, shown, hidden }) {
+/** Rows made or removed; past the first few, only how many. */
+const listedRows = (key, rows, ids) =>
+  rows.map((row) => {
+    if (row.count) return `  ${say(key, { row: tn('formFill.print.rows', row.count) })}`;
+    const had = Object.keys(row.answers ?? {}).length ? `  (${answersLine(row.answers)})` : '';
+    return `  ${say(key, { row: rowName(ids, row) })}${had}`;
+  });
+
+function changeLines({ created = [], changed = [], removed = [], shown = [], hidden = [] }, ids) {
+  const asked = (entries) => entries.map(appeared(ids)).join(', ');
   return [
-    ...changed.flatMap(({ what }) => what.map((entry) => `  ${difference(entry)}`)),
-    ...(shown.length ? [`  ${say('nowAsked')} ${shown.map(appeared).join(', ')}`] : []),
-    ...(hidden.length ? [`  ${say('noLongerAsked')} ${hidden.map(appeared).join(', ')}`] : []),
+    ...listedRows('created', created, ids),
+    ...changed.flatMap(({ kind, id, count, what }) => {
+      if (count) return [`  ${say('moreRows', { count })}`];
+      const place = kind === 'row' ? `${colors.code(ids.short(id))} ` : '';
+      return what.map((entry) => `  ${place}${difference(entry)}`);
+    }),
+    ...listedRows('removed', removed, ids),
+    ...(shown.length ? [`  ${say('nowAsked')} ${asked(shown)}`] : []),
+    ...(hidden.length ? [`  ${say('noLongerAsked')} ${asked(hidden)}`] : []),
+  ];
+}
+
+/** What became of the row that was closed; one that was only just added is listed as removed. */
+function closedLines({ closed, row: outer, removed = [] }, ids) {
+  if (!closed || removed.some(({ id }) => id === closed.id)) return [];
+  const row = rowName(ids, closed);
+  if (!closed.saved) return [`  ${say('rowDropped', { row })}`];
+  return [
+    `  ${outer ? say('rowInRow', { row, outer: rowName(ids, outer) }) : say('rowSaved', { row })}`,
   ];
 }
 
@@ -125,30 +179,47 @@ const STATUS = {
 };
 const statusLine = (status) => STATUS[status](t(`formFill.status.${status}`));
 
-/** @param {object} answer a command's @returns {string} */
-export function printedAnswer(answer) {
-  const { status, saved, outline, field, toFix, last, notices, issues, question, problems } =
-    answer;
-  const reads = outline || field || toFix || last !== undefined;
+/** What is left before the open row, or else the form, can be saved. */
+function leftLine({ row, problems }) {
+  if (problems) return tn(`formFill.print.${row ? 'toFixRow' : 'toFix'}`, problems);
+  return say(row ? 'readyRow' : 'ready');
+}
+
+/**
+ * @param {object} answer a command's
+ * @param {{ short: (id: string | number) => string }} ids `createShortIds`'
+ * @returns {string}
+ */
+export function printedAnswer(answer, ids) {
+  const { status, saved, outline, field, rows, toFix, last, question, closed } = answer;
+  const { notices = [], issues = [] } = answer;
+  const reads = outline || field || rows || toFix || last !== undefined;
   const lines = [
-    ...(reads && status !== 'refused' ? [] : [statusLine(status)]),
-    ...(outline ? outlineLines(outline) : []),
+    // Nothing to say of a command that only read; opening a row reads it too.
+    ...(reads && status === 'unchanged' ? [] : [statusLine(status)]),
     ...(field ? fieldLines(field) : []),
-    ...(toFix ? toFix.map(issueLine) : []),
+    ...(rows ? rowLines(rows, ids) : []),
+    ...(toFix ? toFix.map(issueLine(ids)) : []),
     ...(last === null ? [say('nothingYet')] : []),
-    ...(last ? [`${last.command}: ${statusLine(last.status)}`, ...changeLines(last)] : []),
+    ...(last
+      ? [
+          `${last.command.replaceAll('_', ' ')}: ${statusLine(last.status)}`,
+          ...changeLines(last, ids),
+        ]
+      : []),
     ...(saved ? [`  ${say('saved', { file: saved })}`] : []),
-    ...changeLines(answer),
+    ...closedLines(answer, ids),
+    // A row just opened is read whole, with what it starts with.
+    ...(outline ? outlineLines(outline, ids) : changeLines(answer, ids)),
     ...notices.map(
       ({ title, message }) =>
         `  ${colors.info('i')} ${[title && colors.label(title), message].filter(Boolean).join('. ')}`
     ),
-    ...issues.map(issueLine),
+    ...issues.map(issueLine(ids)),
     ...(question ? questionLines(question) : []),
   ];
-  const left = problems ? tn('formFill.print.toFix', problems) : say('ready');
   // Said where it may have changed, or was asked for; not after every refusal.
-  if (outline || toFix || (!saved && ['applied', 'needs_answer'].includes(status)))
-    lines.push(`  ${colors.textMuted(left)}`);
+  const mayHaveChanged = ['applied', 'needs_answer'].includes(status) && !saved;
+  if (outline || toFix || mayHaveChanged) lines.push(`  ${colors.textMuted(leftLine(answer))}`);
   return lines.join('\n');
 }

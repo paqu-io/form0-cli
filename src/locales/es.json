@@ -864,7 +864,25 @@
         "singular": "{count} cosa por corregir antes de guardar: inspect problems",
         "plural": "{count} cosas por corregir antes de guardar: inspect problems"
       },
-      "ready": "Listo para guardar"
+      "ready": "Listo para guardar",
+      "rows": {
+        "singular": "{count} fila",
+        "plural": "{count} filas"
+      },
+      "noRows": "Todavía no hay filas.",
+      "isOpen": "abierta",
+      "created": "Nueva: {row}",
+      "removed": "Eliminada: {row}",
+      "rowSaved": "{row} ya está en el formulario; save la guarda en el archivo.",
+      "rowInRow": "{row} ya está en {outer}, que sigue abierta.",
+      "rowDropped": "{row} cerrada, como estaba antes.",
+      "moreRows": "y {count} filas más: inspect last",
+      "inList": "en {list}",
+      "readyRow": "Lista: save row",
+      "toFixRow": {
+        "singular": "{count} cosa por corregir antes de guardar la fila: inspect problems",
+        "plural": "{count} cosas por corregir antes de guardar la fila: inspect problems"
+      }
     },
     "help": {
       "field": "campo",
@@ -875,17 +893,36 @@
     },
     "commands": {
       "inspect": {
-        "description": "Lee el formulario: sus campos con sus respuestas, o solo lo que nombres.",
-        "what": "outline: los campos que se preguntan ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando.",
-        "name": "Un campo, completo, o una sección."
+        "description": "Lee el formulario, o la fila abierta: sus campos con sus respuestas, o solo lo que nombres.",
+        "what": "outline: los campos que el formulario pregunta ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando.",
+        "name": "Un campo, completo, una sección, una lista o una fila como #3."
       },
       "set": {
         "description": "Responde a un campo, o a varios: set notes=\"a b\" count=2.",
-        "values": "El nombre del campo y su respuesta: el resto de la línea, tal como lo escribes. Una opción va por su id; varias, separadas por comas."
+        "values": "El nombre del campo y su respuesta: el resto de la línea, tal como lo escribes. Una opción va por su id; varias, separadas por comas. El campo de una fila necesita su fila abierta."
       },
       "clear": {
         "description": "Vacía la respuesta de un campo.",
         "field": "El nombre del campo."
+      },
+      "add_row": {
+        "description": "Añade una fila a una lista y la abre; está en el formulario después de save row.",
+        "list": "El nombre de la lista.",
+        "values": "Sus primeras respuestas: name=\"a b\" count=2."
+      },
+      "open_row": {
+        "description": "Abre una fila para cambiarla.",
+        "row": "Su id, como #3."
+      },
+      "save_row": {
+        "description": "Comprueba la fila abierta y la pone en el formulario."
+      },
+      "cancel_row": {
+        "description": "Cierra la fila abierta y descarta lo hecho en ella."
+      },
+      "remove_row": {
+        "description": "Elimina una fila, con las filas que contiene.",
+        "row": "Su id, como #3."
       },
       "answer": {
         "description": "Responde a la pregunta que hizo el formulario.",
@@ -935,7 +972,18 @@
       "cannot_write": "No se ha podido guardar {file}: {reason}",
       "cannot_open": "No se ha podido abrir {file}: {reason}",
       "not_a_record": "{file} no es un formulario guardado.",
-      "other_form": "{file} se guardó desde otro formulario."
+      "other_form": "{file} se guardó desde otro formulario.",
+      "not_possible": "No se puede hacer: {reason}",
+      "unknown_list": "No hay ninguna lista {list} en este formulario.",
+      "unknown_row": "No existe esa fila.",
+      "unknown_id": "No se ha mostrado nada como {id}.",
+      "no_open_row": "{field} está en una fila de {list}: abre o añade una primero.",
+      "no_row_for_list": "{list} está en una fila de {outer}: abre o añade una primero.",
+      "not_in_list": "{field} no es un campo de {list}.",
+      "row_open": "Guarda o cancela primero la fila abierta de {list}.",
+      "row_is_open": "Esta fila está abierta: guárdala o cancélala primero.",
+      "open_outer_row": "Esta fila está dentro de otra: abre esa primero.",
+      "no_row_open": "No hay ninguna fila abierta."
     }
   }
 }
