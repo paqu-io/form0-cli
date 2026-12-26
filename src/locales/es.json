@@ -831,7 +831,7 @@
   },
   "formFill": {
     "prompt": "form",
-    "hint": "Escribe help para ver los comandos y exit para salir.",
+    "hint": "Escribe inspect para ver los campos, help para los comandos y exit para salir.",
     "cannotStart": "❌ No se puede rellenar el formulario: {message}",
     "status": {
       "applied": "Hecho",
@@ -883,7 +883,11 @@
         "singular": "{count} cosa por corregir antes de guardar la fila: inspect problems",
         "plural": "{count} cosas por corregir antes de guardar la fila: inspect problems"
       },
-      "noProblems": "Nada que corregir."
+      "noProblems": "Nada que corregir.",
+      "requiredFields": {
+        "singular": "{count} obligatorio",
+        "plural": "{count} obligatorios"
+      }
     },
     "help": {
       "field": "campo",
@@ -988,7 +992,8 @@
       "row_is_open": "Esta fila está abierta: guárdala o cancélala primero.",
       "open_outer_row": "Esta fila está dentro de otra: abre esa primero.",
       "no_row_open": "No hay ninguna fila abierta.",
-      "open_to_set": "Esto es una fila del formulario: ábrela y responde a sus campos por su nombre."
+      "open_to_set": "Esto es una fila del formulario: ábrela y responde a sus campos por su nombre.",
+      "other_kind": "{id} es otra cosa: {kind}."
     },
     "plan": {
       "noFloors": "Aún no hay plantas: add floor",
@@ -1042,7 +1047,7 @@
     },
     "withPlan": {
       "inspect": {
-        "what": "outline: los campos que el formulario muestra ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando. floors: las plantas del plano. plan: una planta con todos sus elementos. fields: lo que set acepta en un elemento, con sus respuestas.",
+        "what": "outline: los campos que el formulario muestra ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando. floors: las plantas del plano. plan: una planta con todos sus elementos. fields: lo que set acepta en un elemento, con sus respuestas. rooms, walls, doors, windows: solo esos, de todas las plantas, o de la planta, la habitación o el muro indicado.",
         "name": "Un campo, completo, una sección, una lista, el plano, o una fila o un elemento del plano, como #3."
       },
       "set": {

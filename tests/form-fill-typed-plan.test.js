@@ -21,18 +21,21 @@ import { drawnForm, surveyWithPlan } from './helpers/form-fill.js';
 // The plan's commands as people type them: lengths in the form's units, places and elements.
 
 setLocale('en');
-function reader(measurementSystem, types = {}) {
+function reader(measurementSystem, types = {}, names = Object.keys(types)) {
   const authored = surveyWithPlan();
   authored.form.measurement_system = measurementSystem;
   const { schema } = expandBuildingPlanSchema(authored);
   const plan = readFormPlan(schema, readFormFields(schema.form).plan);
   const ids = createShortIds();
-  ['row', 'wall', 'door'].forEach((id) => ids.short(id));
+  const kinds = { row: 'cracks', wall: 'wall', door: 'door' };
+  Object.entries(kinds).forEach(([id, kind]) => ids.short(id, kind));
   const reading = {
     definitions: commandsFor(plan),
     typeOf: (name) => types[name],
     idOf: ids.long,
     isRow: (short) => ids.long(short) === 'row',
+    kindOf: ids.kindOf,
+    isName: (word) => word === 'cracks' || names.includes(word),
     plan: createPlanReader(plan),
   };
   return (line) => {
@@ -130,6 +133,34 @@ test('an id goes to the form or the plan by what it is of', () => {
   assert.deepEqual(own('set notes a --anchor b').values, { notes: 'a --anchor b' });
 });
 
+test('what an id is of can be typed before it, as the answers show it', () => {
+  assert.deepEqual(read('remove door #3'), { command: 'remove', element: 'door' });
+  assert.deepEqual(read('remove cracks #1'), { command: 'remove_row', row: 'row' });
+  assert.deepEqual(read('remove row #1'), { command: 'remove_row', row: 'row' });
+  assert.deepEqual(read('open cracks #1'), { command: 'open_row', row: 'row' });
+  assert.deepEqual(read('inspect row #1'), { command: 'inspect', name: 'row' });
+  assert.deepEqual(read('inspect wall #2'), { command: 'inspect', name: 'wall' });
+  assert.deepEqual(read('add door --wall wall #2 --offset 1'), read('add door #2 --offset 1'));
+  assert.deepEqual(read('set wall #2 wall_height 3'), read('set #2 wall_height 3'));
+  assert.deepEqual(read('clear wall #2 wall_label'), read('clear #2 wall_label'));
+  // Nothing is done to a wall called a door.
+  for (const line of ['remove door #2', 'remove cracks #2', 'remove wall #1', 'inspect row #2'])
+    assert.equal(read(line), 'other_kind', line);
+  // The answer to a field of that name, as any other text.
+  const own = reader('si', { wall: 'TextField', notes: 'TextField' });
+  assert.deepEqual(own('set wall #2').values, { wall: '#2' });
+  assert.deepEqual(own('set notes wall #2').values, { notes: 'wall #2' });
+});
+
+test('inspect lists a kind, unless the form has a name like it', () => {
+  assert.deepEqual(read('inspect doors'), { command: 'inspect', what: 'doors' });
+  assert.deepEqual(read('inspect doors #2'), { command: 'inspect', what: 'doors', name: 'wall' });
+  const own = reader('si', {}, ['doors']);
+  assert.deepEqual(own('inspect doors'), { command: 'inspect', name: 'doors' });
+  assert.deepEqual(own('inspect --what doors'), { command: 'inspect', what: 'doors' });
+  assert.deepEqual(own('inspect plan'), { command: 'inspect', what: 'plan' });
+});
+
 test('Tab offers the plan’s commands, the elements shown so far, their fields and choices', async () => {
   const { session, floor, room, walls, ...commands } = await drawnForm();
   const ids = createShortIds();
@@ -149,6 +180,10 @@ test('Tab offers the plan’s commands, the elements shown so far, their fields 
   assert.deepEqual(offered('set #2 room_name k'), ['kitchen']);
   assert.deepEqual(offered('inspect plan '), ['#1']);
   assert.deepEqual(offered('inspect dr'), ['drawing']);
+  assert.deepEqual(offered('inspect do'), ['doors', 'doubled']);
+  assert.deepEqual(offered('inspect walls '), ['#1', '#2']);
+  assert.deepEqual(offered('inspect room '), ['#2 ']);
+  assert.deepEqual(offered('set wall #3 wall_t'), ['wall_thickness ']);
   assert.deepEqual(offered('remove '), ['row ', '#1 ', '#2 ', '#3 ']);
   assert.deepEqual(offered('reset #3 wall_h'), ['wall_height']);
   session.dispose();
@@ -192,6 +227,8 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
     'move wall #4 0.5',
     'inspect #2',
     'inspect fields #3',
+    'inspect doors',
+    'add door --face #3',
     'set #1 floor_structural_clear_height 2.7',
     'remove #7',
     'undo',
@@ -216,12 +253,16 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
       'room #2 Kitchen: width: 5 m → 5.5 m, room_area: 20 m² → 22 m², corners',
       '#3 W1  5.5 m, 300 mm, height 3 m, (0, 0) → (5.5, 0)',
       '#7 Door 1  0.9 × 2 m, 1 m from the left end of #3',
+      'floor #1 Ground floor: 1 door\n  #7 Door 1  0.9 × 2 m',
+      "doesn't take --face.\n      --wall, --offset, --width, --height",
       'wall_thickness        300 mm  (follows another answer)  Thickness',
       '4 walls: wall_height: 3 m → 2.7 m',
       'Removed: door #7 Door 1',
       'undo: Done',
       '! There is no field colour to set here.\n      wall_label, wall_height',
       'Nothing has been shown as #99',
+      '  12 fields, 1 required\n',
+      'drawing  0 floors, 0 rooms  Drawing',
       'drawing      1 floor, 1 room  Drawing',
       `Saved to ${at('a.json')}`,
     ])

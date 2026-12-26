@@ -5,9 +5,10 @@ import { readFormFields } from './form-fields.js';
 import { readFormPlan } from './form-plan.js';
 import { createProblemWords, firstProblems } from './form-problems.js';
 import { createFormView, isInside } from './form-records.js';
-import { inspectForm } from './inspect-form.js';
+import { inspectForm, overviewOf } from './inspect-form.js';
 import { createPlanCommands } from './plan-commands.js';
 import { commandsFor } from './plan-definitions.js';
+import { LISTED_KINDS } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 import { createRowCommands } from './row-commands.js';
 
@@ -198,6 +199,7 @@ export function createFormCommands({ schema, session, files }) {
       return answer(command, 'unchanged', { toFix: await toFix(await problemsHere(), name) });
     const isOfPlan =
       ['floors', 'plan', 'fields'].includes(what) ||
+      what in LISTED_KINDS ||
       (plan && name === plan.section.name) ||
       drawing.names(name);
     if (isOfPlan) return answer(command, 'unchanged', await drawing.inspect(command));
@@ -244,11 +246,12 @@ export function createFormCommands({ schema, session, files }) {
     question,
     /** The rows of the form and those that are open, as `createFormView`'s. */
     now: view.now,
-    /** The form as it opens: its outline, and what its own code said or asked. */
+    /** The form as it opens: its sections and lists in short, and what its own code said or asked. */
     open: () =>
       inTurn(async () => {
         const issues = [...sessionIssues(session), ...(await drawing.start())];
-        return answer(null, question() ? 'needs_answer' : 'unchanged', { ...read({}), issues });
+        const status = question() ? 'needs_answer' : 'unchanged';
+        return answer(null, status, { overview: overviewOf(read({}).outline), issues });
       }),
     /** Runs a command after those before it; a mistake in the command is an answer too. */
     run: (command) =>

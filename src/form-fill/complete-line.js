@@ -1,4 +1,6 @@
 import { completePlan, planFieldChoices } from './complete-plan.js';
+import { KIND_WORDS, LISTED_KINDS } from './plan-kinds.js';
+import { isShortId } from './short-ids.js';
 
 const more = (name) => `${name} `;
 
@@ -34,6 +36,13 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     .filter(({ id, within }) => id != null && within.at(-1) === inside)
     .filter(({ key }) => !open.some((row) => row.key === key))
     .map(({ id }) => ids.short(id));
+  const isOwnField = words[0] === 'set' && form.fields.has(words[1]);
+  const kinds = plan && !isOwnField ? KIND_WORDS[words[1]] : null;
+  if (kinds && ['inspect', 'set', 'clear', 'remove'].includes(words[0])) {
+    // `remove door`, then which one; after that as without the word.
+    if (words.length === 2) return offer(ids.ofKinds(kinds).map(more));
+    if (isShortId(words[2])) words.splice(1, 1);
+  }
   const [command, second, ...rest] = words;
   const elements = plan ? ids.ofKinds() : [];
   const drawing = definitions.find(
@@ -66,8 +75,11 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     return offer(own.map(({ name }) => `${name}=`));
   }
   if (['open', 'remove'].includes(command) && !rest.length) return offer(closed);
-  if (command === 'inspect' && ['plan', 'fields', 'problems'].includes(second) && !rest.length)
-    return offer(second === 'plan' ? ids.ofKinds(['floor']) : elements);
+  if (command === 'inspect' && !rest.length && plan) {
+    if (['fields', 'problems'].includes(second)) return offer(elements);
+    if (second === 'plan') return offer(ids.ofKinds(['floor']));
+    if (LISTED_KINDS[second]) return offer(ids.ofKinds(['floor', 'room']));
+  }
   if (second) return [[], typing];
   if (command === 'save') return offer(open.length ? ['row'] : []);
   if (command === 'answer')

@@ -1,5 +1,6 @@
 import { colors } from '../utils/theme.js';
-import { t, tn } from '../utils/i18n.js';
+import { t } from '../utils/i18n.js';
+import { kindName } from './plan-kinds.js';
 import { say, shownValue } from './print-values.js';
 
 /** What the lists of a floor hold, in the order they are shown. */
@@ -14,8 +15,7 @@ const LISTS = {
   cuts: 'cut',
 };
 const word = (key, params) => t(`formFill.plan.${key}`, params);
-export const kindName = (kind, count = 1) => tn(`formFill.plan.kinds.${kind}`, count);
-export const counted = (kind, count) => `${count} ${kindName(kind, count)}`;
+const counted = (kind, count) => `${count} ${kindName(kind, count)}`;
 
 /** The entries by kind, in the order they came. */
 function byKind(entries) {
@@ -175,7 +175,12 @@ export function createPlanPrinter(plan, ids) {
     counts: ({ floors, rooms }) =>
       colors.info(`${counted('floor', floors)}, ${counted('room', rooms)}`),
     /** What `inspect` read. */
-    read({ floors, floor, plan: whole, element, fields }) {
+    read({ floors, floor, plan: whole, element, fields, listed: asked }) {
+      if (asked)
+        return asked.groups.flatMap(({ of, elements: all }) => [
+          `${elements([of])}: ${counted(asked.kind, all.length)}`,
+          ...all.map((one) => `  ${line(one, asked.kind)}`),
+        ]);
       if (floors)
         return floors.length
           ? floors.map((one) => title(one, 'floor'))

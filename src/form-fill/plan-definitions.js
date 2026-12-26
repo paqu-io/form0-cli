@@ -1,5 +1,6 @@
 import { BUILDING_PLAN_COMMANDS } from 'form0-core';
 import { FORM_COMMANDS } from './definitions.js';
+import { LISTED_KINDS } from './plan-kinds.js';
 
 /**
  * The commands of a form with a building plan (2026-12-26): the form's and core's, in one list.
@@ -13,9 +14,11 @@ const given = (command, name) =>
     (argument) => argument.name === name
   );
 
+/** A list of the form can have one of these names too; typed, it is the form's. */
+const LISTED = ['floors', ...Object.keys(LISTED_KINDS)];
 const BOTH = {
   inspect: ([what, name]) => [
-    { ...what, choices: [...what.choices, 'floors', 'plan', 'fields'] },
+    { ...what, choices: [...what.choices, 'plan', 'fields', ...LISTED], givesWay: LISTED },
     name,
   ],
   set: (takes) => [ELEMENT, ...takes, given('set', 'anchor')],

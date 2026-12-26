@@ -831,7 +831,7 @@
   },
   "formFill": {
     "prompt": "form",
-    "hint": "Scrivi help per i comandi, exit per uscire.",
+    "hint": "Scrivi inspect per vedere i campi, help per i comandi, exit per uscire.",
     "cannotStart": "❌ Impossibile compilare il modulo: {message}",
     "status": {
       "applied": "Fatto",
@@ -883,7 +883,11 @@
         "singular": "{count} cosa da correggere prima di salvare la riga: inspect problems",
         "plural": "{count} cose da correggere prima di salvare la riga: inspect problems"
       },
-      "noProblems": "Niente da correggere."
+      "noProblems": "Niente da correggere.",
+      "requiredFields": {
+        "singular": "{count} obbligatorio",
+        "plural": "{count} obbligatori"
+      }
     },
     "help": {
       "field": "campo",
@@ -988,7 +992,8 @@
       "row_is_open": "Questa riga è aperta: prima salvala o annullala.",
       "open_outer_row": "Questa riga è dentro un'altra: apri prima quella.",
       "no_row_open": "Nessuna riga è aperta.",
-      "open_to_set": "Questa è una riga del modulo: aprila, poi rispondi ai suoi campi per nome."
+      "open_to_set": "Questa è una riga del modulo: aprila, poi rispondi ai suoi campi per nome.",
+      "other_kind": "{id} è un’altra cosa: {kind}."
     },
     "plan": {
       "noFloors": "Ancora nessun piano: add floor",
@@ -1042,7 +1047,7 @@
     },
     "withPlan": {
       "inspect": {
-        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando. floors: i piani della pianta. plan: un piano con tutti i suoi elementi. fields: cosa accetta set su un elemento, con le sue risposte.",
+        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando. floors: i piani della pianta. plan: un piano con tutti i suoi elementi. fields: cosa accetta set su un elemento, con le sue risposte. rooms, walls, doors, windows: solo quelli, di tutti i piani, o del piano, della stanza o del muro indicato.",
         "name": "Un campo, per intero, una sezione, una lista, la pianta, o una riga o un elemento della pianta, come #3."
       },
       "set": {

@@ -6,7 +6,8 @@
  * Argument types: `oneOf` (`choices`), `name` (of a field, a section or a list, or a row's id),
  * `list` (its name), `row` (its id), `element` (of the plan: its id), `values` (answers by their
  * field's name), `text`; core's own commands have more. `bare`: it can be typed in its place,
- * without its flag; so can every required one. `rest`: typed, it takes all that is left of the line,
+ * without its flag; so can every required one. `givesWay`: choices that, typed in their place, are
+ * the form's own field, section or list of that name when it has one. `rest`: typed, it takes all that is left of the line,
  * spaces and all.
  */
 export const FORM_COMMANDS = Object.freeze([

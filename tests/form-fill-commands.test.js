@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setLocale } from '../src/utils/i18n.js';
-import { formByCommands, surveySchema } from './helpers/form-fill.js';
+import { formByCommands, surveySchema, surveyWithRooms } from './helpers/form-fill.js';
 
 // The form's commands as data: what each answers, and what it leaves alone when it refuses.
 
@@ -12,13 +12,22 @@ const changes = ({ changed }) =>
     changed.flatMap(({ what }) => what.map(({ field, from, to }) => [field, [from, to]]))
   );
 
-test('a form opens with its outline, and how many things stop a save', async () => {
-  const { open, session } = await formByCommands();
-  const { status, outline, problems, question } = await open();
+test('a form opens in short, with how many things stop a save; inspect has its fields', async () => {
+  const { open, run, session } = await formByCommands(surveyWithRooms());
+  const { status, overview, problems, question } = await open();
   assert.equal(status, 'unchanged');
+  const { outline } = await run({ command: 'inspect' });
   assert.equal(outline.form, 'Survey');
   const [{ section, fields }] = outline.parts;
   assert.equal(section, null);
+  const own = fields.filter(({ list }) => !list);
+  assert.deepEqual(overview, {
+    form: 'Survey',
+    parts: [
+      { fields: own.length, required: 1 },
+      { list: 'rooms', label: 'Rooms', count: 0 },
+    ],
+  });
   assert.deepEqual(fields[0], {
     field: 'reference',
     label: 'Reference',

@@ -1,4 +1,5 @@
 import { isFilledByForm, isShown } from './form-fields.js';
+import { LISTED_KINDS } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(:|$)/;
@@ -23,6 +24,22 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     const answer = await ask({ command: 'inspect', ...asked });
     if (answer.issues.length) throw refusal(...answer.issues);
     return answer;
+  }
+  /** The elements of one kind: of every floor, or of the floor, room or wall named. */
+  async function listed(what, name) {
+    const wholeFloor = async ({ id, name: called }) => ({
+      of: { kind: 'floor', id, name: called },
+      elements: (await read({ what: 'plan', floor: id })).plan[what],
+    });
+    const { element } = name == null ? {} : await read({ element: name });
+    if (element && element.kind !== 'floor') {
+      const { kind, id, name: called, [what]: elements = [] } = element;
+      return { kind: LISTED_KINDS[what], groups: [{ of: { kind, id, name: called }, elements }] };
+    }
+    const floors = element ? [element] : (await read({ what: 'floors' })).floors;
+    const groups = [];
+    for (const floor of floors) groups.push(await wholeFloor(floor));
+    return { kind: LISTED_KINDS[what], groups };
   }
   const isHere = () => plan !== null && isShown(plan.section, view.now().state);
 
@@ -84,6 +101,7 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
 
     /** What `inspect` reads of the plan: by what is asked, or by the element or the plan named. */
     async inspect({ what, name }) {
+      if (what in LISTED_KINDS) return { listed: await listed(what, name) };
       const floorOutline = async (floor) => ({ floor: (await read({ floor })).outline });
       if (what === 'last') return { last: (await read({ what })).last };
       if (what === 'fields') return { fields: (await read({ what, element: name })).fields };

@@ -26,6 +26,33 @@ function partsOf(form, list, record, only = null, plan = null) {
   return parts;
 }
 
+/**
+ * An outline in short: how many fields each section has, how many of them are required, and the
+ * lists and the plan. Those in no section are counted together, first.
+ */
+export function overviewOf({ form, parts }) {
+  const sections = new Map([[null, { fields: 0, required: 0 }]]);
+  const lines = [];
+  for (const { section, label, fields } of parts) {
+    if (!sections.has(section)) {
+      sections.set(section, { section, label, fields: 0, required: 0 });
+      lines.push(sections.get(section));
+    }
+    const counts = sections.get(section);
+    for (const line of fields) {
+      if (line.list || line.plan) lines.push(line);
+      else {
+        counts.fields += 1;
+        counts.required += line.required ? 1 : 0;
+      }
+    }
+  }
+  const loose = sections.get(null);
+  // A section can have only lists in it.
+  const told = lines.filter(({ section, fields }) => !section || fields);
+  return { form, parts: [...(loose.fields ? [loose] : []), ...told] };
+}
+
 /** A row's fields, open or not. */
 export const rowOutline = (form, { id, list, record }) => ({
   row: id,

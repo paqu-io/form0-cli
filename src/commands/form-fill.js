@@ -57,11 +57,14 @@ export async function formFillCommand(schemaPath, options = {}) {
   const { authored, session, commands } = opened;
   const { definitions, form, plan, now, open, run } = commands;
   const ids = createShortIds();
+  const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
     definitions,
     typeOf: (name) => form.fields.get(name)?.field.type,
     idOf: ids.long,
-    isRow: (short) => now().rows.some(({ id }) => id === ids.long(short)),
+    isRow: (short) => rowOf(short) !== undefined,
+    kindOf: (short) => rowOf(short)?.list ?? ids.kindOf(short),
+    isName: (word) => [form.fields, form.sections, form.lists].some((names) => names.has(word)),
     plan: plan && createPlanReader(plan),
   };
   const drawing = plan && createPlanPrinter(plan, ids);

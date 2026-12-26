@@ -831,7 +831,7 @@
   },
   "formFill": {
     "prompt": "form",
-    "hint": "Tapez help pour voir les commandes, exit pour quitter.",
+    "hint": "Tapez inspect pour voir les champs, help pour les commandes, exit pour quitter.",
     "cannotStart": "❌ Impossible de remplir le formulaire : {message}",
     "status": {
       "applied": "Fait",
@@ -883,7 +883,11 @@
         "singular": "{count} chose à corriger avant d'enregistrer la ligne : inspect problems",
         "plural": "{count} choses à corriger avant d'enregistrer la ligne : inspect problems"
       },
-      "noProblems": "Rien à corriger."
+      "noProblems": "Rien à corriger.",
+      "requiredFields": {
+        "singular": "{count} obligatoire",
+        "plural": "{count} obligatoires"
+      }
     },
     "help": {
       "field": "champ",
@@ -988,7 +992,8 @@
       "row_is_open": "Cette ligne est ouverte : enregistrez-la ou annulez-la d'abord.",
       "open_outer_row": "Cette ligne est dans une autre : ouvrez d'abord celle-là.",
       "no_row_open": "Aucune ligne n'est ouverte.",
-      "open_to_set": "C'est une ligne du formulaire : ouvrez-la, puis répondez à ses champs par leur nom."
+      "open_to_set": "C'est une ligne du formulaire : ouvrez-la, puis répondez à ses champs par leur nom.",
+      "other_kind": "{id} est autre chose : {kind}."
     },
     "plan": {
       "noFloors": "Pas encore d'étage : add floor",
@@ -1042,7 +1047,7 @@
     },
     "withPlan": {
       "inspect": {
-        "what": "outline : les champs que le formulaire montre maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé. floors : les étages du plan. plan : un étage avec tous ses éléments. fields : ce que set accepte sur un élément, avec ses réponses.",
+        "what": "outline : les champs que le formulaire montre maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé. floors : les étages du plan. plan : un étage avec tous ses éléments. fields : ce que set accepte sur un élément, avec ses réponses. rooms, walls, doors, windows : seulement ceux-là, de tous les étages, ou de l’étage, de la pièce ou du mur indiqué.",
         "name": "Un champ, en entier, une section, une liste, le plan, ou une ligne ou un élément du plan, comme #3."
       },
       "set": {

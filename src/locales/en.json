@@ -831,7 +831,7 @@
   },
   "formFill": {
     "prompt": "form",
-    "hint": "Type help for the commands, exit to leave.",
+    "hint": "Type inspect to see the fields, help for the commands, exit to leave.",
     "cannotStart": "❌ The form can't be filled in: {message}",
     "status": {
       "applied": "Done",
@@ -883,7 +883,11 @@
         "singular": "{count} thing to fix before saving the row: inspect problems",
         "plural": "{count} things to fix before saving the row: inspect problems"
       },
-      "noProblems": "Nothing to fix."
+      "noProblems": "Nothing to fix.",
+      "requiredFields": {
+        "singular": "{count} required",
+        "plural": "{count} required"
+      }
     },
     "help": {
       "field": "field",
@@ -988,7 +992,8 @@
       "row_is_open": "This row is open: save or cancel it first.",
       "open_outer_row": "This row is inside another one: open that one first.",
       "no_row_open": "No row is open.",
-      "open_to_set": "This is a row of the form: open it, then set its fields by their name."
+      "open_to_set": "This is a row of the form: open it, then set its fields by their name.",
+      "other_kind": "{id} is something else: {kind}."
     },
     "plan": {
       "noFloors": "No floors yet: add floor",
@@ -1042,7 +1047,7 @@
     },
     "withPlan": {
       "inspect": {
-        "what": "outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed. floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers.",
+        "what": "outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed. floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers. rooms, walls, doors, windows: only those, of every floor, or of the floor, room or wall named.",
         "name": "A field, in full, a section, a list, the building plan, or a row or an element of the plan, such as #3."
       },
       "set": {

@@ -58,6 +58,30 @@ function outlineLines({ form, row, list, label: listLabel, parts }, ids, drawing
   ];
 }
 
+/** The form as it opens: a line for each section, list and plan, by the name `inspect` takes. */
+function overviewLines({ form, parts }, drawing) {
+  const nameOf = (line) => line.section ?? line.list ?? line.plan ?? '';
+  const countsOf = (line) => {
+    if (line.plan) return drawing.counts(line);
+    if (line.list) return colors.info(tn('formFill.print.rows', line.count));
+    const { fields, required } = line;
+    const told = [
+      tn('formFill.print.fields', fields),
+      required && tn('formFill.print.requiredFields', required),
+    ];
+    return colors.info(told.filter(Boolean).join(', '));
+  };
+  const width = Math.max(0, ...parts.map((line) => nameOf(line).length));
+  return [
+    colors.header(form),
+    ...parts.map((line) =>
+      nameOf(line)
+        ? `  ${colors.label(nameOf(line).padEnd(width))}  ${countsOf(line)}  ${colors.textMuted(line.label)}`
+        : `  ${countsOf(line)}`
+    ),
+  ];
+}
+
 const rowLines = ({ list, label, rows }, ids) => [
   `${colors.header(label)} ${colors.textMuted(list)}`,
   ...(rows.length ? [] : [`    ${colors.textMuted(say('noRows'))}`]),
@@ -102,23 +126,26 @@ function fieldLines({
 /** `rows`: those to open to get there. Core names an element, or several, in ways of its own. */
 const issueLine = (ids, drawing) => (issue) => {
   const { message, label, expected, code, row, rows = row == null ? [] : [row] } = issue;
-  const { subject, subjects = subject ? [subject] : [], fields } = issue;
+  const { subject, subjects = subject ? [subject] : [], fields, takes } = issue;
   const either = issue.ids ?? issue.floors ?? [];
   const said = ids.inText(message);
   const about = [
     rows.map((id) => ids.short(id)).join(' / '),
     drawing?.about(issue),
-    [...subjects.flatMap(({ id }) => id ?? []), ...either]
-      .map((id) => ids.short(id))
+    [
+      ...subjects.flatMap(({ id, type }) => (id == null ? [] : ids.short(id, type))),
+      ...either.map((id) => ids.short(id, issue.floors && 'floor')),
+    ]
       .filter((id) => !said.includes(id))
       .join(', '),
     code === 'custom' ? '' : label,
   ].filter(Boolean);
+  const instead = takes ?? (code === 'unknown_field' ? fields : null);
   const place = about.length ? `  ${colors.textMuted(about.join('  '))}` : '';
   return [
     `  ${colors.warning('!')} ${said}${place}`,
     ...(expected?.choices ? choiceLines(expected.choices) : []),
-    ...(fields && code === 'unknown_field' ? [`      ${colors.textMuted(fields.join(', '))}`] : []),
+    ...(instead?.length ? [`      ${colors.textMuted(instead.join(', '))}`] : []),
   ].join('\n');
 };
 
@@ -198,6 +225,9 @@ function leftLine({ row, problems }) {
   return say(row ? 'readyRow' : 'ready');
 }
 
+/** What `inspect` reads of the building plan. */
+const PLAN_READS = ['floors', 'floor', 'plan', 'element', 'fields', 'listed'];
+
 /**
  * @param {object} answer a command's
  * @param {object} ids `createShortIds`'
@@ -205,13 +235,14 @@ function leftLine({ row, problems }) {
  * @returns {string}
  */
 export function printedAnswer(answer, ids, drawing = null) {
-  const { status, saved, outline, field, rows, toFix, last, question, closed } = answer;
-  const ofPlan = answer.floors || answer.floor || answer.plan || answer.element || answer.fields;
+  const { status, saved, overview, outline, field, rows, toFix, last, question, closed } = answer;
+  const ofPlan = PLAN_READS.some((name) => answer[name]);
   const { notices = [], issues = [] } = answer;
-  const reads = outline || field || rows || toFix || ofPlan || last !== undefined;
+  const reads = overview || outline || field || rows || toFix || ofPlan || last !== undefined;
   const lines = [
     // Nothing to say of a command that only read; opening a row reads it too.
     ...(reads && status === 'unchanged' ? [] : [statusLine(status)]),
+    ...(overview ? overviewLines(overview, drawing) : []),
     ...(field ? fieldLines(field) : []),
     ...(rows ? rowLines(rows, ids) : []),
     ...(ofPlan ? drawing.read(answer) : []),
@@ -237,7 +268,7 @@ export function printedAnswer(answer, ids, drawing = null) {
   ];
   // Said where it may have changed, or was asked for; not after every refusal.
   const mayHaveChanged = ['applied', 'needs_answer'].includes(status) && !saved;
-  if (outline || toFix?.length || mayHaveChanged)
+  if (overview || outline || toFix?.length || mayHaveChanged)
     lines.push(`  ${colors.textMuted(leftLine(answer))}`);
   return lines.join('\n');
 }

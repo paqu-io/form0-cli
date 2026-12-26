@@ -12,10 +12,11 @@ const rectangle = { x: 0, y: 0, width: 5, height: 4 };
 
 test('a plan is drawn, told element by element, and saved with the form', async () => {
   const { open, run, session, written } = await formByCommands(surveyWithPlan());
-  const { outline } = await open();
-  const planLine = () =>
-    outline.parts.flatMap(({ fields }) => fields).find(({ plan }) => plan !== undefined);
-  assert.deepEqual(planLine(), { plan: 'drawing', label: 'Drawing', floors: 0, rooms: 0 });
+  const { overview } = await open();
+  assert.deepEqual(
+    overview.parts.find(({ plan }) => plan),
+    { plan: 'drawing', label: 'Drawing', floors: 0, rooms: 0 }
+  );
 
   const floor = await run({ command: 'add_floor', values: FLOOR });
   assert.equal(floor.status, 'applied');
@@ -72,6 +73,30 @@ test("set, clear and inspect go by what they name: a field, a row or the plan's 
   assert.equal(outline.row, row.id);
   assert.equal((await run({ command: 'inspect', name: room })).element.walls.length, 4);
   assert.deepEqual(codes(await run({ command: 'inspect', name: 'nowhere' })), ['unknown_name']);
+  session.dispose();
+});
+
+test('one kind of element is listed by itself: of every floor, or of what is named', async () => {
+  const { run, floor, room, walls, session } = await drawnForm();
+  const { id: door } = await run({ command: 'add_door', wall: walls[0].id });
+  const { id: upper } = await run({ command: 'add_floor', values: { floor_name: 'basement' } });
+  const listed = async (what, name) => {
+    const { listed: found } = await run({ command: 'inspect', what, name });
+    return [
+      found.kind,
+      ...found.groups.map(({ of, elements }) => [of.kind, of.id, elements.map(({ id }) => id)]),
+    ];
+  };
+  const [doorId] = door.split(':').slice(-1);
+  assert.deepEqual(await listed('doors'), [
+    'door',
+    ['floor', floor, [doorId]],
+    ['floor', upper, []],
+  ]);
+  assert.deepEqual(await listed('rooms', floor), ['room', ['floor', floor, [room]]]);
+  const wallIds = walls.map(({ id }) => id);
+  assert.deepEqual(await listed('walls', room), ['wall', ['room', room, wallIds]]);
+  assert.deepEqual(await listed('windows', walls[0].id), ['window', ['wall', walls[0].id, []]]);
   session.dispose();
 });
 

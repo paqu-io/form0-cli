@@ -1,3 +1,4 @@
+import { KIND_WORDS, kindName } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 import { isShortId } from './short-ids.js';
 import { typedAnswer } from './typed-answers.js';
@@ -12,15 +13,17 @@ import { FLAG, nextPairs, nextWord, startsPair, unquoted } from './typed-words.j
  *   save --to record.json              an argument by its name, or as much of it as is clear (--t)
  *   move wall #4 0.5                   or in its place
  *   remove #3                          a row or an element of the plan, by its short id
+ *   remove door #3                     with what it is before it, as the answers show it
  */
 
 /** What an id names; `#3:#9` is a door as the wall #3 sees it. */
 const TAKES_ID = new Set(['row', 'name', 'element', 'id']);
+const KIND_AND_ID = /^\s*([A-Za-z_]\w*)\s+(#\d+(?::#\d+)?)(?=\s|$)/;
 
 /** The definition a line starts with: `add_row` is typed `add row`. */
 function commandOf(typed, { definitions, typeOf, isRow, plan }) {
   let line = typed.trim();
-  const [, id] = /^(?:open|remove)\s+(#\S+)/.exec(line) ?? [];
+  const [, id] = /^(?:open|remove)\s+(?:(?!row\s)\w+\s+)?(#\S+)/.exec(line) ?? [];
   // `remove #3` goes by what #3 is; only a row is opened.
   if (id && (!plan || line.startsWith('open') || isRow(id))) line = line.replace(/^\w+/, '$& row');
   const words = line.split(/\s+/);
@@ -58,9 +61,13 @@ function typedValues(rest, readAnswer, endsAt) {
   return { value, rest: field.rest.slice(end) };
 }
 
+/** What a command takes, as it is typed by name. */
+const flagsOf = ({ arguments: takes }) =>
+  takes.filter(({ type }) => type !== 'values').map(({ name }) => `--${name.replaceAll('_', '-')}`);
+
 /** Whether a word can stand for an argument, in its place. */
-function canBe({ type, choices }, word) {
-  if (type === 'oneOf') return choices.includes(word);
+function canBe({ type, choices, givesWay = [] }, word, isName) {
+  if (type === 'oneOf') return choices.includes(word) && !(givesWay.includes(word) && isName(word));
   return type !== 'element' || isShortId(word);
 }
 
@@ -71,11 +78,17 @@ function canBe({ type, choices }, word) {
  * @param {(field: string) => string | undefined} options.typeOf a field's type, by its name
  * @param {(short: string) => string | number | undefined} options.idOf the real id of `#3`
  * @param {(short: string) => boolean} [options.isRow] whether `#3` is a row of the form
+ * @param {(short: string) => string | undefined} [options.kindOf] what `#3` is: an element's kind, or
+ *   a row's list
+ * @param {(word: string) => boolean} [options.isName] whether the form has a field, a section or a
+ *   list of that name
  * @param {object | null} [options.plan] `createPlanReader`'s, when the form has a building plan
  * @returns {{ command: string }} with its arguments, not yet checked
  * @throws a refusal: a flag the command doesn't have, a quote left open, a word too many
  */
-export function readTypedLine(line, { definitions, typeOf, idOf, isRow = () => true, plan }) {
+export function readTypedLine(line, options) {
+  const { definitions, typeOf, idOf, plan } = options;
+  const { isRow = () => true, kindOf = () => undefined, isName = () => false } = options;
   const { definition, words, rest: start } = commandOf(line, { definitions, typeOf, isRow, plan });
   if (!definition) return { command: words[0] };
   const command = { command: definition.name };
@@ -88,6 +101,22 @@ export function readTypedLine(line, { definitions, typeOf, idOf, isRow = () => t
     const flags = [...rest.matchAll(/\s--([A-Za-z][\w-]*)/g)];
     return flags.find(([, name]) => flagged(name, definition))?.index ?? rest.length;
   };
+
+  /** The rest of a line from an id on, when what it is of is typed before it: `door #7`. */
+  function fromId(rest, takes) {
+    const [, word, id] = KIND_AND_ID.exec(rest) ?? [];
+    const kind = id && kindOf(id);
+    const isOwnField = takes.some(({ type }) => type === 'values') && typeOf(word);
+    if (!kind || isOwnField || !takes.some(({ type }) => TAKES_ID.has(type))) return rest;
+    let fits = KIND_WORDS[word]?.includes(kind) ?? (isName(word) ? word === kind : null);
+    if (word === 'row') fits = isRow(id);
+    if (fits === null) return rest;
+    if (!fits) {
+      const told = isRow(id) ? kind : kindName(kind);
+      throw refusal(formIssue('other_kind', { id, kind: told }, { kind }));
+    }
+    return rest.slice(rest.indexOf(id));
+  }
 
   function read(argument, rest) {
     if (argument.type === 'values') return typedValues(rest, readAnswer, endsAt);
@@ -108,8 +137,11 @@ export function readTypedLine(line, { definitions, typeOf, idOf, isRow = () => t
     if (flag) {
       argument = flagged(flag[1], definition);
       const name = `--${flag[1]}`;
-      if (!argument) throw refusal(formIssue('unknown_argument', { argument: name }));
-      rest = rest.slice(flag[0].length);
+      if (!argument) {
+        const takes = flagsOf(definition);
+        throw refusal(formIssue('unknown_argument', { argument: name }, { argument: name, takes }));
+      }
+      rest = fromId(rest.slice(flag[0].length), [argument]);
       if (!rest.trim() && argument.type !== 'yesNo')
         throw refusal(formIssue('no_value', { field: name }));
     } else {
@@ -117,12 +149,13 @@ export function readTypedLine(line, { definitions, typeOf, idOf, isRow = () => t
         ({ name, type, required, bare }) =>
           (required || bare || type === 'values') && !Object.hasOwn(command, name)
       );
+      rest = fromId(rest, free);
       const values = free.find(({ type }) => type === 'values');
       if (values && startsPair(rest)) argument = values;
       else if (free[0]?.rest) [argument] = free;
       else {
         const { word } = nextWord(rest);
-        argument = free.find((entry) => canBe(entry, word));
+        argument = free.find((entry) => canBe(entry, word, isName));
         if (!argument) throw refusal(formIssue('unexpected_word', { word }, { word }));
       }
     }
