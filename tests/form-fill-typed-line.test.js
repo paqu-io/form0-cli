@@ -54,6 +54,20 @@ test('arguments go by name, by as much of it as is clear, or in their place', ()
   assert.deepEqual(read('save my.json'), { command: 'save', to: 'my.json' });
   assert.deepEqual(read('save --to "my file.json"'), { command: 'save', to: 'my file.json' });
   assert.deepEqual(read('save --t=my.json'), { command: 'save', to: 'my.json' });
+  assert.deepEqual(read('save --draft'), { command: 'save', draft: true });
+  assert.deepEqual(read('save draft'), { command: 'save', draft: true });
+  for (const line of [
+    'save --draft my.json',
+    'save my.json --draft',
+    'save --draft --to my.json',
+    'save draft my.json',
+    'save draft --to my.json',
+  ])
+    assert.deepEqual(read(line), { command: 'save', draft: true, to: 'my.json' }, line);
+  // A file of that name can still be meant.
+  for (const line of ['save "draft"', 'save --to draft'])
+    assert.deepEqual(read(line), { command: 'save', to: 'draft' }, line);
+  assert.deepEqual(read('save draft.json'), { command: 'save', to: 'draft.json' });
   assert.deepEqual(read('inspect problems'), { command: 'inspect', what: 'problems' });
   assert.deepEqual(read('inspect count'), { command: 'inspect', name: 'count' });
   assert.deepEqual(read('answer keep the  west wall'), {
@@ -99,6 +113,8 @@ test('Tab offers commands, what can be answered now, rows and the replies to a q
   const offered = (line) => completeLine(line, commands, short)[0];
   assert.deepEqual(offered('se'), ['set ']);
   assert.deepEqual(offered('sa'), ['save ']);
+  assert.deepEqual(offered('save -'), ['--draft ']);
+  assert.deepEqual(offered('save d'), ['draft ']);
   assert.deepEqual(offered('add '), ['row ']);
   assert.deepEqual(offered('add row '), ['rooms ']);
   assert.deepEqual(offered('add row rooms b'), ['beds=']);

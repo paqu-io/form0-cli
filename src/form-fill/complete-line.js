@@ -81,7 +81,10 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     if (LISTED_KINDS[second]) return offer(ids.ofKinds(['floor', 'room']));
   }
   if (second) return [[], typing];
-  if (command === 'save') return offer(open.length ? ['row'] : []);
+  if (command === 'save') {
+    const draft = typing.startsWith('-') ? '--draft ' : 'draft ';
+    return offer([open.length ? 'row' : draft]);
+  }
   if (command === 'answer')
     return offer([...(question()?.choices ?? []).map(({ id }) => id), 'cancel']);
   if (command === 'help') return offer(names.map((parts) => parts.join(' ')));

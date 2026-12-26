@@ -64,7 +64,7 @@ test('a form is filled in, saved, opened again and saved to the same file', () =
     assert.match(printed, /set <field> <value>/);
     // Every field with its type, those not asked now too.
     assert.equal(printed.match(/└─ TextField route \[route\]/g).length, 2);
-    assert.doesNotMatch(printed, /EVENT HANDLER|never/);
+    assert.doesNotMatch(printed, /EVENT HANDLER|never|weren't saved/);
     const first = await json(at('a.json'));
     assert.equal(first.form_values.reference, '0012');
     assert.equal(first.form_values.route, 'the  west wall');
@@ -105,6 +105,7 @@ test('no other file is written over', () =>
     await writeFile(at('b.json'), 'mine');
     const printed = await typed(at('form.json'), ['set reference A', `save ${at('b.json')}`]);
     assert.match(printed, /b\.json already exists/);
+    assert.match(printed, /The last changes weren't saved\.\n$/);
     assert.equal(await readFile(at('b.json'), 'utf8'), 'mine');
     assert.equal(await code(createRecordFiles().place()), 'no_file');
     const files = createRecordFiles();

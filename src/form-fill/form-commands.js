@@ -11,6 +11,7 @@ import { commandsFor } from './plan-definitions.js';
 import { LISTED_KINDS } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 import { createRowCommands } from './row-commands.js';
+import { createUnsavedChanges } from './unsaved-changes.js';
 
 const NOTHING = { created: [], changed: [], removed: [], shown: [], hidden: [] };
 /** What the session itself refuses, rather than the form's own code. */
@@ -53,8 +54,9 @@ const withDrawn = ({ drawn, ...answer }, changes) => ({
  * @param {object} options
  * @param {object} options.schema with its building plan expanded
  * @param {object} options.session `createFormSession`'s
- * @param {{ place: (to?: string) => Promise<string>, write: (file: string, record: object) => Promise<void> }}
- *   options.files where records go; `place` throws a refusal for a file that can't be written
+ * @param {{ place: (to?: string, options?: { draft: boolean }) => Promise<string>,
+ *   write: (file: string, record: object) => Promise<void> }} options.files where records go; `place`
+ *   throws a refusal for a file that can't be written
  */
 export function createFormCommands({ schema, session, files }) {
   const form = readFormFields(schema.form);
@@ -62,6 +64,7 @@ export function createFormCommands({ schema, session, files }) {
   const definitions = commandsFor(plan);
   const view = createFormView({ form, session });
   const wordProblems = createProblemWords(schema);
+  const unsavedChanges = createUnsavedChanges({ form, plan, view });
   let running = Promise.resolve();
   let last = null;
 
@@ -181,14 +184,16 @@ export function createFormCommands({ schema, session, files }) {
       const { id, list } = here;
       throw refusal(formIssue('row_open', { list }, { row: id, list }));
     }
-    const file = await files.place(command.to);
+    const draft = command.draft === true;
+    const file = await files.place(command.to, { draft });
     // Its fields' own problems stop the form's save; these, as a floor's save in the browser.
-    if (drawing.problemCount()) throw refusal(...firstProblems(await toFix(await problemsHere())));
+    if (!draft && drawing.problemCount())
+      throw refusal(...firstProblems(await toFix(await problemsHere())));
     const before = view.now();
-    const result = await session.save((record) => files.write(file, record));
-    return result.eligible
-      ? settle(command, before, { saved: file })
-      : unsaved(command, before, result);
+    const result = await session.save((record) => files.write(file, record), { draft });
+    if (!result.eligible) return unsaved(command, before, result);
+    unsavedChanges.settle();
+    return settle(command, before, { saved: file, ...(draft ? { draft } : {}) });
   }
 
   const read = (command) =>
@@ -246,11 +251,14 @@ export function createFormCommands({ schema, session, files }) {
     question,
     /** The rows of the form and those that are open, as `createFormView`'s. */
     now: view.now,
+    /** Whether something was answered or drawn since the form was opened or last saved. */
+    hasUnsavedChanges: unsavedChanges.exist,
     /** The form as it opens: its sections and lists in short, and what its own code said or asked. */
     open: () =>
       inTurn(async () => {
         const issues = [...sessionIssues(session), ...(await drawing.start())];
         const status = question() ? 'needs_answer' : 'unchanged';
+        unsavedChanges.settle();
         return answer(null, status, { overview: overviewOf(read({}).outline), issues });
       }),
     /** Runs a command after those before it; a mistake in the command is an answer too. */

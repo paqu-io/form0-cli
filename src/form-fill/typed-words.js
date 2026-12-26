@@ -41,3 +41,10 @@ export function nextPairs(rest) {
   }
   return { pairs, rest };
 }
+
+/** `yes` or `no` after a flag, and what follows it; the flag alone says yes. */
+export function yesNo(rest) {
+  const next = FLAG.test(rest) || !rest.trim() || startsPair(rest) ? null : nextWord(rest);
+  const value = { yes: true, no: false }[next?.word];
+  return value === undefined ? { value: true, rest } : { value, rest: next.rest };
+}

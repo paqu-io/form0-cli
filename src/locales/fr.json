@@ -832,6 +832,8 @@
   "formFill": {
     "prompt": "form",
     "hint": "Tapez inspect pour voir les champs, help pour les commandes, exit pour quitter.",
+    "unsaved": "Des changements ne sont pas enregistrés. Enregistrez-les avec save, ou avec save --draft si le formulaire n'est pas terminé. Pour quitter sans eux, tapez exit à nouveau.",
+    "notSaved": "Les derniers changements n'ont pas été enregistrés.",
     "cannotStart": "❌ Impossible de remplir le formulaire : {message}",
     "status": {
       "applied": "Fait",
@@ -860,6 +862,7 @@
       "nowHidden": "Maintenant masqué :",
       "nothingYet": "Aucune commande n'a encore rien changé.",
       "saved": "Enregistré dans {file}",
+      "draftSaved": "Brouillon enregistré dans {file}",
       "toFix": {
         "singular": "{count} chose à corriger avant d'enregistrer : inspect problems",
         "plural": "{count} choses à corriger avant d'enregistrer : inspect problems"
@@ -895,7 +898,7 @@
       "command": "commande",
       "preview": "Montre le formulaire entier tel que son auteur l'a fait : chaque champ avec son type, même caché. Ou juste p.",
       "help": "Liste les commandes, ou dit tout sur l'une d'elles.",
-      "exit": "Quitte. Ce qui n'est pas enregistré est perdu.",
+      "exit": "Quitte. S'il reste des changements non enregistrés, le dit d'abord ; un second exit quitte sans eux.",
       "units": "Sans unité, une longueur est lue en {length} et une épaisseur en {thickness}. Ou écrivez-la : 50cm, \"12 ft 6 in\".",
       "plan": "Le plan du bâtiment"
     },
@@ -940,7 +943,8 @@
       },
       "save": {
         "description": "Vérifie le formulaire et l'enregistre dans un fichier.",
-        "to": "Un nouveau fichier. Inutile après --open ou un enregistrement : le même fichier est enregistré à nouveau."
+        "to": "Un nouveau fichier. Inutile après --open ou un enregistrement : le même fichier est enregistré à nouveau.",
+        "draft": "Enregistre un travail inachevé, même s'il reste des choses à corriger. Un save ultérieur sans --draft fait du brouillon un enregistrement terminé. Ou save draft."
       }
     },
     "issues": {
@@ -975,8 +979,9 @@
       "missing_text": "Cette question a aussi besoin d'un texte.",
       "no_text": "Cette réponse n'accepte pas de texte.",
       "more_problems": "Et {count} de plus : inspect problems.",
-      "no_file": "Dites dans quel fichier enregistrer : save record.json",
-      "file_exists": "{file} existe déjà, et ce n'est pas le fichier d'où vient ce formulaire.",
+      "no_file": "Dites dans quel fichier enregistrer : {command}",
+      "file_exists": "{file} existe déjà, et ce n'est pas le fichier d'où ce formulaire a été ouvert ni le dernier où il a été enregistré.",
+      "finished_record": "{file} est un enregistrement terminé, qu'un brouillon ne remplace pas. Donnez au brouillon son propre fichier : save --draft draft.json",
       "cannot_write": "Impossible d'enregistrer {file} : {reason}",
       "cannot_open": "Impossible d'ouvrir {file} : {reason}",
       "not_a_record": "{file} n'est pas un formulaire enregistré.",

@@ -19,6 +19,7 @@ export async function createFormSession({ schema, record = null, locale }) {
   const manager = createPreviewSessionManager({
     // It lives as long as the terminal, not the browser's half hour.
     ttlMs: Infinity,
+    draftsAsRecords: true,
     getSchema: () => schema,
     serializeRecord: (form, state, options) => serializePreviewRecord(form, state, options, true),
     storageAdapter: {
@@ -135,12 +136,14 @@ export async function createFormSession({ schema, record = null, locale }) {
     },
     /**
      * Prepares the record as the form's own Save does, and hands it to `writeRecord`.
+     * @param {(record: object) => Promise<void>} writeRecord
+     * @param {{ draft?: boolean }} [options] `draft`: unfinished, so whatever is left to fix
      * @returns {Promise<object>} the preparation: `eligible` when the record was written
      */
-    async save(writeRecord) {
-      const prepared = await send('prepare', { intent: 'submit' });
+    async save(writeRecord, { draft = false } = {}) {
+      const prepared = await send('prepare', { intent: draft ? 'draft' : 'submit' });
       if (!prepared.eligible) return prepared;
-      write = writeRecord;
+      write = (saved) => writeRecord({ ...saved, draft });
       const { preparationId } = prepared;
       const { issues = [] } = await manager.persist({ sessionId, preparationId });
       return issues.length ? { ...prepared, eligible: false, issues } : prepared;

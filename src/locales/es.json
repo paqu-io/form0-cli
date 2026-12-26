@@ -832,6 +832,8 @@
   "formFill": {
     "prompt": "form",
     "hint": "Escribe inspect para ver los campos, help para los comandos y exit para salir.",
+    "unsaved": "Hay cambios sin guardar. Guárdalos con save, o con save --draft si el formulario no está terminado. Para salir sin ellos, repite exit.",
+    "notSaved": "Los últimos cambios no se han guardado.",
     "cannotStart": "❌ No se puede rellenar el formulario: {message}",
     "status": {
       "applied": "Hecho",
@@ -860,6 +862,7 @@
       "nowHidden": "Ahora oculto:",
       "nothingYet": "Ningún comando ha cambiado nada todavía.",
       "saved": "Guardado en {file}",
+      "draftSaved": "Borrador guardado en {file}",
       "toFix": {
         "singular": "{count} cosa por corregir antes de guardar: inspect problems",
         "plural": "{count} cosas por corregir antes de guardar: inspect problems"
@@ -895,7 +898,7 @@
       "command": "comando",
       "preview": "Muestra el formulario entero como lo hizo su autor: cada campo con su tipo, también los ocultos. O solo p.",
       "help": "Muestra los comandos, o todo sobre uno.",
-      "exit": "Sale. Lo que no se ha guardado se pierde.",
+      "exit": "Sale. Si hay cambios sin guardar, primero lo avisa; otro exit sale sin ellos.",
       "units": "Sin unidad, una longitud se lee en {length} y un espesor en {thickness}. O escríbela: 50cm, \"12 ft 6 in\".",
       "plan": "El plano del edificio"
     },
@@ -940,7 +943,8 @@
       },
       "save": {
         "description": "Comprueba el formulario y lo guarda en un archivo.",
-        "to": "Un archivo nuevo. No hace falta después de --open o de haber guardado: se guarda en el mismo archivo."
+        "to": "Un archivo nuevo. No hace falta después de --open o de haber guardado: se guarda en el mismo archivo.",
+        "draft": "Guarda el trabajo sin terminar, aunque quede algo por corregir. Un save posterior sin --draft convierte el borrador en un registro terminado. O save draft."
       }
     },
     "issues": {
@@ -975,8 +979,9 @@
       "missing_text": "Esta pregunta también necesita un texto.",
       "no_text": "Esta respuesta no admite texto.",
       "more_problems": "Y {count} más: inspect problems.",
-      "no_file": "Di en qué archivo guardar: save record.json",
-      "file_exists": "{file} ya existe, y no es el archivo del que viene este formulario.",
+      "no_file": "Di en qué archivo guardar: {command}",
+      "file_exists": "{file} ya existe, y no es el archivo del que se abrió este formulario ni el último en que se guardó.",
+      "finished_record": "{file} es un registro terminado, y un borrador no lo reemplaza. Da al borrador su propio archivo: save --draft draft.json",
       "cannot_write": "No se ha podido guardar {file}: {reason}",
       "cannot_open": "No se ha podido abrir {file}: {reason}",
       "not_a_record": "{file} no es un formulario guardado.",

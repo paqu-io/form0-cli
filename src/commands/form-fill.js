@@ -30,7 +30,8 @@ async function openForm(schemaPath, recordPath) {
   const { schema } = expandBuildingPlanSchema(authored);
   const record = recordPath ? await readRecordFile(recordPath, schema.form) : null;
   const session = await createFormSession({ schema, record, locale: getLocale() });
-  const commands = createFormCommands({ schema, session, files: createRecordFiles(recordPath) });
+  const files = createRecordFiles(recordPath, record);
+  const commands = createFormCommands({ schema, session, files });
   return { authored, session, commands };
 }
 
@@ -55,7 +56,7 @@ export async function formFillCommand(schemaPath, options = {}) {
     return;
   }
   const { authored, session, commands } = opened;
-  const { definitions, form, plan, now, open, run } = commands;
+  const { definitions, form, plan, now, open, run, hasUnsavedChanges } = commands;
   const ids = createShortIds();
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
@@ -84,18 +85,29 @@ export async function formFillCommand(schemaPath, options = {}) {
     return `${rows.join(' / ') || t('formFill.prompt')}> `;
   };
 
+  let isWarned = false;
+  /** Whether to leave. A person with unsaved changes is told once; piped lines have just ended. */
+  const leaves = () => {
+    if (isWarned || !hasUnsavedChanges()) return true;
+    say(colors.warning(t(`formFill.${input.isTTY ? 'unsaved' : 'notSaved'}`)));
+    isWarned = input.isTTY === true;
+    return !isWarned;
+  };
+
   let terminal = null;
-  try {
-    print(await open());
-    say(colors.textMuted(t('formFill.hint')));
+  let history = [];
+  /** Reads lines until one of them, or what ends them, leaves the form. */
+  async function converse() {
     // Only now: lines that come before anyone reads them would be lost.
     terminal = createInterface({
       input,
       output: input.isTTY ? output : undefined,
       completer: (line) => completeLine(line, commands, ids),
+      history,
     });
     let ended = false;
     terminal.once('close', () => (ended = true));
+    terminal.on('history', (lines) => (history = [...lines]));
     // Piped lines can end while the last of them is still being carried out.
     const prompt = () => {
       if (ended) return;
@@ -105,13 +117,25 @@ export async function formFillCommand(schemaPath, options = {}) {
     prompt();
     for await (const typed of terminal) {
       const line = typed.trim();
-      if (line === 'exit') break;
-      if (line && !input.isTTY) say(`${promptNow()}${line}`);
-      if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4), plan));
-      else if (/^p(review)?$/.test(line)) say(formatSchemaPreviewLines(authored).join('\n'));
-      else if (line) print(await asked(typed));
+      if (line === 'exit' && leaves()) return;
+      if (line && line !== 'exit') {
+        isWarned = false;
+        if (!input.isTTY) say(`${promptNow()}${line}`);
+        if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4), plan));
+        else if (/^p(review)?$/.test(line)) say(formatSchemaPreviewLines(authored).join('\n'));
+        else print(await asked(typed));
+      }
       prompt();
     }
+    // Ctrl+D or Ctrl+C, which end the terminal's reading with its line; or no more piped lines.
+    if (input.isTTY) say('');
+    if (!leaves()) await converse();
+  }
+
+  try {
+    print(await open());
+    say(colors.textMuted(t('formFill.hint')));
+    await converse();
   } finally {
     terminal?.close();
     session.dispose();

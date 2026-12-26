@@ -832,6 +832,8 @@
   "formFill": {
     "prompt": "form",
     "hint": "Scrivi inspect per vedere i campi, help per i comandi, exit per uscire.",
+    "unsaved": "Ci sono modifiche non salvate. Salvale con save, o con save --draft se il modulo non è finito. Per uscire senza, ripeti exit.",
+    "notSaved": "Le ultime modifiche non sono state salvate.",
     "cannotStart": "❌ Impossibile compilare il modulo: {message}",
     "status": {
       "applied": "Fatto",
@@ -860,6 +862,7 @@
       "nowHidden": "Ora nascosto:",
       "nothingYet": "Nessun comando ha ancora cambiato qualcosa.",
       "saved": "Salvato in {file}",
+      "draftSaved": "Bozza salvata in {file}",
       "toFix": {
         "singular": "{count} cosa da correggere prima di salvare: inspect problems",
         "plural": "{count} cose da correggere prima di salvare: inspect problems"
@@ -895,7 +898,7 @@
       "command": "comando",
       "preview": "Mostra l'intero modulo come l'ha fatto il suo autore: ogni campo con il suo tipo, anche quelli nascosti. O solo p.",
       "help": "Elenca i comandi, o dice tutto su uno.",
-      "exit": "Esce. Ciò che non è salvato va perso.",
+      "exit": "Esce. Se ci sono modifiche non salvate, prima lo dice; un altro exit esce senza salvarle.",
       "units": "Senza unità, una lunghezza è letta in {length} e uno spessore in {thickness}. Oppure scrivila: 50cm, \"12 ft 6 in\".",
       "plan": "La pianta dell'edificio"
     },
@@ -940,7 +943,8 @@
       },
       "save": {
         "description": "Controlla il modulo e lo salva in un file.",
-        "to": "Un nuovo file. Non serve dopo --open o dopo aver già salvato: si salva di nuovo lo stesso file."
+        "to": "Un nuovo file. Non serve dopo --open o dopo aver già salvato: si salva di nuovo lo stesso file.",
+        "draft": "Salva un lavoro non finito, anche se resta qualcosa da correggere. Un save successivo senza --draft fa della bozza un record finito. O save draft."
       }
     },
     "issues": {
@@ -975,8 +979,9 @@
       "missing_text": "Questa domanda ha bisogno anche di un testo.",
       "no_text": "Questa risposta non accetta un testo.",
       "more_problems": "E altri {count}: inspect problems.",
-      "no_file": "Indica in quale file salvare: save record.json",
-      "file_exists": "{file} esiste già, e non è il file da cui viene questo modulo.",
+      "no_file": "Indica in quale file salvare: {command}",
+      "file_exists": "{file} esiste già, e non è il file da cui è stato aperto questo modulo né l'ultimo in cui è stato salvato.",
+      "finished_record": "{file} è un record finito, e una bozza non lo sostituisce. Dai alla bozza un file suo: save --draft draft.json",
       "cannot_write": "Impossibile salvare {file}: {reason}",
       "cannot_open": "Impossibile aprire {file}: {reason}",
       "not_a_record": "{file} non è un modulo salvato.",

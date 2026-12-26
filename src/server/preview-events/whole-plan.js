@@ -14,7 +14,7 @@ const KINDS = {
 };
 
 /** Rows by their answers. A save, also a refused one, drops what is worked out from these. */
-const answered = (rows) =>
+export const answered = (rows) =>
   rows.map(({ id, values, repeatable = {} }) => ({
     id,
     values,

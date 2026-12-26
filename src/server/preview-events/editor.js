@@ -93,6 +93,7 @@ export function createPreviewEditor({
   serializeRecord,
   evaluateRepeatable,
   recordOptions = {},
+  draftsAsRecords = false,
   createEngine = createFormEngine,
   submissionOptions = {},
   onResolveHiddenValue,
@@ -595,7 +596,7 @@ export function createPreviewEditor({
           delete rowSnapshot[property];
         const payload = path.length
           ? { ...rowSnapshot, values: clone(snapshot.values), updated_at_client: stamp }
-          : intent === 'draft'
+          : intent === 'draft' && !draftsAsRecords
             ? {
                 raw_values: clone(snapshot.values),
                 repeatable: savedRows(snapshot.repeatable),
@@ -1304,6 +1305,8 @@ export function createPreviewSessionManager({
   onResolveHiddenValue,
   storageAdapter,
   evaluationOptions,
+  // A draft is prepared as a saved record is, not as the raw values the browser keeps.
+  draftsAsRecords,
 }) {
   const sessions = new Map();
   function dispose(id) {
@@ -1334,6 +1337,7 @@ export function createPreviewSessionManager({
         submissionOptions,
         onResolveHiddenValue,
         evaluationOptions,
+        draftsAsRecords,
         configuration: request.configuration,
         recordOptions: {
           ...request.recordOptions,

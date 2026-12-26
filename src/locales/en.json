@@ -832,6 +832,8 @@
   "formFill": {
     "prompt": "form",
     "hint": "Type inspect to see the fields, help for the commands, exit to leave.",
+    "unsaved": "There are changes that aren't saved. Save them with save, or save --draft if the form isn't finished. To leave without them, exit again.",
+    "notSaved": "The last changes weren't saved.",
     "cannotStart": "❌ The form can't be filled in: {message}",
     "status": {
       "applied": "Done",
@@ -860,6 +862,7 @@
       "nowHidden": "Now hidden:",
       "nothingYet": "No command has changed anything yet.",
       "saved": "Saved to {file}",
+      "draftSaved": "Draft saved to {file}",
       "toFix": {
         "singular": "{count} thing to fix before saving: inspect problems",
         "plural": "{count} things to fix before saving: inspect problems"
@@ -895,7 +898,7 @@
       "command": "command",
       "preview": "Shows the whole form as its author made it: every field with its type, hidden ones too. Or just p.",
       "help": "Lists the commands, or tells all about one.",
-      "exit": "Leaves. What isn't saved is lost.",
+      "exit": "Leaves. With changes that aren't saved it says so first; exit again leaves without them.",
       "units": "Without a unit, a length is read as {length} and a thickness as {thickness}. Or write it: 50cm, \"12 ft 6 in\".",
       "plan": "The building plan"
     },
@@ -940,7 +943,8 @@
       },
       "save": {
         "description": "Checks the form and saves it to a file.",
-        "to": "A new file. Not needed after --open or an earlier save: the same file is saved again."
+        "to": "A new file. Not needed after --open or an earlier save: the same file is saved again.",
+        "draft": "Saves unfinished work, whatever is left to fix. A later save without it makes the draft a finished record. Or save draft."
       }
     },
     "issues": {
@@ -975,8 +979,9 @@
       "missing_text": "This question also needs a text.",
       "no_text": "This answer takes no text.",
       "more_problems": "And {count} more: inspect problems.",
-      "no_file": "Say which file to save to: save record.json",
-      "file_exists": "{file} already exists, and it isn't the file this form came from.",
+      "no_file": "Say which file to save to: {command}",
+      "file_exists": "{file} already exists, and it isn't the file this form was opened from or last saved to.",
+      "finished_record": "{file} is a finished record, which a draft doesn't replace. Give the draft its own file: save --draft draft.json",
       "cannot_write": "{file} couldn't be saved: {reason}",
       "cannot_open": "{file} couldn't be opened: {reason}",
       "not_a_record": "{file} isn't a saved form.",

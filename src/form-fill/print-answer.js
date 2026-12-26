@@ -235,7 +235,8 @@ const PLAN_READS = ['floors', 'floor', 'plan', 'element', 'fields', 'listed'];
  * @returns {string}
  */
 export function printedAnswer(answer, ids, drawing = null) {
-  const { status, saved, overview, outline, field, rows, toFix, last, question, closed } = answer;
+  const { status, saved, draft, overview, outline, field, rows, toFix, last, question, closed } =
+    answer;
   const ofPlan = PLAN_READS.some((name) => answer[name]);
   const { notices = [], issues = [] } = answer;
   const reads = overview || outline || field || rows || toFix || ofPlan || last !== undefined;
@@ -255,7 +256,7 @@ export function printedAnswer(answer, ids, drawing = null) {
           ...changeLines(last, ids, drawing),
         ]
       : []),
-    ...(saved ? [`  ${say('saved', { file: saved })}`] : []),
+    ...(saved ? [`  ${say(draft ? 'draftSaved' : 'saved', { file: saved })}`] : []),
     ...closedLines(answer, ids),
     // A row just opened is read whole, with what it starts with.
     ...(outline ? outlineLines(outline, ids, drawing) : changeLines(answer, ids, drawing)),
@@ -267,7 +268,7 @@ export function printedAnswer(answer, ids, drawing = null) {
     ...(question ? questionLines(question) : []),
   ];
   // Said where it may have changed, or was asked for; not after every refusal.
-  const mayHaveChanged = ['applied', 'needs_answer'].includes(status) && !saved;
+  const mayHaveChanged = ['applied', 'needs_answer'].includes(status) && (!saved || draft);
   if (overview || outline || toFix?.length || mayHaveChanged)
     lines.push(`  ${colors.textMuted(leftLine(answer))}`);
   return lines.join('\n');

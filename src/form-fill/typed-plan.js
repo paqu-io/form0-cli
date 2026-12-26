@@ -1,5 +1,5 @@
 import { typedAnswer } from './typed-answers.js';
-import { FLAG, nextWord, startsPair } from './typed-words.js';
+import { nextWord } from './typed-words.js';
 
 /**
  * What only the plan's commands take, as people type it: lengths, places and shapes. A bare number
@@ -46,12 +46,6 @@ export function createPlanReader(plan) {
       rest = next.rest.replace(/^\s*;/, '');
     return value.length ? { value, rest } : null;
   }
-  function yesNo(rest) {
-    const next = FLAG.test(rest) || !rest.trim() || startsPair(rest) ? null : nextWord(rest);
-    const value = { yes: true, no: false }[next?.word];
-    // A flag alone says yes.
-    return value === undefined ? { value: true, rest } : { value, rest: next.rest };
-  }
   const READ = {
     length: (rest) => {
       const found = ALONE.exec(rest);
@@ -60,7 +54,6 @@ export function createPlanReader(plan) {
     point: (rest) => places(NAMES.point, rest),
     rectangle: (rest) => places(NAMES.rectangle, rest),
     corners,
-    yesNo,
   };
 
   return {

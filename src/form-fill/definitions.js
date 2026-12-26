@@ -5,10 +5,11 @@
  *
  * Argument types: `oneOf` (`choices`), `name` (of a field, a section or a list, or a row's id),
  * `list` (its name), `row` (its id), `element` (of the plan: its id), `values` (answers by their
- * field's name), `text`; core's own commands have more. `bare`: it can be typed in its place,
- * without its flag; so can every required one. `givesWay`: choices that, typed in their place, are
- * the form's own field, section or list of that name when it has one. `rest`: typed, it takes all that is left of the line,
- * spaces and all.
+ * field's name), `text`, `yesNo` (typed, the flag alone says yes); core's own commands have more.
+ * `bare`: it can be typed in its place, without its flag; so can every required one. `givesWay`:
+ * choices that, typed in their place, are the form's own field, section or list of that name when it
+ * has one. `rest`: typed, it takes all that is left of the line, spaces and all. `asWord`: its name
+ * without the dashes says yes too (`save draft`); in quotes it is a word as any other.
  */
 export const FORM_COMMANDS = Object.freeze([
   {
@@ -39,7 +40,13 @@ export const FORM_COMMANDS = Object.freeze([
       { name: 'question', type: 'text' },
     ],
   },
-  { name: 'save', arguments: [{ name: 'to', type: 'text', bare: true }] },
+  {
+    name: 'save',
+    arguments: [
+      { name: 'to', type: 'text', bare: true },
+      { name: 'draft', type: 'yesNo', asWord: true },
+    ],
+  },
 ]);
 
 const isText = (value) => typeof value === 'string' && value !== '';
@@ -52,6 +59,7 @@ const TYPES = {
   row: isId,
   element: isText,
   text: (value) => typeof value === 'string',
+  yesNo: (value) => typeof value === 'boolean',
   values: (value) =>
     value !== null &&
     typeof value === 'object' &&

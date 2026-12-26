@@ -2,7 +2,7 @@ import { KIND_WORDS, kindName } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 import { isShortId } from './short-ids.js';
 import { typedAnswer } from './typed-answers.js';
-import { FLAG, nextPairs, nextWord, startsPair, unquoted } from './typed-words.js';
+import { FLAG, nextPairs, nextWord, startsPair, unquoted, yesNo } from './typed-words.js';
 
 /**
  * A typed line as a command, plain data, by the commands' own definitions (`definitions.js`):
@@ -11,6 +11,7 @@ import { FLAG, nextPairs, nextWord, startsPair, unquoted } from './typed-words.j
  *   set rooms_checked=2 notes="a b"    several
  *   set #4 wall_thickness 300          of an element of the plan
  *   save --to record.json              an argument by its name, or as much of it as is clear (--t)
+ *   save draft                         the same as --draft
  *   move wall #4 0.5                   or in its place
  *   remove #3                          a row or an element of the plan, by its short id
  *   remove door #3                     with what it is before it, as the answers show it
@@ -64,6 +65,13 @@ function typedValues(rest, readAnswer, endsAt) {
 /** What a command takes, as it is typed by name. */
 const flagsOf = ({ arguments: takes }) =>
   takes.filter(({ type }) => type !== 'values').map(({ name }) => `--${name.replaceAll('_', '-')}`);
+
+/** The argument whose name comes next as a word of its own, if it can be said so: `save draft`. */
+const saidAsWord = (rest, { arguments: takes }, command) =>
+  takes.find(
+    ({ name, asWord }) =>
+      asWord && !Object.hasOwn(command, name) && new RegExp(`^\\s*${name}(?=\\s|$)`).test(rest)
+  );
 
 /** Whether a word can stand for an argument, in its place. */
 function canBe({ type, choices, givesWay = [] }, word, isName) {
@@ -121,6 +129,7 @@ export function readTypedLine(line, options) {
   function read(argument, rest) {
     if (argument.type === 'values') return typedValues(rest, readAnswer, endsAt);
     if (argument.rest) return { value: unquoted(rest.trim()), rest: '' };
+    if (argument.type === 'yesNo') return yesNo(rest);
     if (plan?.reads(argument.type)) return plan.argument(argument, rest);
     const next = nextWord(rest);
     if (!next || !TAKES_ID.has(argument.type) || !isShortId(next.word))
@@ -132,6 +141,12 @@ export function readTypedLine(line, options) {
 
   let rest = start;
   while (rest.trim()) {
+    const said = saidAsWord(rest, definition, command);
+    if (said) {
+      command[said.name] = true;
+      rest = rest.trimStart().slice(said.name.length);
+      continue;
+    }
     const flag = FLAG.exec(rest);
     let argument;
     if (flag) {
