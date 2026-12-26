@@ -882,7 +882,8 @@
       "toFixRow": {
         "singular": "{count} chose à corriger avant d'enregistrer la ligne : inspect problems",
         "plural": "{count} choses à corriger avant d'enregistrer la ligne : inspect problems"
-      }
+      },
+      "noProblems": "Rien à corriger."
     },
     "help": {
       "field": "champ",
@@ -890,7 +891,9 @@
       "command": "commande",
       "preview": "Montre le formulaire entier tel que son auteur l'a fait : chaque champ avec son type, même caché. Ou juste p.",
       "help": "Liste les commandes, ou dit tout sur l'une d'elles.",
-      "exit": "Quitte. Ce qui n'est pas enregistré est perdu."
+      "exit": "Quitte. Ce qui n'est pas enregistré est perdu.",
+      "units": "Sans unité, une longueur est lue en {length} et une épaisseur en {thickness}. Ou écrivez-la : 50cm, \"12 ft 6 in\".",
+      "plan": "Le plan du bâtiment"
     },
     "commands": {
       "inspect": {
@@ -926,7 +929,7 @@
         "row": "Son id, comme #3."
       },
       "answer": {
-        "description": "Répond à la question posée par le formulaire.",
+        "description": "Répond à la question ouverte.",
         "choice": "L'id du choix, ou cancel pour fermer la question.",
         "text": "Quoi écrire, quand la question le demande.",
         "question": "L'id de la question ; inutile pour celle qui est affichée."
@@ -984,7 +987,72 @@
       "row_open": "Enregistrez ou annulez d'abord la ligne ouverte de {list}.",
       "row_is_open": "Cette ligne est ouverte : enregistrez-la ou annulez-la d'abord.",
       "open_outer_row": "Cette ligne est dans une autre : ouvrez d'abord celle-là.",
-      "no_row_open": "Aucune ligne n'est ouverte."
+      "no_row_open": "Aucune ligne n'est ouverte.",
+      "open_to_set": "C'est une ligne du formulaire : ouvrez-la, puis répondez à ses champs par leur nom."
+    },
+    "plan": {
+      "noFloors": "Pas encore d'étage : add floor",
+      "at": "en {place}",
+      "on": "sur {wall}",
+      "fromLeft": "à {length} de l'extrémité gauche de {wall}",
+      "shared": "partagé avec {rooms}",
+      "follows": "suit une autre réponse",
+      "elevation": "élévation {length}",
+      "clear": "hauteur libre {length}",
+      "height": "hauteur {length}",
+      "sill": "allège {length}",
+      "kinds": {
+        "floor": {
+          "singular": "étage",
+          "plural": "étages"
+        },
+        "room": {
+          "singular": "pièce",
+          "plural": "pièces"
+        },
+        "wall": {
+          "singular": "mur",
+          "plural": "murs"
+        },
+        "door": {
+          "singular": "porte",
+          "plural": "portes"
+        },
+        "window": {
+          "singular": "fenêtre",
+          "plural": "fenêtres"
+        },
+        "wall_beam": {
+          "singular": "poutre de mur",
+          "plural": "poutres de mur"
+        },
+        "column": {
+          "singular": "poteau",
+          "plural": "poteaux"
+        },
+        "beam": {
+          "singular": "poutre",
+          "plural": "poutres"
+        },
+        "cut": {
+          "singular": "division",
+          "plural": "divisions"
+        }
+      }
+    },
+    "withPlan": {
+      "inspect": {
+        "what": "outline : les champs que le formulaire montre maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé. floors : les étages du plan. plan : un étage avec tous ses éléments. fields : ce que set accepte sur un élément, avec ses réponses.",
+        "name": "Un champ, en entier, une section, une liste, le plan, ou une ligne ou un élément du plan, comme #3."
+      },
+      "set": {
+        "description": "Répond à un champ, ou à plusieurs : set notes=\"a b\" count=2. Pour un élément du plan : set #3 wall_thickness 300.",
+        "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire.",
+        "anchor": "Ce qui reste en place quand l'épaisseur d'un mur change : le côté de cette pièce (room_face) ou le milieu (midline)."
+      },
+      "clear": {
+        "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire."
+      }
     }
   }
 }

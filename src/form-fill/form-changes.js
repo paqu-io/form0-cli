@@ -29,7 +29,11 @@ function shownAndHidden(form, list, before, after) {
   const came = appeared(form, list, before, after);
   const went = appeared(form, list, after, before);
   const isRequired = ({ name }) => after.required?.[name] === true;
-  const named = ({ name }) => ({ [form.lists.has(name) ? 'list' : 'field']: name });
+  const kindOf = ({ name }) => {
+    if (name === form.plan?.name) return 'plan';
+    return form.lists.has(name) ? 'list' : 'field';
+  };
+  const named = (entry) => ({ [kindOf(entry)]: entry.name });
   return {
     shown: [
       ...came.sections.map(({ name, elements }) => ({

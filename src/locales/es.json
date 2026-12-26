@@ -882,7 +882,8 @@
       "toFixRow": {
         "singular": "{count} cosa por corregir antes de guardar la fila: inspect problems",
         "plural": "{count} cosas por corregir antes de guardar la fila: inspect problems"
-      }
+      },
+      "noProblems": "Nada que corregir."
     },
     "help": {
       "field": "campo",
@@ -890,7 +891,9 @@
       "command": "comando",
       "preview": "Muestra el formulario entero como lo hizo su autor: cada campo con su tipo, también los ocultos. O solo p.",
       "help": "Muestra los comandos, o todo sobre uno.",
-      "exit": "Sale. Lo que no se ha guardado se pierde."
+      "exit": "Sale. Lo que no se ha guardado se pierde.",
+      "units": "Sin unidad, una longitud se lee en {length} y un espesor en {thickness}. O escríbela: 50cm, \"12 ft 6 in\".",
+      "plan": "El plano del edificio"
     },
     "commands": {
       "inspect": {
@@ -926,7 +929,7 @@
         "row": "Su id, como #3."
       },
       "answer": {
-        "description": "Responde a la pregunta que hizo el formulario.",
+        "description": "Responde a la pregunta abierta.",
         "choice": "El id de la opción, o cancel para cerrar la pregunta.",
         "text": "Qué escribir, cuando la pregunta lo pide.",
         "question": "El id de la pregunta; no hace falta para la que se muestra."
@@ -984,7 +987,72 @@
       "row_open": "Guarda o cancela primero la fila abierta de {list}.",
       "row_is_open": "Esta fila está abierta: guárdala o cancélala primero.",
       "open_outer_row": "Esta fila está dentro de otra: abre esa primero.",
-      "no_row_open": "No hay ninguna fila abierta."
+      "no_row_open": "No hay ninguna fila abierta.",
+      "open_to_set": "Esto es una fila del formulario: ábrela y responde a sus campos por su nombre."
+    },
+    "plan": {
+      "noFloors": "Aún no hay plantas: add floor",
+      "at": "en {place}",
+      "on": "en {wall}",
+      "fromLeft": "a {length} del extremo izquierdo de {wall}",
+      "shared": "compartido con {rooms}",
+      "follows": "sigue otra respuesta",
+      "elevation": "elevación {length}",
+      "clear": "altura libre {length}",
+      "height": "altura {length}",
+      "sill": "antepecho {length}",
+      "kinds": {
+        "floor": {
+          "singular": "planta",
+          "plural": "plantas"
+        },
+        "room": {
+          "singular": "habitación",
+          "plural": "habitaciones"
+        },
+        "wall": {
+          "singular": "muro",
+          "plural": "muros"
+        },
+        "door": {
+          "singular": "puerta",
+          "plural": "puertas"
+        },
+        "window": {
+          "singular": "ventana",
+          "plural": "ventanas"
+        },
+        "wall_beam": {
+          "singular": "viga de muro",
+          "plural": "vigas de muro"
+        },
+        "column": {
+          "singular": "columna",
+          "plural": "columnas"
+        },
+        "beam": {
+          "singular": "viga",
+          "plural": "vigas"
+        },
+        "cut": {
+          "singular": "división",
+          "plural": "divisiones"
+        }
+      }
+    },
+    "withPlan": {
+      "inspect": {
+        "what": "outline: los campos que el formulario muestra ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando. floors: las plantas del plano. plan: una planta con todos sus elementos. fields: lo que set acepta en un elemento, con sus respuestas.",
+        "name": "Un campo, completo, una sección, una lista, el plano, o una fila o un elemento del plano, como #3."
+      },
+      "set": {
+        "description": "Responde a un campo, o a varios: set notes=\"a b\" count=2. De un elemento del plano: set #3 wall_thickness 300.",
+        "element": "El elemento del plano, como #3; sin él, los campos son los del formulario.",
+        "anchor": "Lo que no se mueve cuando cambia el espesor de un muro: el lado de esta habitación (room_face) o el centro (midline)."
+      },
+      "clear": {
+        "element": "El elemento del plano, como #3; sin él, los campos son los del formulario."
+      }
     }
   }
 }

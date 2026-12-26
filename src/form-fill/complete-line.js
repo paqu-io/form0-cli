@@ -1,15 +1,16 @@
+import { completePlan, planFieldChoices } from './complete-plan.js';
+
 const more = (name) => `${name} `;
 
 /**
  * What the Tab key offers: the commands, then a command's own words, the fields and lists that can
  * be answered now, the rows and, after a field, its choices. What more follows ends with a space.
  * @param {string} line
- * @param {{ definitions: object[], form: object, now: () => object,
- *   question: () => object | null }} commands
- * @param {{ short: (id: string | number) => string }} ids
+ * @param {object} commands `createFormCommands`'
+ * @param {object} ids `createShortIds`'
  * @returns {[string[], string]} as `node:readline` takes them
  */
-export function completeLine(line, { definitions, form, question, now }, ids) {
+export function completeLine(line, { definitions, form, plan, question, now }, ids) {
   const words = line.trimStart().split(/\s+/);
   const typing = words.pop();
   const offer = (names) => [[...new Set(names)].filter((name) => name.startsWith(typing)), typing];
@@ -34,8 +35,26 @@ export function completeLine(line, { definitions, form, question, now }, ids) {
     .filter(({ key }) => !open.some((row) => row.key === key))
     .map(({ id }) => ids.short(id));
   const [command, second, ...rest] = words;
+  const elements = plan ? ids.ofKinds() : [];
+  const drawing = definitions.find(
+    ({ name, plan: isOfPlan }) => isOfPlan && `${words.join('_')}_`.startsWith(`${name}_`)
+  );
+  if (drawing) {
+    const given = words.slice(drawing.name.split('_').length);
+    // `remove #3` is about a row too.
+    const own = command === 'remove' && !given.length ? ['row ', ...closed] : [];
+    return offer([...own, ...completePlan(drawing, given, plan, ids)]);
+  }
+  if (['set', 'clear'].includes(command) && elements.includes(second)) {
+    if (!rest.length) return offer(plan.fieldsOf(ids.kindOf(second)).map(more));
+    return offer(command === 'set' && rest.length === 1 ? planFieldChoices(plan, rest[0]) : []);
+  }
   if (rest.length === 0 && command === 'set')
-    return offer(second ? choicesOf(second) : reached(form.fields).map(more));
+    return offer(
+      second
+        ? choicesOf(second)
+        : [...reached(form.fields), ...elements, ...(plan ? ['length', 'distance'] : [])].map(more)
+    );
   if (command === 'add' && !rest.length) {
     const here = open.at(-1)?.list ?? null;
     return offer(
@@ -47,12 +66,14 @@ export function completeLine(line, { definitions, form, question, now }, ids) {
     return offer(own.map(({ name }) => `${name}=`));
   }
   if (['open', 'remove'].includes(command) && !rest.length) return offer(closed);
+  if (command === 'inspect' && ['plan', 'fields', 'problems'].includes(second) && !rest.length)
+    return offer(second === 'plan' ? ids.ofKinds(['floor']) : elements);
   if (second) return [[], typing];
   if (command === 'save') return offer(open.length ? ['row'] : []);
   if (command === 'answer')
     return offer([...(question()?.choices ?? []).map(({ id }) => id), 'cancel']);
   if (command === 'help') return offer(names.map((parts) => parts.join(' ')));
-  if (command === 'clear') return offer(reached(form.fields));
+  if (command === 'clear') return offer([...reached(form.fields), ...elements]);
   if (command !== 'inspect') return [[], typing];
   const { choices } = definitions.find(({ name }) => name === 'inspect').arguments[0];
   return offer([
@@ -61,5 +82,6 @@ export function completeLine(line, { definitions, form, question, now }, ids) {
     ...form.lists.keys(),
     ...reached(form.fields),
     ...closed,
+    ...(plan ? [plan.section.name, ...elements] : []),
   ]);
 }

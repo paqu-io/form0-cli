@@ -4,8 +4,10 @@
  * both. What each does is said in the locale files (`formFill.commands.<name>`), by argument.
  *
  * Argument types: `oneOf` (`choices`), `name` (of a field, a section or a list, or a row's id),
- * `list` (its name), `row` (its id), `values` (answers by their field's name), `text`. `bare`: it can be typed in its place, without its flag; so can every
- * required one. `rest`: typed, it takes all that is left of the line, spaces and all.
+ * `list` (its name), `row` (its id), `element` (of the plan: its id), `values` (answers by their
+ * field's name), `text`; core's own commands have more. `bare`: it can be typed in its place,
+ * without its flag; so can every required one. `rest`: typed, it takes all that is left of the line,
+ * spaces and all.
  */
 export const FORM_COMMANDS = Object.freeze([
   {
@@ -47,6 +49,7 @@ const TYPES = {
   name: isId,
   list: isText,
   row: isId,
+  element: isText,
   text: (value) => typeof value === 'string',
   values: (value) =>
     value !== null &&

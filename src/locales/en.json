@@ -882,7 +882,8 @@
       "toFixRow": {
         "singular": "{count} thing to fix before saving the row: inspect problems",
         "plural": "{count} things to fix before saving the row: inspect problems"
-      }
+      },
+      "noProblems": "Nothing to fix."
     },
     "help": {
       "field": "field",
@@ -890,7 +891,9 @@
       "command": "command",
       "preview": "Shows the whole form as its author made it: every field with its type, hidden ones too. Or just p.",
       "help": "Lists the commands, or tells all about one.",
-      "exit": "Leaves. What isn't saved is lost."
+      "exit": "Leaves. What isn't saved is lost.",
+      "units": "Without a unit, a length is read as {length} and a thickness as {thickness}. Or write it: 50cm, \"12 ft 6 in\".",
+      "plan": "The building plan"
     },
     "commands": {
       "inspect": {
@@ -926,7 +929,7 @@
         "row": "Its id, such as #3."
       },
       "answer": {
-        "description": "Answers the question the form asked.",
+        "description": "Answers the open question.",
         "choice": "The choice's id, or cancel to close the question.",
         "text": "What to write, when the question asks for it.",
         "question": "The question's id; not needed for the one shown."
@@ -984,7 +987,72 @@
       "row_open": "Save or cancel the open row of {list} first.",
       "row_is_open": "This row is open: save or cancel it first.",
       "open_outer_row": "This row is inside another one: open that one first.",
-      "no_row_open": "No row is open."
+      "no_row_open": "No row is open.",
+      "open_to_set": "This is a row of the form: open it, then set its fields by their name."
+    },
+    "plan": {
+      "noFloors": "No floors yet: add floor",
+      "at": "at {place}",
+      "on": "on {wall}",
+      "fromLeft": "{length} from the left end of {wall}",
+      "shared": "shared with {rooms}",
+      "follows": "follows another answer",
+      "elevation": "elevation {length}",
+      "clear": "clear height {length}",
+      "height": "height {length}",
+      "sill": "sill {length}",
+      "kinds": {
+        "floor": {
+          "singular": "floor",
+          "plural": "floors"
+        },
+        "room": {
+          "singular": "room",
+          "plural": "rooms"
+        },
+        "wall": {
+          "singular": "wall",
+          "plural": "walls"
+        },
+        "door": {
+          "singular": "door",
+          "plural": "doors"
+        },
+        "window": {
+          "singular": "window",
+          "plural": "windows"
+        },
+        "wall_beam": {
+          "singular": "wall beam",
+          "plural": "wall beams"
+        },
+        "column": {
+          "singular": "column",
+          "plural": "columns"
+        },
+        "beam": {
+          "singular": "beam",
+          "plural": "beams"
+        },
+        "cut": {
+          "singular": "split",
+          "plural": "splits"
+        }
+      }
+    },
+    "withPlan": {
+      "inspect": {
+        "what": "outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed. floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers.",
+        "name": "A field, in full, a section, a list, the building plan, or a row or an element of the plan, such as #3."
+      },
+      "set": {
+        "description": "Answers a field, or several: set notes=\"a b\" count=2. Of an element of the plan: set #3 wall_thickness 300.",
+        "element": "The element of the plan, such as #3; without it, the fields are the form's.",
+        "anchor": "What stays when a wall's thickness changes: the side in this room (room_face), or the middle (midline)."
+      },
+      "clear": {
+        "element": "The element of the plan, such as #3; without it, the fields are the form's."
+      }
     }
   }
 }

@@ -25,6 +25,7 @@ import {
 } from './record-coordinator.js';
 import { normalizeChoiceOperationValue } from '../static/choice-operation-values.js';
 import { createCanvasFloorStager } from './building-plan-updates.js';
+import { createWholePlan } from './whole-plan.js';
 
 const maps = ['values', 'errors', 'visible', 'required', 'read_only'];
 function savedRows(repeatable) {
@@ -149,6 +150,32 @@ export function createPreviewEditor({
     { values: pick(initialState.values, rootNames), repeatable: initialState.repeatable || {} },
     configuration.recordKind
   );
+
+  /** A plan of the form itself, for commands; null for one inside a row, or none. */
+  const wholePlans = new Map();
+  function wholePlanFor(key) {
+    const meta = buildingPlans.find(
+      (candidate) => candidate.repeatablesByNodeKey.floors.preferredKey === key
+    );
+    const path = [{ repeatableKey: key }];
+    if (!meta || !definition(path)) return null;
+    if (!wholePlans.has(key)) {
+      const plan = createWholePlan({
+        meta,
+        words: buildingPlanOptions,
+        evaluator: planEvaluator,
+        readValues: () => state(root).values,
+        readFloors: () => (root.row.repeatable[key] ||= []),
+        writeFloors: async (floors) => {
+          root.row.repeatable[key] = floors;
+          root.handle.dataChanged();
+          await refreshCommitted();
+        },
+      });
+      wholePlans.set(key, { meta, path, ...plan });
+    }
+    return wholePlans.get(key);
+  }
 
   function planPath(entry) {
     return entry.path.slice(entry.buildingPlan.floorPath.length - 1);
@@ -927,6 +954,30 @@ export function createPreviewEditor({
         }
         const { record: _record, snapshot: _snapshot, ...details } = result;
         return response(details);
+      }
+      if (
+        request.action === 'building-plan-command' ||
+        request.action === 'building-plan-elements'
+      ) {
+        const plan = path.length ? null : wholePlanFor(request.planKey);
+        if (!plan) return response(failed('invalid_target', 'The form has no such building plan.'));
+        const isEdit =
+          request.action === 'building-plan-command' && request.planCommand?.command !== 'inspect';
+        if (isEdit && (configuration.readonly || stageCanvasFloor.readOnly(plan.path, state(root))))
+          return response(failed('readonly_scope', 'The building plan is read-only.'));
+        // A floor open as a row is in an editor of its own, which knows nothing of these edits.
+        if (isEdit && [...entries.values()].some((open) => open.buildingPlan?.meta === plan.meta))
+          return response(failed('editor_already_open', 'Save or cancel the open floor first.'));
+        try {
+          if (request.action === 'building-plan-elements')
+            return { ...(await response()), planElements: await plan.elementsAt(request.paths) };
+          const { answer: planAnswer, problems: planProblems } = await plan.run(
+            request.planCommand
+          );
+          return { ...(await response()), planAnswer, planProblems };
+        } catch (error) {
+          return response(failed('building_plan_failed', error.message));
+        }
       }
       if (request.action === 'canvas-update') {
         if (entry.buildingPlan)

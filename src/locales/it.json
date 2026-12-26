@@ -882,7 +882,8 @@
       "toFixRow": {
         "singular": "{count} cosa da correggere prima di salvare la riga: inspect problems",
         "plural": "{count} cose da correggere prima di salvare la riga: inspect problems"
-      }
+      },
+      "noProblems": "Niente da correggere."
     },
     "help": {
       "field": "campo",
@@ -890,7 +891,9 @@
       "command": "comando",
       "preview": "Mostra l'intero modulo come l'ha fatto il suo autore: ogni campo con il suo tipo, anche quelli nascosti. O solo p.",
       "help": "Elenca i comandi, o dice tutto su uno.",
-      "exit": "Esce. Ciò che non è salvato va perso."
+      "exit": "Esce. Ciò che non è salvato va perso.",
+      "units": "Senza unità, una lunghezza è letta in {length} e uno spessore in {thickness}. Oppure scrivila: 50cm, \"12 ft 6 in\".",
+      "plan": "La pianta dell'edificio"
     },
     "commands": {
       "inspect": {
@@ -926,7 +929,7 @@
         "row": "Il suo id, come #3."
       },
       "answer": {
-        "description": "Risponde alla domanda fatta dal modulo.",
+        "description": "Risponde alla domanda aperta.",
         "choice": "L'id della scelta, o cancel per chiudere la domanda.",
         "text": "Cosa scrivere, quando la domanda lo chiede.",
         "question": "L'id della domanda; non serve per quella mostrata."
@@ -984,7 +987,72 @@
       "row_open": "Salva o annulla prima la riga aperta di {list}.",
       "row_is_open": "Questa riga è aperta: prima salvala o annullala.",
       "open_outer_row": "Questa riga è dentro un'altra: apri prima quella.",
-      "no_row_open": "Nessuna riga è aperta."
+      "no_row_open": "Nessuna riga è aperta.",
+      "open_to_set": "Questa è una riga del modulo: aprila, poi rispondi ai suoi campi per nome."
+    },
+    "plan": {
+      "noFloors": "Ancora nessun piano: add floor",
+      "at": "in {place}",
+      "on": "su {wall}",
+      "fromLeft": "a {length} dall'estremità sinistra di {wall}",
+      "shared": "condiviso con {rooms}",
+      "follows": "segue un'altra risposta",
+      "elevation": "quota {length}",
+      "clear": "altezza libera {length}",
+      "height": "altezza {length}",
+      "sill": "davanzale {length}",
+      "kinds": {
+        "floor": {
+          "singular": "piano",
+          "plural": "piani"
+        },
+        "room": {
+          "singular": "stanza",
+          "plural": "stanze"
+        },
+        "wall": {
+          "singular": "muro",
+          "plural": "muri"
+        },
+        "door": {
+          "singular": "porta",
+          "plural": "porte"
+        },
+        "window": {
+          "singular": "finestra",
+          "plural": "finestre"
+        },
+        "wall_beam": {
+          "singular": "trave a muro",
+          "plural": "travi a muro"
+        },
+        "column": {
+          "singular": "pilastro",
+          "plural": "pilastri"
+        },
+        "beam": {
+          "singular": "trave",
+          "plural": "travi"
+        },
+        "cut": {
+          "singular": "divisione",
+          "plural": "divisioni"
+        }
+      }
+    },
+    "withPlan": {
+      "inspect": {
+        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando. floors: i piani della pianta. plan: un piano con tutti i suoi elementi. fields: cosa accetta set su un elemento, con le sue risposte.",
+        "name": "Un campo, per intero, una sezione, una lista, la pianta, o una riga o un elemento della pianta, come #3."
+      },
+      "set": {
+        "description": "Risponde a un campo, o a più di uno: set notes=\"a b\" count=2. Di un elemento della pianta: set #3 wall_thickness 300.",
+        "element": "L'elemento della pianta, come #3; senza, i campi sono quelli del modulo.",
+        "anchor": "Che cosa resta fermo quando cambia lo spessore di un muro: il lato in questa stanza (room_face) o il centro (midline)."
+      },
+      "clear": {
+        "element": "L'elemento della pianta, come #3; senza, i campi sono quelli del modulo."
+      }
     }
   }
 }

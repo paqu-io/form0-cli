@@ -1,18 +1,42 @@
 /**
- * Short ids for the terminal: `#3` for a row's own id, numbered as they are first shown. The
- * commands only know the real ones.
+ * Short ids for the terminal: `#3` for the own id of a row or an element of the plan, numbered as
+ * they are first shown. The commands only know the real ones. A door as one of its rooms sees it has
+ * its wall's id before its own, and `#3:#9` here.
  */
+const LONG = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+
 export function createShortIds() {
   const ids = [];
+  const kinds = new Map();
+  const one = (id) => {
+    if (!ids.includes(id)) ids.push(id);
+    return `#${ids.indexOf(id) + 1}`;
+  };
+  const short = (id, kind) => {
+    if (kind) kinds.set(id, kind);
+    return typeof id === 'string' && id.includes(':') ? id.split(':').map(one).join(':') : one(id);
+  };
+  const longOf = (typed) => ids[Number(typed.slice(1)) - 1];
   return {
-    /** @param {string | number} id @returns {string} */
-    short(id) {
-      if (!ids.includes(id)) ids.push(id);
-      return `#${ids.indexOf(id) + 1}`;
+    /**
+     * @param {string | number} id
+     * @param {string} [kind] of an element of the plan
+     * @returns {string}
+     */
+    short,
+    /** @param {string} typed `#3` or `#3:#9` @returns {string | number | undefined} */
+    long(typed) {
+      if (!typed.includes(':')) return longOf(typed);
+      const parts = typed.split(':').map(longOf);
+      return parts.includes(undefined) ? undefined : parts.join(':');
     },
-    /** @param {string} typed `#3` @returns {string | number | undefined} */
-    long: (typed) => ids[Number(typed.slice(1)) - 1],
+    /** A sentence of core's, which names elements by their real ids. */
+    inText: (text) => text.replace(LONG, (id) => (ids.includes(id) ? one(id) : id)),
+    /** The elements shown so far, of these kinds, or of any. */
+    ofKinds: (wanted) =>
+      [...kinds].filter(([, kind]) => !wanted || wanted.includes(kind)).map(([id]) => short(id)),
+    kindOf: (typed) => kinds.get(longOf(typed.split(':').at(-1))),
   };
 }
 
-export const isShortId = (word) => /^#\d+$/.test(word);
+export const isShortId = (word) => /^#\d+(:#\d+)?$/.test(word);

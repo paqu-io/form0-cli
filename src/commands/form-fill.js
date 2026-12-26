@@ -6,9 +6,11 @@ import { createFormCommands } from '../form-fill/form-commands.js';
 import { createFormSession } from '../form-fill/form-session.js';
 import { helpText } from '../form-fill/help-text.js';
 import { printedAnswer } from '../form-fill/print-answer.js';
+import { createPlanPrinter } from '../form-fill/print-plan.js';
 import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
 import { createShortIds } from '../form-fill/short-ids.js';
 import { readTypedLine } from '../form-fill/typed-line.js';
+import { createPlanReader } from '../form-fill/typed-plan.js';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { formatSchemaPreviewLines } from '../utils/display-utils.js';
 import { getLocale, t } from '../utils/i18n.js';
@@ -53,12 +55,20 @@ export async function formFillCommand(schemaPath, options = {}) {
     return;
   }
   const { authored, session, commands } = opened;
-  const { definitions, form, now, open, run } = commands;
+  const { definitions, form, plan, now, open, run } = commands;
   const ids = createShortIds();
-  const typeOf = (name) => form.fields.get(name)?.field.type;
+  const reading = {
+    definitions,
+    typeOf: (name) => form.fields.get(name)?.field.type,
+    idOf: ids.long,
+    isRow: (short) => now().rows.some(({ id }) => id === ids.long(short)),
+    plan: plan && createPlanReader(plan),
+  };
+  const drawing = plan && createPlanPrinter(plan, ids);
+  const print = (answer) => say(printedAnswer(answer, ids, drawing));
   const asked = async (line) => {
     try {
-      return await run(readTypedLine(line, { definitions, typeOf, idOf: ids.long }));
+      return await run(readTypedLine(line, reading));
     } catch (error) {
       if (!error.issues) throw error;
       return { status: 'refused', ...error };
@@ -73,7 +83,7 @@ export async function formFillCommand(schemaPath, options = {}) {
 
   let terminal = null;
   try {
-    say(printedAnswer(await open(), ids));
+    print(await open());
     say(colors.textMuted(t('formFill.hint')));
     // Only now: lines that come before anyone reads them would be lost.
     terminal = createInterface({
@@ -94,9 +104,9 @@ export async function formFillCommand(schemaPath, options = {}) {
       const line = typed.trim();
       if (line === 'exit') break;
       if (line && !input.isTTY) say(`${promptNow()}${line}`);
-      if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4)));
+      if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4), plan));
       else if (/^p(review)?$/.test(line)) say(formatSchemaPreviewLines(authored).join('\n'));
-      else if (line) say(printedAnswer(await asked(typed), ids));
+      else if (line) print(await asked(typed));
       prompt();
     }
   } finally {

@@ -1,10 +1,13 @@
 import { createFieldAnswers } from './answer-fields.js';
-import { FORM_COMMANDS, takesValue } from './definitions.js';
+import { argumentIssues } from './check-command.js';
 import { formChanges, shortChanges } from './form-changes.js';
 import { readFormFields } from './form-fields.js';
+import { readFormPlan } from './form-plan.js';
 import { createProblemWords, firstProblems } from './form-problems.js';
 import { createFormView, isInside } from './form-records.js';
 import { inspectForm } from './inspect-form.js';
+import { createPlanCommands } from './plan-commands.js';
+import { commandsFor } from './plan-definitions.js';
 import { formIssue, refusal } from './refusals.js';
 import { createRowCommands } from './row-commands.js';
 
@@ -17,33 +20,23 @@ const NOT_POSSIBLE = new Set([
   'scope_closed',
   'readonly_scope',
   'readonly_field',
+  'building_plan_failed',
 ]);
 
-/** A command against its definition: every argument that is wrong is said at once. */
-function argumentIssues(definition, command) {
-  const issues = [];
-  for (const [name, value] of Object.entries(command)) {
-    if (name === 'command' || value == null) continue;
-    const argument = definition.arguments.find((entry) => entry.name === name);
-    if (!argument)
-      issues.push(formIssue('unknown_argument', { argument: name }, { argument: name }));
-    else if (!takesValue(argument, value)) {
-      const { choices } = argument;
-      const more = { argument: name, ...(choices ? { choices } : {}) };
-      const said = typeof value === 'string' ? value : JSON.stringify(value);
-      issues.push(formIssue('invalid_argument', { argument: name, value: said }, more));
-    }
-  }
-  for (const { name, required } of definition.arguments)
-    if (required && command[name] == null)
-      issues.push(formIssue('missing_argument', { argument: name }, { argument: name }));
-  return issues;
-}
+/** The changes of the form with those of its plan, which core has shortened already. */
+const withDrawn = ({ drawn, ...answer }, changes) => ({
+  ...answer,
+  ...Object.fromEntries(
+    Object.entries({ created: [], changed: [], removed: [], ...changes })
+      .filter(([list]) => list in NOTHING)
+      .map(([list, entries]) => [list, [...entries, ...answer[list]]])
+  ),
+});
 
 /**
  * Commands on a form being filled in (2026-12-26): each is plain data (`{ command: 'set', values }`,
- * listed in `FORM_COMMANDS`), and so is its answer, in the shape of the plan's (form0-core,
- * `building-plan/commands/`). Turning a typed line into one and printing the answer is the
+ * listed in its `definitions`), and so is its answer, in the shape of the plan's (form0-core,
+ * `building-plan/commands/`), whose commands it passes on. Turning a typed line into one and printing the answer is the
  * terminal's work; this knows neither, so it can move to form0-core with the session.
  *
  * An answer: `status` (`applied`; `unchanged`: nothing to do, or only read; `refused`: nothing was
@@ -51,8 +44,10 @@ function argumentIssues(definition, command) {
  * `changed` (the answers of the form and of each row, before and after), `shown` and `hidden`
  * (fields, sections and lists asked now, or no longer), `notices` (the form's own alerts),
  * `issues`, `question`, `row` (the innermost open one, or null), `problems` (how many things stop
- * that row from being saved, or the form when none is open), and what `inspect` read. **A form's question comes after its answer is kept**, unlike the plan's: with
- * `needs_answer`, what is in `changed` is done.
+ * that row from being saved, or the form when none is open), and what `inspect` read. The plan's
+ * elements are in `created`, `changed` and `removed` too, by their `kind`, in metres. **A form's
+ * question comes after its answer is kept**, unlike the plan's: with `needs_answer`, what is in
+ * `changed` is done.
  *
  * @param {object} options
  * @param {object} options.schema with its building plan expanded
@@ -62,14 +57,22 @@ function argumentIssues(definition, command) {
  */
 export function createFormCommands({ schema, session, files }) {
   const form = readFormFields(schema.form);
+  const plan = readFormPlan(schema, form.plan);
+  const definitions = commandsFor(plan);
   const view = createFormView({ form, session });
   const wordProblems = createProblemWords(schema);
   let running = Promise.resolve();
   let last = null;
 
+  /** What the session refused, or the form's own code got wrong. */
+  const sessionIssues = ({ issues = [], notificationIssues = [] }) =>
+    [...issues, ...notificationIssues].map(({ code, message }) =>
+      formIssue(NOT_POSSIBLE.has(code) ? 'not_possible' : 'form_failed', { reason: message })
+    );
+  const drawing = createPlanCommands({ plan, session, view, sessionIssues });
   const question = () => {
     const asked = session.question();
-    if (!asked) return null;
+    if (!asked) return drawing.question();
     const { requestId, title, message, buttons, input } = asked;
     return { id: requestId, title, message, choices: buttons, input: input === true };
   };
@@ -78,6 +81,13 @@ export function createFormCommands({ schema, session, files }) {
     const { path } = view.here() ?? { path: [] };
     const found = await session.problems();
     return found.filter(({ instancePath = [] }) => isInside(instancePath, path));
+  }
+  /** Those, as they are told, with the plan's own when no row is open; or an element's only. */
+  async function toFix(found, about = null) {
+    const inPlan = found.filter(drawing.isInPlan);
+    const others = found.filter((finding) => !inPlan.includes(finding));
+    const ofPlan = view.here() ? [] : await drawing.problems(inPlan, about);
+    return about == null ? [...wordProblems(others, session.state()), ...ofPlan] : ofPlan;
   }
   async function answer(command, status, more = {}) {
     const here = view.here();
@@ -90,7 +100,7 @@ export function createFormCommands({ schema, session, files }) {
       ...more,
       question: question(),
       row: here && { id: here.id, list: here.list },
-      problems: (await problemsHere()).length,
+      problems: (await problemsHere()).length + (here ? 0 : drawing.problemCount()),
     };
   }
 
@@ -105,14 +115,9 @@ export function createFormCommands({ schema, session, files }) {
     else if (didNothing && !more.saved && !more.closed) status = stopped ? 'refused' : 'unchanged';
     return answer(command, status, { ...changes, issues, ...more });
   }
-  /** What the session refused, or the form's own code got wrong. */
-  const sessionIssues = ({ issues = [], notificationIssues = [] }) =>
-    [...issues, ...notificationIssues].map(({ code, message }) =>
-      formIssue(NOT_POSSIBLE.has(code) ? 'not_possible' : 'form_failed', { reason: message })
-    );
   /** The form or a row that wasn't saved: why, and what its own code did or asks meanwhile. */
   async function unsaved(command, before, result) {
-    const found = wordProblems(result.validationSummary?.orderedIssues ?? [], session.state());
+    const found = await toFix(result.validationSummary?.orderedIssues ?? []);
     const issues = [...sessionIssues(result), ...firstProblems(found)];
     const settled = await settle(command, before, { issues });
     return settled.question ? settled : { ...settled, status: 'refused' };
@@ -128,7 +133,30 @@ export function createFormCommands({ schema, session, files }) {
     return settle(command, before, await fields.fill(answers));
   }
 
+  /** One of core's commands on the plan; the form can work out something of its own from the plan. */
+  async function draw(command, asked = command) {
+    const before = view.now();
+    const { status, id, issues, created, changed, removed } = await drawing.run(asked);
+    return answer(command, status, {
+      ...formChanges(form, before, view.now()),
+      issues,
+      ...(id ? { id } : {}),
+      drawn: { created, changed, removed },
+    });
+  }
+
+  /** `set` and `clear`: in the form and its open rows, or in an element of the plan. */
+  function setIn(command, values) {
+    const { element, anchor } = command;
+    if (element == null) return set(command, values);
+    if (view.now().rows.some(({ id }) => id === element))
+      throw refusal(formIssue('open_to_set', {}, { row: element }));
+    return draw(command, { command: 'set', element, values, ...(anchor ? { anchor } : {}) });
+  }
+
   async function reply(command) {
+    if (!session.question() && drawing.question())
+      return draw({ ...command, question: command.question ?? drawing.question().id });
     const asked = session.question(command.question);
     if (!asked) throw refusal(formIssue('no_question'));
     const { requestId, buttons, input } = asked;
@@ -153,6 +181,8 @@ export function createFormCommands({ schema, session, files }) {
       throw refusal(formIssue('row_open', { list }, { row: id, list }));
     }
     const file = await files.place(command.to);
+    // Its fields' own problems stop the form's save; these, as a floor's save in the browser.
+    if (drawing.problemCount()) throw refusal(...firstProblems(await toFix(await problemsHere())));
     const before = view.now();
     const result = await session.save((record) => files.write(file, record));
     return result.eligible
@@ -161,37 +191,44 @@ export function createFormCommands({ schema, session, files }) {
   }
 
   const read = (command) =>
-    inspectForm(command, { form, title: schema.form.name, now: view.now(), last });
-  const inspect = async (command) =>
-    answer(
-      command,
-      'unchanged',
-      command.what === 'problems'
-        ? { toFix: wordProblems(await problemsHere(), session.state()) }
-        : read(command)
-    );
+    inspectForm(command, { form, plan, title: schema.form.name, now: view.now(), last });
+  async function inspect(command) {
+    const { what, name } = command;
+    if (what === 'problems')
+      return answer(command, 'unchanged', { toFix: await toFix(await problemsHere(), name) });
+    const isOfPlan =
+      ['floors', 'plan', 'fields'].includes(what) ||
+      (plan && name === plan.section.name) ||
+      drawing.names(name);
+    if (isOfPlan) return answer(command, 'unchanged', await drawing.inspect(command));
+    const asked = read(command);
+    if (what !== 'last' || !last?.drawn) return answer(command, 'unchanged', asked);
+    const drawn = (await drawing.inspect({ what })).last;
+    return answer(command, 'unchanged', { last: withDrawn(last, drawn) });
+  }
 
   const RUN = {
     inspect,
-    set: (command) => set(command, command.values),
-    clear: (command) => set(command, { [command.field]: null }),
+    set: (command) => setIn(command, command.values),
+    clear: (command) => setIn(command, { [command.field]: null }),
     ...rows,
     answer: reply,
     save,
   };
 
   async function execute(command) {
-    const definition = FORM_COMMANDS.find(({ name }) => name === command?.command);
+    const definition = definitions.find(({ name }) => name === command?.command);
     if (!definition) {
-      const commands = FORM_COMMANDS.map(({ name }) => name);
+      const commands = definitions.map(({ name }) => name);
       const params = { command: String(command?.command ?? '') };
       throw refusal(formIssue('unknown_command', params, { commands }));
     }
-    const issues = argumentIssues(definition, command);
+    // Core checks what its own commands take.
+    const issues = definition.plan ? [] : argumentIssues(definition, command);
     if (issues.length) throw refusal(...issues);
     if (question() && !['inspect', 'answer'].includes(command.command))
       return answer(command, 'needs_answer', { issues: [formIssue('answer_first')] });
-    return RUN[command.command](command);
+    return definition.plan ? draw(command) : RUN[command.command](command);
   }
 
   const inTurn = (work) => {
@@ -201,15 +238,16 @@ export function createFormCommands({ schema, session, files }) {
   };
 
   return {
-    definitions: FORM_COMMANDS,
+    definitions,
     form,
+    plan,
     question,
     /** The rows of the form and those that are open, as `createFormView`'s. */
     now: view.now,
     /** The form as it opens: its outline, and what its own code said or asked. */
     open: () =>
       inTurn(async () => {
-        const issues = sessionIssues(session);
+        const issues = [...sessionIssues(session), ...(await drawing.start())];
         return answer(null, question() ? 'needs_answer' : 'unchanged', { ...read({}), issues });
       }),
     /** Runs a command after those before it; a mistake in the command is an answer too. */
@@ -220,14 +258,15 @@ export function createFormCommands({ schema, session, files }) {
           return answer(command, 'refused', { issues: error.issues });
         });
         if (command?.command === 'inspect') return full;
-        const { created, changed, removed, shown, hidden, ...rest } = full;
+        const { created, changed, removed, shown, hidden, drawn, ...rest } = full;
         const { status } = full;
-        last = { command: full.command, status, created, changed, removed, shown, hidden };
+        const all = { created, changed, removed, shown, hidden };
+        last = { command: full.command, status, ...all, ...(drawn ? { drawn: true } : {}) };
         const named = {
           fields: [command?.field, ...Object.keys(command?.values ?? {})],
           row: rest.closed?.id ?? rest.row?.id,
         };
-        return { ...rest, ...shortChanges({ created, changed, removed, shown, hidden }, named) };
+        return withDrawn({ ...rest, ...shortChanges(all, named) }, drawn);
       }),
   };
 }

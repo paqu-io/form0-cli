@@ -1,80 +1,67 @@
-import { takesValue } from './definitions.js';
 import { formIssue, refusal } from './refusals.js';
 import { isShortId } from './short-ids.js';
 import { typedAnswer } from './typed-answers.js';
+import { FLAG, nextPairs, nextWord, startsPair, unquoted } from './typed-words.js';
 
 /**
  * A typed line as a command, plain data, by the commands' own definitions (`definitions.js`):
  *
  *   set survey_reference 0012          one answer: the rest of the line, as it is
  *   set rooms_checked=2 notes="a b"    several
+ *   set #4 wall_thickness 300          of an element of the plan
  *   save --to record.json              an argument by its name, or as much of it as is clear (--t)
- *   answer office                      or in its place
- *   open row #3, or open #3            a row by its short id
+ *   move wall #4 0.5                   or in its place
+ *   remove #3                          a row or an element of the plan, by its short id
  */
 
-const WORD = /^\s*("(?:[^"\\]|\\.)*"|[^\s"]\S*)(?=\s|$)/;
-const PAIR = /^\s*([A-Za-z_]\w*)=("(?:[^"\\]|\\.)*"|[^\s"]\S*|)(?=\s|$)/;
-const OPEN_PAIR = /^\s*[A-Za-z_]\w*="/;
-const FLAG = /^\s*--([A-Za-z][\w-]*)(?:=|(?=\s|$))/;
-
-const isQuoted = (text) => /^"(?:[^"\\]|\\.)*"$/.test(text);
-/** A text without its quotes; `\"` in it is a quote. */
-export const unquoted = (text) =>
-  isQuoted(text) ? text.slice(1, -1).replace(/\\(["\\])/g, '$1') : text;
-
-/** The next word of `rest`, without its quotes, and what follows it; null at the end. */
-function nextWord(rest) {
-  if (!rest.trim()) return null;
-  const found = WORD.exec(rest);
-  if (!found) throw refusal(formIssue('open_quote'));
-  return { word: unquoted(found[1]), rest: rest.slice(found[0].length) };
-}
+/** What an id names; `#3:#9` is a door as the wall #3 sees it. */
+const TAKES_ID = new Set(['row', 'name', 'element', 'id']);
 
 /** The definition a line starts with: `add_row` is typed `add row`. */
-function commandOf(typed, definitions) {
-  // Only a row has a `#`, so `remove #3` is clear without saying so.
-  const line = typed.trim().replace(/^(open|remove)(?=\s+#)/, '$1 row');
+function commandOf(typed, { definitions, typeOf, isRow, plan }) {
+  let line = typed.trim();
+  const [, id] = /^(?:open|remove)\s+(#\S+)/.exec(line) ?? [];
+  // `remove #3` goes by what #3 is; only a row is opened.
+  if (id && (!plan || line.startsWith('open') || isRow(id))) line = line.replace(/^\w+/, '$& row');
   const words = line.split(/\s+/);
   const fits = ({ name }) => name.split('_').every((part, index) => part === words[index]);
+  // `set length 3` is about the form's own field of that name.
+  const isField = words[0] === 'set' && typeOf(words[1]) && !isShortId(words[2] ?? '');
   const [definition] = definitions
-    .filter(fits)
+    .filter((entry) => fits(entry) && !(isField && entry.plan))
     .sort((a, b) => b.name.split('_').length - a.name.split('_').length);
   const count = definition?.name.split('_').length ?? 0;
   const rest = line.replace(new RegExp(`^(?:\\S+\\s*){${count}}`), '');
   return { definition, words, rest };
 }
 
+/** The argument a flag names, or null. */
 function flagged(name, { arguments: takes }) {
   const typed = name.replaceAll('-', '_');
   const exact = takes.find((argument) => argument.name === typed);
   const close = takes.filter((argument) => argument.name.startsWith(typed));
-  if (exact || close.length === 1) return exact ?? close[0];
-  throw refusal(formIssue('unknown_argument', { argument: `--${name}` }, { argument: name }));
+  return exact ?? (close.length === 1 ? close[0] : null);
 }
 
 /** `name=value` pairs, or one field's name and the rest of the line. */
-function typedValues(rest, typeOf) {
-  const values = {};
-  if (!PAIR.test(rest)) {
-    if (OPEN_PAIR.test(rest)) throw refusal(formIssue('open_quote'));
-    const field = nextWord(rest);
-    const text = field.rest.trim();
-    if (!text) throw refusal(formIssue('no_value', { field: field.word }, { field: field.word }));
-    return { [field.word]: typedAnswer(typeOf(field.word), unquoted(text)) };
+function typedValues(rest, readAnswer, endsAt) {
+  if (startsPair(rest)) {
+    const { pairs, rest: after } = nextPairs(rest);
+    const values = pairs.map(([field, text]) => [field, readAnswer(field, text)]);
+    return { value: Object.fromEntries(values), rest: after };
   }
-  while (rest.trim()) {
-    const found = PAIR.exec(rest);
-    if (!found) {
-      if (OPEN_PAIR.test(rest)) throw refusal(formIssue('open_quote'));
-      const { word } = nextWord(rest);
-      throw refusal(formIssue('unexpected_word', { word }, { word }));
-    }
-    const [all, field, text] = found;
-    values[field] = typedAnswer(typeOf(field), unquoted(text));
-    rest = rest.slice(all.length);
-  }
-  return values;
+  const field = nextWord(rest);
+  const end = endsAt(field.rest);
+  const text = field.rest.slice(0, end).trim();
+  if (!text) throw refusal(formIssue('no_value', { field: field.word }, { field: field.word }));
+  const value = { [field.word]: readAnswer(field.word, unquoted(text)) };
+  return { value, rest: field.rest.slice(end) };
+}
+
+/** Whether a word can stand for an argument, in its place. */
+function canBe({ type, choices }, word) {
+  if (type === 'oneOf') return choices.includes(word);
+  return type !== 'element' || isShortId(word);
 }
 
 /**
@@ -83,48 +70,65 @@ function typedValues(rest, typeOf) {
  * @param {object[]} options.definitions the commands there are
  * @param {(field: string) => string | undefined} options.typeOf a field's type, by its name
  * @param {(short: string) => string | number | undefined} options.idOf the real id of `#3`
+ * @param {(short: string) => boolean} [options.isRow] whether `#3` is a row of the form
+ * @param {object | null} [options.plan] `createPlanReader`'s, when the form has a building plan
  * @returns {{ command: string }} with its arguments, not yet checked
  * @throws a refusal: a flag the command doesn't have, a quote left open, a word too many
  */
-export function readTypedLine(line, { definitions, typeOf, idOf }) {
-  const { definition, words, rest: start } = commandOf(line, definitions);
+export function readTypedLine(line, { definitions, typeOf, idOf, isRow = () => true, plan }) {
+  const { definition, words, rest: start } = commandOf(line, { definitions, typeOf, isRow, plan });
   if (!definition) return { command: words[0] };
   const command = { command: definition.name };
-  const free = () =>
-    definition.arguments.filter(
-      ({ name, required, bare }) => (required || bare) && !Object.hasOwn(command, name)
-    );
-  const meant = ({ type }, word) => {
-    if (!['row', 'name'].includes(type) || !isShortId(word)) return word;
-    const id = idOf(word);
-    if (id === undefined) throw refusal(formIssue('unknown_id', { id: word }));
-    return id;
+  const isOfPlan = () => definition.plan || command.element !== undefined;
+  const readAnswer = (field, text) =>
+    isOfPlan() ? plan.answer(field, text) : typedAnswer(typeOf(field), text);
+  /** Where a text that goes to the end of the line stops: at a flag, for the plan's fields. */
+  const endsAt = (rest) => {
+    if (!isOfPlan()) return rest.length;
+    const flags = [...rest.matchAll(/\s--([A-Za-z][\w-]*)/g)];
+    return flags.find(([, name]) => flagged(name, definition))?.index ?? rest.length;
   };
+
+  function read(argument, rest) {
+    if (argument.type === 'values') return typedValues(rest, readAnswer, endsAt);
+    if (argument.rest) return { value: unquoted(rest.trim()), rest: '' };
+    if (plan?.reads(argument.type)) return plan.argument(argument, rest);
+    const next = nextWord(rest);
+    if (!next || !TAKES_ID.has(argument.type) || !isShortId(next.word))
+      return next && { value: next.word, rest: next.rest };
+    const id = idOf(next.word);
+    if (id === undefined) throw refusal(formIssue('unknown_id', { id: next.word }));
+    return { value: id, rest: next.rest };
+  }
+
   let rest = start;
   while (rest.trim()) {
     const flag = FLAG.exec(rest);
+    let argument;
     if (flag) {
-      const argument = flagged(flag[1], definition);
-      const value = nextWord(rest.slice(flag[0].length));
-      if (!value) throw refusal(formIssue('no_value', { field: `--${flag[1]}` }));
-      command[argument.name] = meant(argument, value.word);
-      rest = value.rest;
-      continue;
+      argument = flagged(flag[1], definition);
+      const name = `--${flag[1]}`;
+      if (!argument) throw refusal(formIssue('unknown_argument', { argument: name }));
+      rest = rest.slice(flag[0].length);
+      if (!rest.trim() && argument.type !== 'yesNo')
+        throw refusal(formIssue('no_value', { field: name }));
+    } else {
+      const free = definition.arguments.filter(
+        ({ name, type, required, bare }) =>
+          (required || bare || type === 'values') && !Object.hasOwn(command, name)
+      );
+      const values = free.find(({ type }) => type === 'values');
+      if (values && startsPair(rest)) argument = values;
+      else if (free[0]?.rest) [argument] = free;
+      else {
+        const { word } = nextWord(rest);
+        argument = free.find((entry) => canBe(entry, word));
+        if (!argument) throw refusal(formIssue('unexpected_word', { word }, { word }));
+      }
     }
-    const [next] = free();
-    if (next?.type === 'values') {
-      command[next.name] = typedValues(rest, typeOf);
-      break;
-    }
-    if (next?.rest) {
-      command[next.name] = unquoted(rest.trim());
-      break;
-    }
-    const { word, rest: after } = nextWord(rest);
-    const argument = free().find((entry) => takesValue(entry, word));
-    if (!argument) throw refusal(formIssue('unexpected_word', { word }, { word }));
-    command[argument.name] = meant(argument, word);
-    rest = after;
+    const given = read(argument, rest);
+    command[argument.name] = given.value;
+    rest = given.rest;
   }
   return command;
 }

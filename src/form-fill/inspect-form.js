@@ -2,8 +2,8 @@ import { rowAnswers } from './form-changes.js';
 import { fieldLine, fieldView, isShown } from './form-fields.js';
 import { formIssue, refusal } from './refusals.js';
 
-/** What a record asks now, with its answers, by section and in the form's order. */
-function partsOf(form, list, record, only = null) {
+/** What a record shows now, with its answers, by section and in the form's order. */
+function partsOf(form, list, record, only = null, plan = null) {
   const parts = [];
   for (const entry of form.elements) {
     if (entry.list !== list || !isShown(entry, record)) continue;
@@ -16,13 +16,12 @@ function partsOf(form, list, record, only = null) {
         fields: [],
       });
     const { name, label, key } = entry;
-    parts
-      .at(-1)
-      .fields.push(
-        form.lists.has(name)
-          ? { list: name, label, count: record.repeatable?.[key]?.length ?? 0 }
-          : fieldLine(entry, record)
-      );
+    let line = null;
+    if (form.lists.has(name))
+      line = { list: name, label, count: record.repeatable?.[key]?.length ?? 0 };
+    else if (entry === form.plan) line = { plan: name, label, ...plan.counts(record) };
+    else line = fieldLine(entry, record);
+    parts.at(-1).fields.push(line);
   }
   return parts;
 }
@@ -76,15 +75,18 @@ function rowsOf(form, list, { rows, open }) {
  * nothing named, the innermost open row, or else the form.
  * @param {{ what?: string, name?: string | number }} asked
  * @param {object} options
+ * @param {object | null} options.plan `readFormPlan`'s
  * @param {object} options.now as `createFormView`'s
  */
-export function inspectForm({ what, name }, { form, title, now, last }) {
+export function inspectForm({ what, name }, { form, plan, title, now, last }) {
   const { state, rows, open } = now;
   if (what === 'last') return { last };
   if (name == null) {
     const here = what ? null : open.at(-1);
     return {
-      outline: here ? rowOutline(form, here) : { form: title, parts: partsOf(form, null, state) },
+      outline: here
+        ? rowOutline(form, here)
+        : { form: title, parts: partsOf(form, null, state, null, plan) },
     };
   }
   const row = rows.find(({ id }) => id === name);
@@ -103,6 +105,6 @@ export function inspectForm({ what, name }, { form, title, now, last }) {
   if (!record) throw refusal(formIssue('no_open_row', { field: name, list }, { list }));
   if (!isShown(entry, record))
     throw refusal(formIssue('hidden_field', { field: name }, { field: name }));
-  const parts = partsOf(form, list, record, name);
+  const parts = partsOf(form, list, record, name, plan);
   return { outline: { ...(list ? { list } : { form: title }), parts } };
 }

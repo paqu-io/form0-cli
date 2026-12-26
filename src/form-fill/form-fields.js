@@ -17,16 +17,19 @@ const NOT_ANSWERS = new Set(['BuildingPlanSection', 'LabelField', 'TitleField'])
 /**
  * The form's fields, sections and lists (its repeatable sections), without those of its plan. Each
  * says the sections it is in, outermost first, and the `list` whose rows have it: null for the
- * form's own. A name is used once in the whole form.
+ * form's own. A name is used once in the whole form. `plan`: the form's own building plan, the
+ * first if it has several; one inside a row isn't drawn by commands yet.
  * @param {object} form the schema's `form`
  * @returns {{ elements: object[], fields: Map<string, object>, sections: Map<string, object>,
- *   lists: Map<string, object> }} `elements`: fields and lists, in the form's order
+ *   lists: Map<string, object>, plan: object | null }} `elements`: fields, lists and the plan, in the
+ *   form's order
  */
 export function readFormFields(form) {
   const fields = new Map();
   const sections = new Map();
   const lists = new Map();
   const elements = [];
+  let plan = null;
   const visit = (children, within, list) => {
     for (const field of children || []) {
       const { data_name: name, label, key } = field;
@@ -38,6 +41,9 @@ export function readFormFields(form) {
         lists.set(name, { ...entry, key: key?.trim() ? key : name });
         elements.push(lists.get(name));
         visit(field.elements, [], name);
+      } else if (field.type === 'BuildingPlanSection' && list === null && !plan) {
+        plan = entry;
+        elements.push(entry);
       } else if (!NOT_ANSWERS.has(field.type)) {
         fields.set(name, entry);
         elements.push(entry);
@@ -46,7 +52,7 @@ export function readFormFields(form) {
   };
   visit(form.elements, [], null);
   if (form.status_field?.enabled) visit([form.status_field], [], null);
-  return { elements, fields, sections, lists };
+  return { elements, fields, sections, lists, plan };
 }
 
 /** Whether a record (the form or a row) asks a field now: no section around it is hidden either. */

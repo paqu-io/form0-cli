@@ -32,6 +32,7 @@ export async function createFormSession({ schema, record = null, locale }) {
   let state = null;
   let scopes = [];
   let sequence = 0;
+  let planProblems = [];
 
   /** Keeps what a reply of the session brings: the form, its open rows, questions and alerts. */
   function receive(result) {
@@ -102,6 +103,21 @@ export async function createFormSession({ schema, record = null, locale }) {
     acceptRow: (path) => send('accept-row', { intent: 'submit' }, at(path)),
     cancelRow: (path) => send('cancel', {}, at(path)),
     removeRow: (path) => send('remove-row', { affectedPath: path }, at(path.slice(0, -1))),
+    /**
+     * Runs one of core's commands on the building plan whose floors are in the list `planKey`.
+     * @returns {Promise<{ answer?: object, issues: object[] }>} core's answer, or why there is none
+     */
+    async plan(planKey, planCommand) {
+      const result = await send('building-plan-command', { planKey, planCommand });
+      if (!result.planAnswer) return { issues: result.issues };
+      planProblems = result.planProblems;
+      return { answer: result.planAnswer, issues: [] };
+    },
+    /** What stopped the plan from being saved after its last command. */
+    planProblems: () => planProblems,
+    /** The elements that the plan's rows at `paths` are about, by the ids its commands take. */
+    planElements: async (planKey, paths) =>
+      (await send('building-plan-elements', { planKey, paths })).planElements ?? [],
     /** A question is answered once, even when what follows from it fails. */
     reply(id, response) {
       const question = questions.get(id);

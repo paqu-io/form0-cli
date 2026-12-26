@@ -114,3 +114,29 @@ export async function formByCommands(authored = surveySchema(), { record = null 
   const commands = createFormCommands({ schema, session, files });
   return { ...commands, session, written };
 }
+
+/** The same with a building plan, `drawing`. */
+export const surveyWithPlan = () => {
+  const schema = surveyWithRooms();
+  schema.form.elements.push(field('BuildingPlanSection', 'drawing', { label: 'Drawing' }));
+  return schema;
+};
+
+export const FLOOR = Object.freeze({
+  floor_name: 'ground_floor',
+  floor_elevation: 0,
+  floor_structural_clear_height: 3,
+  floor_interior_wall_thickness: 0.2,
+  floor_exterior_wall_thickness: 0.3,
+});
+
+/** `formByCommands` with a floor and a room of 5 × 4 m drawn, and nothing left to fix. */
+export async function drawnForm() {
+  const form = await formByCommands(surveyWithPlan());
+  await form.open();
+  await form.run({ command: 'set', values: { reference: '1' } });
+  const { id: floor } = await form.run({ command: 'add_floor', values: FLOOR });
+  const rectangle = { x: 0, y: 0, width: 5, height: 4 };
+  const { id: room, created } = await form.run({ command: 'add_room', rectangle });
+  return { ...form, floor, room, walls: created.filter(({ kind }) => kind === 'wall') };
+}
