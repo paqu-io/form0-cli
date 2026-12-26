@@ -842,10 +842,10 @@
     "print": {
       "none": "nada",
       "attached": "{count} adjuntos",
-      "required": "necesario",
-      "readOnly": "lo rellena el formulario",
+      "required": "obligatorio",
+      "readOnly": "solo lectura",
       "notHere": "todavía no desde el terminal",
-      "hidden": "ahora no se pregunta",
+      "hidden": "oculto",
       "moreChanged": "y {count} más: inspect last",
       "fields": {
         "singular": "{count} campo",
@@ -856,8 +856,8 @@
       "whole": "un número entero",
       "other": "otra cosa, con tus palabras",
       "dismiss": "Cierra la pregunta sin responder",
-      "nowAsked": "Ahora se pregunta:",
-      "noLongerAsked": "Ya no se pregunta:",
+      "nowVisible": "Ahora visible:",
+      "nowHidden": "Ahora oculto:",
       "nothingYet": "Ningún comando ha cambiado nada todavía.",
       "saved": "Guardado en {file}",
       "toFix": {
@@ -888,13 +888,14 @@
       "field": "campo",
       "value": "valor",
       "command": "comando",
+      "preview": "Muestra el formulario entero como lo hizo su autor: cada campo con su tipo, también los ocultos. O solo p.",
       "help": "Muestra los comandos, o todo sobre uno.",
       "exit": "Sale. Lo que no se ha guardado se pierde."
     },
     "commands": {
       "inspect": {
         "description": "Lee el formulario, o la fila abierta: sus campos con sus respuestas, o solo lo que nombres.",
-        "what": "outline: los campos que el formulario pregunta ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando.",
+        "what": "outline: los campos que el formulario muestra ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando.",
         "name": "Un campo, completo, una sección, una lista o una fila como #3."
       },
       "set": {
@@ -946,8 +947,8 @@
       "unknown_field": "No hay ningún campo {field} en este formulario.",
       "unknown_name": "No hay ningún campo ni sección {name} en este formulario.",
       "not_here": "{field} todavía no se puede responder desde el terminal.",
-      "hidden_field": "{field} no se pregunta ahora.",
-      "read_only_field": "{field} lo rellena el formulario.",
+      "hidden_field": "{field} está oculto.",
+      "read_only_field": "{field} es de solo lectura.",
       "not_text": "{field} admite un texto, no {value}.",
       "not_number": "{field} admite un número, no {value}.",
       "not_date": "{field} admite una fecha como 2026-12-26, no {value}.",
@@ -958,7 +959,7 @@
       "too_high": "{field} debe ser como máximo {limit}.",
       "wrong_format": "{field} no tiene el formato que necesita.",
       "invalid_value": "{field}: {reason}",
-      "required": "{field} necesita una respuesta.",
+      "required": "{field} es obligatorio.",
       "not_set": "Sin responder: {fields}.",
       "form_failed": "Ha fallado el código del propio formulario: {reason}",
       "answer_first": "Responde primero a la pregunta abierta.",

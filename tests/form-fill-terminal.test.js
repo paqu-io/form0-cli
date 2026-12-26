@@ -51,15 +51,19 @@ test('a form is filled in, saved, opened again and saved to the same file', () =
       'set reference=0012 notes="a b"',
       `save ${at('a.json')}`,
       'help set',
+      'preview',
+      'p',
       'exit',
       'set reference never',
     ]);
     assert.match(printed, /outcome: none → follow_up/);
-    assert.match(printed, /Now asked: later \(2 fields\)/);
+    assert.match(printed, /Now visible: later \(2 fields\)/);
     assert.match(printed, /answer site +On site/);
-    assert.match(printed, /! reference needs an answer\. {2}Reference/);
+    assert.match(printed, /! reference is required\. {2}Reference/);
     assert.match(printed, /Saved to .*a\.json/);
     assert.match(printed, /set <field> <value>/);
+    // Every field with its type, those not asked now too.
+    assert.equal(printed.match(/└─ TextField route \[route\]/g).length, 2);
     assert.doesNotMatch(printed, /EVENT HANDLER|never/);
     const first = await json(at('a.json'));
     assert.equal(first.form_values.reference, '0012');

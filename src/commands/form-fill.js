@@ -10,6 +10,7 @@ import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
 import { createShortIds } from '../form-fill/short-ids.js';
 import { readTypedLine } from '../form-fill/typed-line.js';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
+import { formatSchemaPreviewLines } from '../utils/display-utils.js';
 import { getLocale, t } from '../utils/i18n.js';
 import { colors } from '../utils/theme.js';
 
@@ -28,7 +29,7 @@ async function openForm(schemaPath, recordPath) {
   const record = recordPath ? await readRecordFile(recordPath, schema.form) : null;
   const session = await createFormSession({ schema, record, locale: getLocale() });
   const commands = createFormCommands({ schema, session, files: createRecordFiles(recordPath) });
-  return { session, commands };
+  return { authored, session, commands };
 }
 
 /**
@@ -51,7 +52,7 @@ export async function formFillCommand(schemaPath, options = {}) {
     process.exitCode = 1;
     return;
   }
-  const { session, commands } = opened;
+  const { authored, session, commands } = opened;
   const { definitions, form, now, open, run } = commands;
   const ids = createShortIds();
   const typeOf = (name) => form.fields.get(name)?.field.type;
@@ -94,6 +95,7 @@ export async function formFillCommand(schemaPath, options = {}) {
       if (line === 'exit') break;
       if (line && !input.isTTY) say(`${promptNow()}${line}`);
       if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4)));
+      else if (/^p(review)?$/.test(line)) say(formatSchemaPreviewLines(authored).join('\n'));
       else if (line) say(printedAnswer(await asked(typed), ids));
       prompt();
     }

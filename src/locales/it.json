@@ -842,10 +842,10 @@
     "print": {
       "none": "niente",
       "attached": "{count} allegati",
-      "required": "necessario",
-      "readOnly": "lo compila il modulo",
+      "required": "obbligatorio",
+      "readOnly": "sola lettura",
       "notHere": "non ancora dal terminale",
-      "hidden": "ora non viene chiesto",
+      "hidden": "nascosto",
       "moreChanged": "e altri {count}: inspect last",
       "fields": {
         "singular": "{count} campo",
@@ -856,8 +856,8 @@
       "whole": "un numero intero",
       "other": "altro, con parole tue",
       "dismiss": "Chiude la domanda senza rispondere",
-      "nowAsked": "Ora viene chiesto:",
-      "noLongerAsked": "Non viene più chiesto:",
+      "nowVisible": "Ora visibile:",
+      "nowHidden": "Ora nascosto:",
       "nothingYet": "Nessun comando ha ancora cambiato qualcosa.",
       "saved": "Salvato in {file}",
       "toFix": {
@@ -888,13 +888,14 @@
       "field": "campo",
       "value": "valore",
       "command": "comando",
+      "preview": "Mostra l'intero modulo come l'ha fatto il suo autore: ogni campo con il suo tipo, anche quelli nascosti. O solo p.",
       "help": "Elenca i comandi, o dice tutto su uno.",
       "exit": "Esce. Ciò che non è salvato va perso."
     },
     "commands": {
       "inspect": {
         "description": "Legge il modulo, o la riga aperta: i campi con le loro risposte, o solo ciò che indichi.",
-        "what": "outline: i campi che il modulo chiede ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando.",
+        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando.",
         "name": "Un campo, per intero, una sezione, una lista o una riga come #3."
       },
       "set": {
@@ -946,8 +947,8 @@
       "unknown_field": "Non c'è nessun campo {field} in questo modulo.",
       "unknown_name": "Non c'è nessun campo o sezione {name} in questo modulo.",
       "not_here": "{field} non si può ancora compilare dal terminale.",
-      "hidden_field": "{field} ora non viene chiesto.",
-      "read_only_field": "{field} lo compila il modulo.",
+      "hidden_field": "{field} è nascosto.",
+      "read_only_field": "{field} è di sola lettura.",
       "not_text": "{field} accetta un testo, non {value}.",
       "not_number": "{field} accetta un numero, non {value}.",
       "not_date": "{field} accetta una data come 2026-12-26, non {value}.",
@@ -958,7 +959,7 @@
       "too_high": "{field} deve essere al massimo {limit}.",
       "wrong_format": "{field} non ha il formato richiesto.",
       "invalid_value": "{field}: {reason}",
-      "required": "{field} ha bisogno di una risposta.",
+      "required": "{field} è obbligatorio.",
       "not_set": "Senza risposta: {fields}.",
       "form_failed": "Il codice del modulo non ha funzionato: {reason}",
       "answer_first": "Rispondi prima alla domanda aperta.",

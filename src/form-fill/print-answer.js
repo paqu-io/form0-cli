@@ -156,8 +156,8 @@ function changeLines({ created = [], changed = [], removed = [], shown = [], hid
       return what.map((entry) => `  ${place}${difference(entry)}`);
     }),
     ...listedRows('removed', removed, ids),
-    ...(shown.length ? [`  ${say('nowAsked')} ${asked(shown)}`] : []),
-    ...(hidden.length ? [`  ${say('noLongerAsked')} ${asked(hidden)}`] : []),
+    ...(shown.length ? [`  ${say('nowVisible')} ${asked(shown)}`] : []),
+    ...(hidden.length ? [`  ${say('nowHidden')} ${asked(hidden)}`] : []),
   ];
 }
 

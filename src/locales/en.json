@@ -842,10 +842,10 @@
     "print": {
       "none": "none",
       "attached": "{count} attached",
-      "required": "needed",
-      "readOnly": "filled in by the form",
+      "required": "required",
+      "readOnly": "read-only",
       "notHere": "not from the terminal yet",
-      "hidden": "not asked now",
+      "hidden": "hidden",
       "moreChanged": "and {count} more: inspect last",
       "fields": {
         "singular": "{count} field",
@@ -856,8 +856,8 @@
       "whole": "a whole number",
       "other": "anything else, in your words",
       "dismiss": "Close the question without an answer",
-      "nowAsked": "Now asked:",
-      "noLongerAsked": "No longer asked:",
+      "nowVisible": "Now visible:",
+      "nowHidden": "Now hidden:",
       "nothingYet": "No command has changed anything yet.",
       "saved": "Saved to {file}",
       "toFix": {
@@ -888,13 +888,14 @@
       "field": "field",
       "value": "value",
       "command": "command",
+      "preview": "Shows the whole form as its author made it: every field with its type, hidden ones too. Or just p.",
       "help": "Lists the commands, or tells all about one.",
       "exit": "Leaves. What isn't saved is lost."
     },
     "commands": {
       "inspect": {
         "description": "Reads the form, or the open row: its fields with their answers, or only what you name.",
-        "what": "outline: the fields the form asks now. problems: what to fix before saving. last: all that the last command changed.",
+        "what": "outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed.",
         "name": "A field, in full, a section, a list, or a row such as #3."
       },
       "set": {
@@ -946,8 +947,8 @@
       "unknown_field": "There is no field {field} in this form.",
       "unknown_name": "There is no field or section {name} in this form.",
       "not_here": "{field} can't be answered from the terminal yet.",
-      "hidden_field": "{field} isn't asked now.",
-      "read_only_field": "{field} is filled in by the form.",
+      "hidden_field": "{field} is hidden.",
+      "read_only_field": "{field} is read-only.",
       "not_text": "{field} takes a text, not {value}.",
       "not_number": "{field} takes a number, not {value}.",
       "not_date": "{field} takes a date such as 2026-12-26, not {value}.",
@@ -958,7 +959,7 @@
       "too_high": "{field} must be at most {limit}.",
       "wrong_format": "{field} isn't in the format it needs.",
       "invalid_value": "{field}: {reason}",
-      "required": "{field} needs an answer.",
+      "required": "{field} is required.",
       "not_set": "Not set: {fields}.",
       "form_failed": "The form's own code failed: {reason}",
       "answer_first": "Answer the open question first.",

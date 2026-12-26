@@ -29,6 +29,7 @@ export function helpText(definitions, asked = '') {
       usage(definition),
       t(`formFill.commands.${definition.name}.description`),
     ]),
+    ['preview', t('formFill.help.preview')],
     [`help [${t('formFill.help.command')}]`, t('formFill.help.help')],
     ['exit', t('formFill.help.exit')],
   ];

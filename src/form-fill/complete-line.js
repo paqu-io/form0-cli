@@ -20,7 +20,7 @@ export function completeLine(line, { definitions, form, question, now }, ids) {
   const next = begun.filter((parts) => parts.length > words.length);
   if (next.length && !names.some((parts) => parts.join(' ') === words.join(' '))) {
     const parts = next.map((name) => more(name[words.length]));
-    return offer(words.length ? parts : [...parts, 'help', 'exit']);
+    return offer(words.length ? parts : [...parts, 'preview', 'help', 'exit']);
   }
 
   const { rows, open } = now();
