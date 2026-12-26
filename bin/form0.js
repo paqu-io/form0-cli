@@ -110,6 +110,17 @@ if (process.argv.length === 2) {
     .description('Start development server with live form preview')
     .action(async (...args) => (await import('../src/commands/serve.js')).serveCommand(...args));
 
+  program
+    .command('form')
+    .description('Fill in forms from the terminal')
+    .command('fill')
+    .argument('<schema>', 'Path to schema JSON file')
+    .option('--open <record>', 'Go on with a saved record')
+    .description('[PREVIEW] Fill in a form by typed commands')
+    .action(async (schema, options) =>
+      (await import('../src/commands/form-fill.js')).formFillCommand(schema, options)
+    );
+
   const schemaProgram = program
     .command('schema')
     .description('Create, convert, and manage form schemas');

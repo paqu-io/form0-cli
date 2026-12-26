@@ -1,0 +1,89 @@
+import { FIELD_SPECS, expandBuildingPlanSchema } from 'form0-core';
+import { createFormCommands } from '../../src/form-fill/form-commands.js';
+import { createFormSession } from '../../src/form-fill/form-session.js';
+import { auditField } from '../fixtures/consumer-compatibility.js';
+
+const field = (type, name, more) => auditField(FIELD_SPECS, type, name, more);
+const choices = (...values) => values.map((value) => ({ value, label: `The ${value}` }));
+
+const EVENTS = `ON('change', 'outcome', function () {
+  if (CHOICEVALUE($outcome) === 'follow_up') {
+    MESSAGEBOX({
+      title: 'Review',
+      message: 'Where?',
+      buttons: [{ id: 'site', label: 'On site' }, { id: 'note', label: 'With a note' }]
+    }, function (reply) {
+      if (reply.cancelled) return;
+      if (reply.value === 'site') { SETVALUE('route', 'site'); return; }
+      MESSAGEBOX({
+        title: 'Note', message: 'Which?', buttons: [{ id: 'keep', label: 'Keep it' }], input: true
+      }, function (note) { if (!note.cancelled) SETVALUE('route', note.input); });
+    });
+  }
+});
+ON('change', 'visited', function () {
+  ALERT('Visited', 'Thank you');
+});
+ON('change', 'broken', function () {
+  throw new Error('no such luck');
+});`;
+
+/** A form with a field of every type a command answers, a question, an alert and a hidden section. */
+export const surveySchema = () => ({
+  form: {
+    id: 'survey-1',
+    name: 'Survey',
+    events: { code: EVENTS },
+    status_field: {
+      type: 'StatusField',
+      key: '@status',
+      data_name: 'status',
+      label: 'Status',
+      display: 'default',
+      enabled: true,
+      visible: true,
+      visible_conditions: null,
+      read_only: false,
+      read_only_conditions: null,
+      default_value: 'open',
+      choices: [
+        { value: 'open', label: 'Open', color: '#00ff00' },
+        { value: 'done', label: 'Done', color: '#0000ff' },
+      ],
+    },
+    elements: [
+      field('TextField', 'reference', { required: true, label: 'Reference' }),
+      field('SingleChoiceField', 'outcome', { choices: choices('clear', 'follow_up') }),
+      field('MultiChoiceField', 'areas', { choices: choices('hall', 'stores') }),
+      field('NumericField', 'checked', { min: 0, max: 10, format: 'integer' }),
+      field('CalculatedField', 'doubled', { calculate: '($checked || 0) * 2' }),
+      field('BooleanField', 'safe'),
+      field('DateField', 'visited'),
+      field('TimeField', 'arrived'),
+      field('TextField', 'broken'),
+      field('PhotoField', 'photos'),
+      field('Section', 'later', {
+        label: 'Later',
+        visible: false,
+        visible_conditions: { field_id: 'outcome', operator: 'equal_to', value: 'follow_up' },
+        elements: [
+          field('TextField', 'notes', { required: true }),
+          field('TextField', 'route', { read_only: true }),
+        ],
+      }),
+    ],
+  },
+});
+
+/** The commands on a form just opened; `written` has what was saved, by file. */
+export async function formByCommands(authored = surveySchema(), { record = null } = {}) {
+  const { schema } = expandBuildingPlanSchema(authored);
+  const session = await createFormSession({ schema, record, locale: 'en' });
+  const written = new Map();
+  const files = {
+    place: async (to = 'record.json') => to,
+    write: async (file, saved) => void written.set(file, saved),
+  };
+  const commands = createFormCommands({ schema, session, files });
+  return { ...commands, session, written };
+}

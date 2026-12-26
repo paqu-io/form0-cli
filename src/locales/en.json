@@ -828,5 +828,114 @@
     "warnings": "{count} warnings",
     "and": "and",
     "runFindings": "Calculation evaluation completed with {summary}."
+  },
+  "formFill": {
+    "prompt": "form",
+    "hint": "Type help for the commands, exit to leave.",
+    "cannotStart": "❌ The form can't be filled in: {message}",
+    "status": {
+      "applied": "Done",
+      "unchanged": "Nothing changed",
+      "refused": "Not done",
+      "needs_answer": "Waiting for your answer"
+    },
+    "print": {
+      "none": "none",
+      "attached": "{count} attached",
+      "required": "needed",
+      "readOnly": "filled in by the form",
+      "notHere": "not from the terminal yet",
+      "hidden": "not asked now",
+      "moreChanged": "and {count} more: inspect last",
+      "fields": {
+        "singular": "{count} field",
+        "plural": "{count} fields"
+      },
+      "atLeast": "at least {limit}",
+      "atMost": "at most {limit}",
+      "whole": "a whole number",
+      "other": "anything else, in your words",
+      "dismiss": "Close the question without an answer",
+      "nowAsked": "Now asked:",
+      "noLongerAsked": "No longer asked:",
+      "nothingYet": "No command has changed anything yet.",
+      "saved": "Saved to {file}",
+      "toFix": {
+        "singular": "{count} thing to fix before saving: inspect problems",
+        "plural": "{count} things to fix before saving: inspect problems"
+      },
+      "ready": "Ready to save"
+    },
+    "help": {
+      "field": "field",
+      "value": "value",
+      "command": "command",
+      "help": "Lists the commands, or tells all about one.",
+      "exit": "Leaves. What isn't saved is lost."
+    },
+    "commands": {
+      "inspect": {
+        "description": "Reads the form: its fields with their answers, or only what you name.",
+        "what": "outline: the fields asked now. problems: what to fix before saving. last: all that the last command changed.",
+        "name": "A field, in full, or a section."
+      },
+      "set": {
+        "description": "Answers a field, or several: set notes=\"a b\" count=2.",
+        "values": "The field's name and its answer: the rest of the line, as you type it. A choice goes by its id, several with commas between them."
+      },
+      "clear": {
+        "description": "Empties a field's answer.",
+        "field": "The field's name."
+      },
+      "answer": {
+        "description": "Answers the question the form asked.",
+        "choice": "The choice's id, or cancel to close the question.",
+        "text": "What to write, when the question asks for it.",
+        "question": "The question's id; not needed for the one shown."
+      },
+      "save": {
+        "description": "Checks the form and saves it to a file.",
+        "to": "A new file. Not needed after --open or an earlier save: the same file is saved again."
+      }
+    },
+    "issues": {
+      "unknown_command": "There is no command {command}. Type help to see them all.",
+      "unknown_argument": "This command doesn't take {argument}.",
+      "missing_argument": "This command needs {argument}.",
+      "invalid_argument": "{argument} can't be {value}.",
+      "unexpected_word": "\"{word}\" has no place in this command.",
+      "open_quote": "A quote (\") isn't closed.",
+      "no_value": "{field} needs a value after it.",
+      "unknown_field": "There is no field {field} in this form.",
+      "unknown_name": "There is no field or section {name} in this form.",
+      "not_here": "{field} can't be answered from the terminal yet.",
+      "hidden_field": "{field} isn't asked now.",
+      "read_only_field": "{field} is filled in by the form.",
+      "not_text": "{field} takes a text, not {value}.",
+      "not_number": "{field} takes a number, not {value}.",
+      "not_date": "{field} takes a date such as 2026-12-26, not {value}.",
+      "not_time": "{field} takes a time such as 14:30, not {value}.",
+      "not_choice": "{field} has no choice {value}.",
+      "not_whole": "{field} must be a whole number.",
+      "too_low": "{field} must be at least {limit}.",
+      "too_high": "{field} must be at most {limit}.",
+      "wrong_format": "{field} isn't in the format it needs.",
+      "invalid_value": "{field}: {reason}",
+      "required": "{field} needs an answer.",
+      "not_set": "Not set: {fields}.",
+      "form_failed": "The form's own code failed: {reason}",
+      "answer_first": "Answer the open question first.",
+      "no_question": "This question isn't open.",
+      "unknown_choice": "Answer with one of these: {choices}, or cancel.",
+      "missing_text": "This question also needs a text.",
+      "no_text": "This answer takes no text.",
+      "more_problems": "And {count} more: inspect problems.",
+      "no_file": "Say which file to save to: save record.json",
+      "file_exists": "{file} already exists, and it isn't the file this form came from.",
+      "cannot_write": "{file} couldn't be saved: {reason}",
+      "cannot_open": "{file} couldn't be opened: {reason}",
+      "not_a_record": "{file} isn't a saved form.",
+      "other_form": "{file} was saved from another form."
+    }
   }
 }

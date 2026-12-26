@@ -828,5 +828,114 @@
     "warnings": "{count} avertissements",
     "and": "et",
     "runFindings": "L’évaluation des calculs s’est terminée avec {summary}."
+  },
+  "formFill": {
+    "prompt": "form",
+    "hint": "Tapez help pour voir les commandes, exit pour quitter.",
+    "cannotStart": "❌ Impossible de remplir le formulaire : {message}",
+    "status": {
+      "applied": "Fait",
+      "unchanged": "Rien n'a changé",
+      "refused": "Pas fait",
+      "needs_answer": "En attente de votre réponse"
+    },
+    "print": {
+      "none": "rien",
+      "attached": "{count} en pièce jointe",
+      "required": "nécessaire",
+      "readOnly": "rempli par le formulaire",
+      "notHere": "pas encore depuis le terminal",
+      "hidden": "pas demandé pour l'instant",
+      "moreChanged": "et {count} de plus : inspect last",
+      "fields": {
+        "singular": "{count} champ",
+        "plural": "{count} champs"
+      },
+      "atLeast": "au moins {limit}",
+      "atMost": "au plus {limit}",
+      "whole": "un nombre entier",
+      "other": "autre chose, avec vos mots",
+      "dismiss": "Ferme la question sans répondre",
+      "nowAsked": "Demandé maintenant :",
+      "noLongerAsked": "Plus demandé :",
+      "nothingYet": "Aucune commande n'a encore rien changé.",
+      "saved": "Enregistré dans {file}",
+      "toFix": {
+        "singular": "{count} chose à corriger avant d'enregistrer : inspect problems",
+        "plural": "{count} choses à corriger avant d'enregistrer : inspect problems"
+      },
+      "ready": "Prêt à enregistrer"
+    },
+    "help": {
+      "field": "champ",
+      "value": "valeur",
+      "command": "commande",
+      "help": "Liste les commandes, ou dit tout sur l'une d'elles.",
+      "exit": "Quitte. Ce qui n'est pas enregistré est perdu."
+    },
+    "commands": {
+      "inspect": {
+        "description": "Lit le formulaire : ses champs avec leurs réponses, ou seulement ce que vous nommez.",
+        "what": "outline : les champs demandés maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé.",
+        "name": "Un champ, en entier, ou une section."
+      },
+      "set": {
+        "description": "Répond à un champ, ou à plusieurs : set notes=\"a b\" count=2.",
+        "values": "Le nom du champ et sa réponse : le reste de la ligne, tel que vous le tapez. Un choix se donne par son id ; plusieurs, séparés par des virgules."
+      },
+      "clear": {
+        "description": "Vide la réponse d'un champ.",
+        "field": "Le nom du champ."
+      },
+      "answer": {
+        "description": "Répond à la question posée par le formulaire.",
+        "choice": "L'id du choix, ou cancel pour fermer la question.",
+        "text": "Quoi écrire, quand la question le demande.",
+        "question": "L'id de la question ; inutile pour celle qui est affichée."
+      },
+      "save": {
+        "description": "Vérifie le formulaire et l'enregistre dans un fichier.",
+        "to": "Un nouveau fichier. Inutile après --open ou un enregistrement : le même fichier est enregistré à nouveau."
+      }
+    },
+    "issues": {
+      "unknown_command": "Il n'y a pas de commande {command}. Tapez help pour les voir toutes.",
+      "unknown_argument": "Cette commande n'accepte pas {argument}.",
+      "missing_argument": "Cette commande a besoin de {argument}.",
+      "invalid_argument": "{argument} ne peut pas être {value}.",
+      "unexpected_word": "« {word} » n'a pas sa place dans cette commande.",
+      "open_quote": "Un guillemet (\") n'est pas fermé.",
+      "no_value": "{field} doit être suivi d'une valeur.",
+      "unknown_field": "Il n'y a pas de champ {field} dans ce formulaire.",
+      "unknown_name": "Il n'y a ni champ ni section {name} dans ce formulaire.",
+      "not_here": "{field} ne peut pas encore être rempli depuis le terminal.",
+      "hidden_field": "{field} n'est pas demandé pour l'instant.",
+      "read_only_field": "{field} est rempli par le formulaire.",
+      "not_text": "{field} attend un texte, pas {value}.",
+      "not_number": "{field} attend un nombre, pas {value}.",
+      "not_date": "{field} attend une date comme 2026-12-26, pas {value}.",
+      "not_time": "{field} attend une heure comme 14:30, pas {value}.",
+      "not_choice": "{field} n'a pas de choix {value}.",
+      "not_whole": "{field} doit être un nombre entier.",
+      "too_low": "{field} doit être au moins {limit}.",
+      "too_high": "{field} doit être au plus {limit}.",
+      "wrong_format": "{field} n'a pas le format attendu.",
+      "invalid_value": "{field} : {reason}",
+      "required": "{field} a besoin d'une réponse.",
+      "not_set": "Sans réponse : {fields}.",
+      "form_failed": "Le code du formulaire a échoué : {reason}",
+      "answer_first": "Répondez d'abord à la question ouverte.",
+      "no_question": "Cette question n'est pas ouverte.",
+      "unknown_choice": "Répondez par l'un de ces choix : {choices}, ou cancel.",
+      "missing_text": "Cette question a aussi besoin d'un texte.",
+      "no_text": "Cette réponse n'accepte pas de texte.",
+      "more_problems": "Et {count} de plus : inspect problems.",
+      "no_file": "Dites dans quel fichier enregistrer : save record.json",
+      "file_exists": "{file} existe déjà, et ce n'est pas le fichier d'où vient ce formulaire.",
+      "cannot_write": "Impossible d'enregistrer {file} : {reason}",
+      "cannot_open": "Impossible d'ouvrir {file} : {reason}",
+      "not_a_record": "{file} n'est pas un formulaire enregistré.",
+      "other_form": "{file} a été enregistré depuis un autre formulaire."
+    }
   }
 }

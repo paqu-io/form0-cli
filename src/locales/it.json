@@ -828,5 +828,114 @@
     "warnings": "{count} avvisi",
     "and": "e",
     "runFindings": "Valutazione dei calcoli completata con {summary}."
+  },
+  "formFill": {
+    "prompt": "form",
+    "hint": "Scrivi help per i comandi, exit per uscire.",
+    "cannotStart": "❌ Impossibile compilare il modulo: {message}",
+    "status": {
+      "applied": "Fatto",
+      "unchanged": "Non è cambiato nulla",
+      "refused": "Non fatto",
+      "needs_answer": "In attesa della tua risposta"
+    },
+    "print": {
+      "none": "niente",
+      "attached": "{count} allegati",
+      "required": "necessario",
+      "readOnly": "lo compila il modulo",
+      "notHere": "non ancora dal terminale",
+      "hidden": "ora non viene chiesto",
+      "moreChanged": "e altri {count}: inspect last",
+      "fields": {
+        "singular": "{count} campo",
+        "plural": "{count} campi"
+      },
+      "atLeast": "almeno {limit}",
+      "atMost": "al massimo {limit}",
+      "whole": "un numero intero",
+      "other": "altro, con parole tue",
+      "dismiss": "Chiude la domanda senza rispondere",
+      "nowAsked": "Ora viene chiesto:",
+      "noLongerAsked": "Non viene più chiesto:",
+      "nothingYet": "Nessun comando ha ancora cambiato qualcosa.",
+      "saved": "Salvato in {file}",
+      "toFix": {
+        "singular": "{count} cosa da correggere prima di salvare: inspect problems",
+        "plural": "{count} cose da correggere prima di salvare: inspect problems"
+      },
+      "ready": "Pronto da salvare"
+    },
+    "help": {
+      "field": "campo",
+      "value": "valore",
+      "command": "comando",
+      "help": "Elenca i comandi, o dice tutto su uno.",
+      "exit": "Esce. Ciò che non è salvato va perso."
+    },
+    "commands": {
+      "inspect": {
+        "description": "Legge il modulo: i campi con le loro risposte, o solo ciò che indichi.",
+        "what": "outline: i campi chiesti ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando.",
+        "name": "Un campo, per intero, o una sezione."
+      },
+      "set": {
+        "description": "Risponde a un campo, o a più campi: set notes=\"a b\" count=2.",
+        "values": "Il nome del campo e la risposta: il resto della riga, così come lo scrivi. Una scelta si indica con il suo id; più scelte, separate da virgole."
+      },
+      "clear": {
+        "description": "Svuota la risposta di un campo.",
+        "field": "Il nome del campo."
+      },
+      "answer": {
+        "description": "Risponde alla domanda fatta dal modulo.",
+        "choice": "L'id della scelta, o cancel per chiudere la domanda.",
+        "text": "Cosa scrivere, quando la domanda lo chiede.",
+        "question": "L'id della domanda; non serve per quella mostrata."
+      },
+      "save": {
+        "description": "Controlla il modulo e lo salva in un file.",
+        "to": "Un nuovo file. Non serve dopo --open o dopo aver già salvato: si salva di nuovo lo stesso file."
+      }
+    },
+    "issues": {
+      "unknown_command": "Non c'è nessun comando {command}. Scrivi help per vederli tutti.",
+      "unknown_argument": "Questo comando non accetta {argument}.",
+      "missing_argument": "Questo comando ha bisogno di {argument}.",
+      "invalid_argument": "{argument} non può essere {value}.",
+      "unexpected_word": "\"{word}\" non c'entra in questo comando.",
+      "open_quote": "Manca una virgoletta (\") di chiusura.",
+      "no_value": "{field} ha bisogno di un valore dopo.",
+      "unknown_field": "Non c'è nessun campo {field} in questo modulo.",
+      "unknown_name": "Non c'è nessun campo o sezione {name} in questo modulo.",
+      "not_here": "{field} non si può ancora compilare dal terminale.",
+      "hidden_field": "{field} ora non viene chiesto.",
+      "read_only_field": "{field} lo compila il modulo.",
+      "not_text": "{field} accetta un testo, non {value}.",
+      "not_number": "{field} accetta un numero, non {value}.",
+      "not_date": "{field} accetta una data come 2026-12-26, non {value}.",
+      "not_time": "{field} accetta un'ora come 14:30, non {value}.",
+      "not_choice": "{field} non ha la scelta {value}.",
+      "not_whole": "{field} deve essere un numero intero.",
+      "too_low": "{field} deve essere almeno {limit}.",
+      "too_high": "{field} deve essere al massimo {limit}.",
+      "wrong_format": "{field} non ha il formato richiesto.",
+      "invalid_value": "{field}: {reason}",
+      "required": "{field} ha bisogno di una risposta.",
+      "not_set": "Senza risposta: {fields}.",
+      "form_failed": "Il codice del modulo non ha funzionato: {reason}",
+      "answer_first": "Rispondi prima alla domanda aperta.",
+      "no_question": "Questa domanda non è aperta.",
+      "unknown_choice": "Rispondi con una di queste: {choices}, o cancel.",
+      "missing_text": "Questa domanda ha bisogno anche di un testo.",
+      "no_text": "Questa risposta non accetta un testo.",
+      "more_problems": "E altri {count}: inspect problems.",
+      "no_file": "Indica in quale file salvare: save record.json",
+      "file_exists": "{file} esiste già, e non è il file da cui viene questo modulo.",
+      "cannot_write": "Impossibile salvare {file}: {reason}",
+      "cannot_open": "Impossibile aprire {file}: {reason}",
+      "not_a_record": "{file} non è un modulo salvato.",
+      "other_form": "{file} è stato salvato da un altro modulo."
+    }
   }
 }

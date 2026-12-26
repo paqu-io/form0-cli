@@ -828,5 +828,114 @@
     "warnings": "{count} advertencias",
     "and": "y",
     "runFindings": "La evaluación de cálculos terminó con {summary}."
+  },
+  "formFill": {
+    "prompt": "form",
+    "hint": "Escribe help para ver los comandos y exit para salir.",
+    "cannotStart": "❌ No se puede rellenar el formulario: {message}",
+    "status": {
+      "applied": "Hecho",
+      "unchanged": "Nada ha cambiado",
+      "refused": "No se ha hecho",
+      "needs_answer": "Esperando tu respuesta"
+    },
+    "print": {
+      "none": "nada",
+      "attached": "{count} adjuntos",
+      "required": "necesario",
+      "readOnly": "lo rellena el formulario",
+      "notHere": "todavía no desde el terminal",
+      "hidden": "ahora no se pregunta",
+      "moreChanged": "y {count} más: inspect last",
+      "fields": {
+        "singular": "{count} campo",
+        "plural": "{count} campos"
+      },
+      "atLeast": "al menos {limit}",
+      "atMost": "como máximo {limit}",
+      "whole": "un número entero",
+      "other": "otra cosa, con tus palabras",
+      "dismiss": "Cierra la pregunta sin responder",
+      "nowAsked": "Ahora se pregunta:",
+      "noLongerAsked": "Ya no se pregunta:",
+      "nothingYet": "Ningún comando ha cambiado nada todavía.",
+      "saved": "Guardado en {file}",
+      "toFix": {
+        "singular": "{count} cosa por corregir antes de guardar: inspect problems",
+        "plural": "{count} cosas por corregir antes de guardar: inspect problems"
+      },
+      "ready": "Listo para guardar"
+    },
+    "help": {
+      "field": "campo",
+      "value": "valor",
+      "command": "comando",
+      "help": "Muestra los comandos, o todo sobre uno.",
+      "exit": "Sale. Lo que no se ha guardado se pierde."
+    },
+    "commands": {
+      "inspect": {
+        "description": "Lee el formulario: sus campos con sus respuestas, o solo lo que nombres.",
+        "what": "outline: los campos que se preguntan ahora. problems: qué corregir antes de guardar. last: todo lo que cambió el último comando.",
+        "name": "Un campo, completo, o una sección."
+      },
+      "set": {
+        "description": "Responde a un campo, o a varios: set notes=\"a b\" count=2.",
+        "values": "El nombre del campo y su respuesta: el resto de la línea, tal como lo escribes. Una opción va por su id; varias, separadas por comas."
+      },
+      "clear": {
+        "description": "Vacía la respuesta de un campo.",
+        "field": "El nombre del campo."
+      },
+      "answer": {
+        "description": "Responde a la pregunta que hizo el formulario.",
+        "choice": "El id de la opción, o cancel para cerrar la pregunta.",
+        "text": "Qué escribir, cuando la pregunta lo pide.",
+        "question": "El id de la pregunta; no hace falta para la que se muestra."
+      },
+      "save": {
+        "description": "Comprueba el formulario y lo guarda en un archivo.",
+        "to": "Un archivo nuevo. No hace falta después de --open o de haber guardado: se guarda en el mismo archivo."
+      }
+    },
+    "issues": {
+      "unknown_command": "No hay ningún comando {command}. Escribe help para verlos todos.",
+      "unknown_argument": "Este comando no admite {argument}.",
+      "missing_argument": "Este comando necesita {argument}.",
+      "invalid_argument": "{argument} no puede ser {value}.",
+      "unexpected_word": "\"{word}\" no encaja en este comando.",
+      "open_quote": "Falta cerrar unas comillas (\").",
+      "no_value": "{field} necesita un valor detrás.",
+      "unknown_field": "No hay ningún campo {field} en este formulario.",
+      "unknown_name": "No hay ningún campo ni sección {name} en este formulario.",
+      "not_here": "{field} todavía no se puede responder desde el terminal.",
+      "hidden_field": "{field} no se pregunta ahora.",
+      "read_only_field": "{field} lo rellena el formulario.",
+      "not_text": "{field} admite un texto, no {value}.",
+      "not_number": "{field} admite un número, no {value}.",
+      "not_date": "{field} admite una fecha como 2026-12-26, no {value}.",
+      "not_time": "{field} admite una hora como 14:30, no {value}.",
+      "not_choice": "{field} no tiene la opción {value}.",
+      "not_whole": "{field} debe ser un número entero.",
+      "too_low": "{field} debe ser al menos {limit}.",
+      "too_high": "{field} debe ser como máximo {limit}.",
+      "wrong_format": "{field} no tiene el formato que necesita.",
+      "invalid_value": "{field}: {reason}",
+      "required": "{field} necesita una respuesta.",
+      "not_set": "Sin responder: {fields}.",
+      "form_failed": "Ha fallado el código del propio formulario: {reason}",
+      "answer_first": "Responde primero a la pregunta abierta.",
+      "no_question": "Esta pregunta no está abierta.",
+      "unknown_choice": "Responde con una de estas: {choices}, o cancel.",
+      "missing_text": "Esta pregunta también necesita un texto.",
+      "no_text": "Esta respuesta no admite texto.",
+      "more_problems": "Y {count} más: inspect problems.",
+      "no_file": "Di en qué archivo guardar: save record.json",
+      "file_exists": "{file} ya existe, y no es el archivo del que viene este formulario.",
+      "cannot_write": "No se ha podido guardar {file}: {reason}",
+      "cannot_open": "No se ha podido abrir {file}: {reason}",
+      "not_a_record": "{file} no es un formulario guardado.",
+      "other_form": "{file} se guardó desde otro formulario."
+    }
   }
 }

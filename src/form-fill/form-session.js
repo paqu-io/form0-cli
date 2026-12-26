@@ -1,0 +1,110 @@
+import { createRecordEvaluator } from 'form0-core';
+import { serializePreviewRecord } from '../server/express-server.js';
+import { createPreviewSessionManager } from '../server/preview-events/editor.js';
+import { detailsToKeep, withKeptDetails } from './record-details.js';
+
+/**
+ * One form being filled in, on the preview's own session (`server/preview-events/`): the same
+ * engine, events, questions and saving as the form in the browser. Knows no command and prints
+ * nothing.
+ *
+ * @param {object} options
+ * @param {object} options.schema with its building plan expanded
+ * @param {object | null} [options.record] a saved one, or a draft, to go on with
+ * @param {string} [options.locale]
+ */
+export async function createFormSession({ schema, record = null, locale }) {
+  let write = null;
+  const manager = createPreviewSessionManager({
+    // It lives as long as the terminal, not the browser's half hour.
+    ttlMs: Infinity,
+    getSchema: () => schema,
+    serializeRecord: (form, state, options) => serializePreviewRecord(form, state, options, true),
+    storageAdapter: {
+      load: async () => record && { record },
+      save: async (_identity, saved) => write(withKeptDetails(saved.record, record, schema.form)),
+    },
+  });
+  const evaluator = createRecordEvaluator({ schema, diagnostics: { console: false } });
+  const questions = new Map();
+  let notices = [];
+  let state = null;
+  let sequence = 0;
+
+  /** Keeps what a reply of the session brings: the form as it is, its questions and its alerts. */
+  function receive(result) {
+    if (result.state) state = result.state;
+    for (const { operation, params, scopeId, instancePath } of result.presentations ?? []) {
+      if (operation === 'MESSAGEBOX')
+        questions.set(params.requestId, { ...params, scopeId, instancePath });
+      else notices.push({ title: params.title, message: params.message });
+    }
+    return result;
+  }
+
+  const started = receive(
+    await manager.create({
+      ...(record?.id != null ? { recordIdentity: record.id } : {}),
+      ...(record ? { recordOptions: detailsToKeep(record) } : {}),
+      state: { values: {}, repeatable: {} },
+      configuration: { lifecycle: true, recordKind: record ? 'existing' : 'new' },
+      locale,
+    })
+  );
+  const { sessionId } = started;
+  const root = { scopeId: started.scopes[0].scopeId, instancePath: [] };
+  const send = async (action, more = {}, scope = root) =>
+    receive(
+      await manager.command({
+        sessionId,
+        sequence: ++sequence,
+        scopeId: scope.scopeId,
+        instancePath: scope.instancePath,
+        action,
+        ...more,
+      })
+    );
+
+  return {
+    /** What the form's own code did wrong while it opened. */
+    issues: started.issues ?? [],
+    state: () => state,
+    /** The question to answer next, or null. */
+    question: (id) => (id == null ? questions.values().next().value : questions.get(id)) ?? null,
+    /** The alerts since this was last asked. */
+    takeNotices() {
+      const taken = notices;
+      notices = [];
+      return taken;
+    },
+    update: (name, value) => send('update', { fieldKey: name, values: { [name]: value } }),
+    /** A question is answered once, even when what follows from it fails. */
+    reply(id, response) {
+      const question = questions.get(id);
+      questions.delete(id);
+      return send('ui-response', { requestId: id, response }, question);
+    },
+    /** All that stops the record from being saved now, in the form's order; runs no event. */
+    async problems() {
+      const { values, repeatable } = state;
+      const checked = await evaluator.prepareSubmission(
+        { values, repeatable },
+        { intent: 'draft' }
+      );
+      return checked.validationSummary?.orderedIssues ?? [];
+    },
+    /**
+     * Prepares the record as the form's own Save does, and hands it to `writeRecord`.
+     * @returns {Promise<object>} the preparation: `eligible` when the record was written
+     */
+    async save(writeRecord) {
+      const prepared = await send('prepare', { intent: 'submit' });
+      if (!prepared.eligible) return prepared;
+      write = writeRecord;
+      const { preparationId } = prepared;
+      const { issues = [] } = await manager.persist({ sessionId, preparationId });
+      return issues.length ? { ...prepared, eligible: false, issues } : prepared;
+    },
+    dispose: () => manager.disposeAll(),
+  };
+}
