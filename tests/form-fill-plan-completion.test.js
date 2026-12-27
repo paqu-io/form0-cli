@@ -27,6 +27,7 @@ test('Tab offers the plan’s commands, the elements shown so far, their fields 
     'door ',
     'window ',
     'column ',
+    'free ',
     'beam ',
     'wall ',
   ]);

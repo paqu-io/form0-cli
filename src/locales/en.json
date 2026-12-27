@@ -1008,6 +1008,7 @@
       "at": "at {place}",
       "on": "on {wall}",
       "fromLeft": "{length} from the left end of {wall}",
+      "fromStart": "{length} from the start of {wall}",
       "shared": "shared with {rooms}",
       "follows": "follows another answer",
       "elevation": "elevation {length}",
@@ -1026,6 +1027,10 @@
         "wall": {
           "singular": "wall",
           "plural": "walls"
+        },
+        "free_wall": {
+          "singular": "free wall",
+          "plural": "free walls"
         },
         "door": {
           "singular": "door",

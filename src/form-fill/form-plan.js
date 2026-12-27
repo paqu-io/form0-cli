@@ -9,6 +9,7 @@ const NODES = {
   floor: 'floors',
   room: 'rooms',
   wall: 'walls',
+  free_wall: 'walls',
   door: 'face_doors',
   window: 'face_windows',
   wall_beam: 'face_beams',
@@ -55,10 +56,15 @@ export function readFormPlan(schema, section) {
     /** That name, from the one it is stored by. */
     nameOf: (stored) => names.get(stored) ?? stored,
     /** `wall_thickness`, which `set` takes, for the `thickness` an answer gives of a wall. */
-    fieldShown: (name, kind) =>
-      [SHOWN_AS[name], `${kind}_${name}`, ...(name === 'name' ? [`${kind}_label`] : [])].find(
-        (known) => fields.has(known)
-      ) ?? name,
+    fieldShown(name, kind) {
+      const own = kind === 'free_wall' ? 'wall' : kind;
+      const known = [
+        SHOWN_AS[name],
+        `${own}_${name}`,
+        ...(name === 'name' ? [`${own}_label`] : []),
+      ];
+      return known.find((one) => fields.has(one)) ?? name;
+    },
     fieldsOf: (kind) =>
       (meta.repeatablesByNodeKey[NODES[kind]]?.fields ?? [])
         .filter(takesAnswers)

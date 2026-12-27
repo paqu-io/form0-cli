@@ -142,7 +142,9 @@ const issueLine = (ids, drawing) => (issue) => {
       .join(', '),
     code === 'custom' ? '' : label,
   ].filter(Boolean);
-  const instead = takes ?? (code === 'unknown_field' ? fields : null);
+  // The command that does it: `move wall #3`.
+  const does = issue.use && [`${issue.use.replaceAll('_', ' ')} ${ids.short(subject.id)}`];
+  const instead = takes ?? does ?? (code === 'unknown_field' ? fields : null);
   const place = about.length ? `  ${colors.textMuted(about.join('  '))}` : '';
   return [
     `  ${colors.warning('!')} ${said}${place}`,

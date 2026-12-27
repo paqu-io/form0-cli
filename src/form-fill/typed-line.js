@@ -19,20 +19,24 @@ import { FLAG, nextPairs, nextWord, startsPair, unquoted, yesNo } from './typed-
 
 /** What an id names; `#3:#9` is a door as the wall #3 sees it. */
 const TAKES_ID = new Set(['row', 'name', 'element', 'id']);
-const KIND_AND_ID = /^\s*([A-Za-z_]\w*)\s+(#\d+(?::#\d+)?)(?=\s|$)/;
+const KIND_AND_ID = /^\s*(free\s+wall|wall\s+beam|[A-Za-z_]\w*)\s+(#\d+(?::#\d+)?)(?=\s|$)/;
 
 /** The definition a line starts with: `add_row` is typed `add row`. */
-function commandOf(typed, { definitions, typeOf, isRow, plan }) {
+function commandOf(typed, { definitions, typeOf, isRow, kindOf, plan }) {
   let line = typed.trim();
-  const [, id] = /^(?:open|remove)\s+(?:(?!row\s)\w+\s+)?(#\S+)/.exec(line) ?? [];
+  const [, id] = /^(?:open|remove)\s+(?:(?!row\s)\w+\s+){0,2}(#\S+)/.exec(line) ?? [];
   // `remove #3` goes by what #3 is; only a row is opened.
   if (id && (!plan || line.startsWith('open') || isRow(id))) line = line.replace(/^\w+/, '$& row');
   const words = line.split(/\s+/);
   const fits = ({ name }) => name.split('_').every((part, index) => part === words[index]);
   // `set length 3` is about the form's own field of that name.
   const isField = words[0] === 'set' && typeOf(words[1]) && !isShortId(words[2] ?? '');
+  // `move wall #8 1 0`: one inside a room moves as a column does.
+  const isFree = line.startsWith('move ') && kindOf(words[2]) === 'free_wall';
+  const isOther = ({ name, plan: ofPlan }) =>
+    (isField && ofPlan) || (isFree && name === 'move_wall');
   const [definition] = definitions
-    .filter((entry) => fits(entry) && !(isField && entry.plan))
+    .filter((entry) => fits(entry) && !isOther(entry))
     .sort((a, b) => b.name.split('_').length - a.name.split('_').length);
   const count = definition?.name.split('_').length ?? 0;
   const rest = line.replace(new RegExp(`^(?:\\S+\\s*){${count}}`), '');
@@ -97,7 +101,17 @@ function canBe({ type, choices, givesWay = [] }, word, isName) {
 export function readTypedLine(line, options) {
   const { definitions, typeOf, idOf, plan } = options;
   const { isRow = () => true, kindOf = () => undefined, isName = () => false } = options;
-  const { definition, words, rest: start } = commandOf(line, { definitions, typeOf, isRow, plan });
+  const {
+    definition,
+    words,
+    rest: start,
+  } = commandOf(line, {
+    definitions,
+    typeOf,
+    isRow,
+    kindOf: (word) => (isShortId(word ?? '') ? kindOf(word) : undefined),
+    plan,
+  });
   if (!definition) return { command: words[0] };
   const command = { command: definition.name };
   const isOfPlan = () => definition.plan || command.element !== undefined;
@@ -116,7 +130,8 @@ export function readTypedLine(line, options) {
     const kind = id && kindOf(id);
     const isOwnField = takes.some(({ type }) => type === 'values') && typeOf(word);
     if (!kind || isOwnField || !takes.some(({ type }) => TAKES_ID.has(type))) return rest;
-    let fits = KIND_WORDS[word]?.includes(kind) ?? (isName(word) ? word === kind : null);
+    const named = word.replace(/\s+/, ' ');
+    let fits = KIND_WORDS[named]?.includes(kind) ?? (isName(word) ? word === kind : null);
     if (word === 'row') fits = isRow(id);
     if (fits === null) return rest;
     if (!fits) {

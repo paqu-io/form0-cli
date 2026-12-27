@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { stripVTControlCharacters } from 'node:util';
+import { createPlanPrinter } from '../src/form-fill/print-plan.js';
+import { createShortIds } from '../src/form-fill/short-ids.js';
 import { setLocale } from '../src/utils/i18n.js';
 import { drawnForm } from './helpers/form-fill.js';
 
-// What stands in a room of the form's plan, or on its walls: columns and beams, by commands.
+// What stands in a room of the form's plan, or on its walls: columns, beams
+// and free walls, by commands.
 
 setLocale('en');
 const codes = ({ issues }) => issues.map(({ code }) => code);
@@ -56,5 +60,28 @@ test('beams are listed with those on the walls, and a wall lists its own', async
   );
   assert.equal((await run({ command: 'remove', element: onWall })).status, 'applied');
   assert.deepEqual(await listed(floor), [id]);
+  session.dispose();
+});
+
+test('free walls are listed with the walls, and said to be free', async () => {
+  const { run, room, plan, floor, walls, session } = await drawnForm();
+  const between = { start: { x: 3, y: 1 }, end: { x: 3, y: 3 } };
+  const { id, created } = await run({ command: 'add_free_wall', room, ...between });
+  assert.deepEqual([created[0].kind, created[0].id], ['free_wall', id]);
+  const { id: door } = await run({ command: 'add_door', wall: id, offset: 0.5, width: 0.8 });
+  const ids = createShortIds();
+  const { read } = createPlanPrinter(plan, ids);
+  const shown = async (what, name) =>
+    stripVTControlCharacters(read(await run({ command: 'inspect', what, name })).join('\n'));
+  ids.short(id);
+  ids.short(door);
+  assert.match(await shown('walls', floor), /: 5 walls\n[^]*#1 \S+  free wall, 2 m, /);
+  assert.match(await shown(undefined, id), /^free wall #1 \S+  2 m, /);
+  assert.match(await shown('doors', id), /^free wall #1 [^]*#2 .*, 0\.5 m from the start of #1$/);
+  assert.equal(ids.kindOf('#1'), 'free_wall');
+
+  const refused = await run({ command: 'move', element: walls[0].id, by: { x: 1, y: 0 } });
+  assert.deepEqual([codes(refused), refused.issues[0].use], [['room_wall'], 'move_wall']);
+  assert.equal((await run({ command: 'remove', element: id })).status, 'applied');
   session.dispose();
 });

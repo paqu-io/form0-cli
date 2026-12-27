@@ -1,6 +1,6 @@
 import { colors } from '../utils/theme.js';
 import { t } from '../utils/i18n.js';
-import { kindName } from './plan-kinds.js';
+import { kindName, kindOf } from './plan-kinds.js';
 import { say, shownValue } from './print-values.js';
 
 /** What the lists of a floor hold, in the order they are shown. */
@@ -64,8 +64,11 @@ export function createPlanPrinter(plan, ids) {
 
   const sides = ({ sides: all = [] }) =>
     all
-      .map(({ wall, offset }) =>
-        word('fromLeft', { length: size([offset], 'length'), wall: ids.short(wall, 'wall') })
+      .map(({ wall, offset, free }) =>
+        word(free ? 'fromStart' : 'fromLeft', {
+          length: size([offset], 'length'),
+          wall: ids.short(wall, kindOf({ free }, 'wall')),
+        })
       )
       .join('; ');
   const ABOUT = {
@@ -110,15 +113,22 @@ export function createPlanPrinter(plan, ids) {
       counted('room', floor.roomCount),
     ],
   };
+  ABOUT.free_wall = ABOUT.wall;
   const about = (element, kind) => ABOUT[kind](element).filter(Boolean).join(', ');
   const line = (element, kind) =>
     `${named(element, kind)}  ${colors.textMuted(about(element, kind))}`;
+  /** In a list of `kind`: a free wall among a room's walls is said to be one. */
+  function lineIn(element, kind) {
+    const own = kindOf(element, kind);
+    const told = own === kind ? '' : `${kindName(own)}, `;
+    return `${named(element, own)}  ${colors.textMuted(`${told}${about(element, own)}`)}`;
+  }
   const lists = (view, indent) =>
     Object.entries(LISTS).flatMap(([list, kind]) =>
       view[list]?.length
         ? [
             `${indent}${colors.fieldSection(kindName(kind, 2))}`,
-            ...view[list].map((element) => `${indent}  ${line(element, kind)}`),
+            ...view[list].map((element) => `${indent}  ${lineIn(element, kind)}`),
           ]
         : []
     );
@@ -126,7 +136,7 @@ export function createPlanPrinter(plan, ids) {
 
   function difference({ field, wall, count, ...values }, kind) {
     const name = colors.label(plan.fieldShown(field, kind));
-    const where = wall ? ` ${word('on', { wall: ids.short(wall, 'wall') })}` : '';
+    const where = wall ? ` ${word('on', { wall: ids.short(wall) })}` : '';
     const many = count ? ` (${count})` : '';
     // The rooms it is shared with, or seen from: `inspect` tells them better.
     if (!('to' in values) || ['sharedWith', 'sides'].includes(field))
@@ -180,7 +190,7 @@ export function createPlanPrinter(plan, ids) {
       if (asked)
         return asked.groups.flatMap(({ of, elements: all }) => [
           `${elements([of])}: ${counted(asked.kind, all.length)}`,
-          ...all.map((one) => `  ${line(one, one.kind ?? asked.kind)}`),
+          ...all.map((one) => `  ${lineIn(one, asked.kind)}`),
         ]);
       if (floors)
         return floors.length

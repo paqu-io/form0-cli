@@ -2,12 +2,14 @@
 const KINDS = {
   floor: ['floor'],
   room: ['room'],
-  wall: ['wall'],
+  wall: ['wall', 'free_wall'],
+  'move_wall.wall': ['wall'],
+  'add_column.wall': ['wall'],
   cut: ['cut'],
   from: ['door', 'window', 'wall_beam', 'wall'],
-  'move.element': ['room', 'column', 'beam'],
-  'move_end.element': ['beam'],
-  'set_length.element': ['wall', 'beam'],
+  'move.element': ['room', 'column', 'beam', 'free_wall'],
+  'move_end.element': ['beam', 'free_wall'],
+  'set_length.element': ['wall', 'free_wall', 'beam'],
 };
 
 /** The choices of one of the plan's fields. */

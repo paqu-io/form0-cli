@@ -1008,6 +1008,7 @@
       "at": "en {place}",
       "on": "sur {wall}",
       "fromLeft": "à {length} de l'extrémité gauche de {wall}",
+      "fromStart": "à {length} du début de {wall}",
       "shared": "partagé avec {rooms}",
       "follows": "suit une autre réponse",
       "elevation": "élévation {length}",
@@ -1026,6 +1027,10 @@
         "wall": {
           "singular": "mur",
           "plural": "murs"
+        },
+        "free_wall": {
+          "singular": "mur libre",
+          "plural": "murs libres"
         },
         "door": {
           "singular": "porte",

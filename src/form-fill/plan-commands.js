@@ -39,7 +39,7 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     const { element } = name == null ? {} : await read({ element: name });
     if (element && element.kind !== 'floor') {
       const { kind, id, name: called } = element;
-      const isPlace = ['room', 'wall'].includes(kind);
+      const isPlace = ['room', 'wall', 'free_wall'].includes(kind);
       const elements = isPlace ? elementsIn(element) : null;
       if (!elements)
         throw refusal(formIssue('not_listed', { kinds: kindName(LISTED_KINDS[what], 2) }));
