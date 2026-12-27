@@ -148,6 +148,20 @@ export function createPlanPrinter(plan, ids) {
     ]);
   const title = (element, kind) => `${colors.header(kindName(kind))} ${line(element, kind)}`;
 
+  /** A drawing of core's, with what its characters are and how large it is. */
+  function pictureLines({ of, text, scale, symbols, unmarked = [] }) {
+    const [across, down] = [scale.across, scale.down].map((one) => size([one], 'length'));
+    const signs = Object.entries(symbols).map(([kind, sign]) => `${sign} ${kindName(kind, 2)}`);
+    return [
+      `${colors.header(kindName(of.kind))} ${named(of, of.kind)}`,
+      text.replace(/#\d+/g, (id) => colors.code(id)),
+      colors.textMuted([...signs, word('scale', { across, down })].join(', ')),
+      ...(unmarked.length
+        ? [colors.textMuted(word('noRoom', { elements: elements(unmarked) }))]
+        : []),
+    ];
+  }
+
   function difference({ field, wall, count, ...values }, kind) {
     const name = colors.label(plan.fieldShown(field, kind));
     const where = wall ? ` ${word('on', { wall: ids.short(wall) })}` : '';
@@ -200,7 +214,8 @@ export function createPlanPrinter(plan, ids) {
     counts: ({ floors, rooms }) =>
       colors.info(`${counted('floor', floors)}, ${counted('room', rooms)}`),
     /** What `inspect` read. */
-    read({ floors, floor, plan: whole, element, fields, listed: asked }) {
+    read({ floors, floor, plan: whole, element, fields, listed: asked, drawing }) {
+      if (drawing) return pictureLines(drawing);
       if (asked)
         return asked.groups.flatMap(({ of, elements: all }) => [
           `${elements([of])}: ${counted(asked.kind, all.length)}`,

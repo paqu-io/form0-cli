@@ -28,7 +28,7 @@ function silenceLogs() {
   return () => kept.forEach(([level, write]) => (console[level] = write));
 }
 
-async function openForm(schemaPath, recordPath) {
+async function openForm(schemaPath, recordPath, picture) {
   const authored = await fs.readJson(schemaPath);
   ensureChoiceValuesForSchema(authored.form.elements || []);
   validateSchema(authored.form);
@@ -37,7 +37,7 @@ async function openForm(schemaPath, recordPath) {
   const locale = getLocale();
   const session = await createFormSession({ schema, record, locale });
   const store = createRecordFiles(recordPath, record);
-  const commands = createFormCommands({ schema, session, store, locale });
+  const commands = createFormCommands({ schema, session, store, locale, picture });
   return { authored, session, commands };
 }
 
@@ -53,9 +53,20 @@ export async function formFillCommand(schemaPath, options = {}) {
   const { jsonl = false, input = process.stdin, output = process.stdout } = options;
   const say = (text) => output.write(`${text}\n`);
   const restoreLogs = silenceLogs();
+  let ids = null;
+  // A script has no short ids: the plan's drawings number what is in them.
+  const picture = jsonl
+    ? undefined
+    : {
+        /** As wide as the terminal is now. */
+        get columns() {
+          return output.columns;
+        },
+        markOf: ({ kind, id }) => ids.short(id, kind),
+      };
   let opened;
   try {
-    opened = await openForm(schemaPath, options.open);
+    opened = await openForm(schemaPath, options.open, picture);
   } catch (error) {
     restoreLogs();
     const { message, issues = [{ code: 'cannot_start', message }] } = error;
@@ -77,7 +88,7 @@ export async function formFillCommand(schemaPath, options = {}) {
 
   const { form, plan, now, open, run, hasUnsavedChanges } = commands;
   const definitions = typedDefinitions(commands.definitions);
-  const ids = createShortIds(plan?.lists);
+  ids = createShortIds(plan?.lists);
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
     definitions,

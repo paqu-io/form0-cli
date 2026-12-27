@@ -8,6 +8,7 @@ const KINDS = {
   'add_column.wall': ['wall'],
   cut: ['cut'],
   from: ['door', 'window', 'wall_beam', 'wall'],
+  'draw.element': ['floor', 'room', 'wall', 'free_wall'],
   'move.element': ['room', 'column', 'beam', 'free_wall'],
   'move_end.element': ['beam', 'free_wall'],
   'set_length.element': ['wall', 'free_wall', 'beam'],

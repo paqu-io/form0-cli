@@ -1023,7 +1023,9 @@
           "singular": "ligne",
           "plural": "lignes"
         }
-      }
+      },
+      "scale": "un caractère fait {across} de large, une ligne {down} de haut",
+      "noRoom": "Pas de place pour marquer : {elements}. Dessinez leur pièce pour les voir en plus grand."
     },
     "withPlan": {
       "inspect": {

@@ -233,7 +233,7 @@ function leftLine({ row, problems }) {
 }
 
 /** What `inspect` reads of the building plan. */
-const PLAN_READS = ['floors', 'floor', 'plan', 'element', 'fields', 'listed'];
+const PLAN_READS = ['floors', 'floor', 'plan', 'element', 'fields', 'listed', 'drawing'];
 
 /**
  * @param {object} answer a command's

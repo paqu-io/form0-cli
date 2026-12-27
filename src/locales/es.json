@@ -1023,7 +1023,9 @@
           "singular": "fila",
           "plural": "filas"
         }
-      }
+      },
+      "scale": "un carácter mide {across} de ancho, una línea {down} de alto",
+      "noRoom": "No hay sitio para marcar: {elements}. Dibuja su habitación para verlos más grandes."
     },
     "withPlan": {
       "inspect": {

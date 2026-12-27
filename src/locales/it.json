@@ -1023,7 +1023,9 @@
           "singular": "riga",
           "plural": "righe"
         }
-      }
+      },
+      "scale": "un carattere è largo {across}, una riga alta {down}",
+      "noRoom": "Non c'è spazio per indicare: {elements}. Disegna la loro stanza per vederli più grandi."
     },
     "withPlan": {
       "inspect": {

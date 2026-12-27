@@ -42,7 +42,7 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
   const isCommand = names.some((parts) => parts.join(' ') === words.slice(0, 2).join(' '));
   const kindsOf = (word) => KIND_WORDS[word] ?? (plan.lists.has(word) ? [word] : null);
   const kinds = plan && !isOwnField && !isCommand ? kindsOf(words[1]) : null;
-  if (kinds && ['inspect', 'set', 'clear', 'remove', 'move'].includes(words[0])) {
+  if (kinds && ['inspect', 'draw', 'set', 'clear', 'remove', 'move'].includes(words[0])) {
     // `remove door`, then which one; after that as without the word.
     if (words.length === 2) return offer(ids.ofKinds(kinds).map(more));
     if (isShortId(words[2])) words.splice(1, 1);

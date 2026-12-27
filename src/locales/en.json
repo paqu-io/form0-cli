@@ -1023,7 +1023,9 @@
           "singular": "row",
           "plural": "rows"
         }
-      }
+      },
+      "scale": "one character is {across} wide, one line {down} high",
+      "noRoom": "No room to mark: {elements}. Draw their room to see them larger."
     },
     "withPlan": {
       "inspect": {
