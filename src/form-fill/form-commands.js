@@ -261,6 +261,8 @@ export function createFormCommands({ schema, session, files }) {
         unsavedChanges.settle();
         return answer(null, status, { overview: overviewOf(read({}).outline), issues });
       }),
+    /** An answer of the host's own, about the form as it is: to a line it can't read, to `help`. */
+    tell: (command, status, more) => inTurn(() => answer(command, status, more)),
     /** Runs a command after those before it; a mistake in the command is an answer too. */
     run: (command) =>
       inTurn(async () => {

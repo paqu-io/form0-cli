@@ -1,7 +1,8 @@
 /**
  * The form's commands (2026-12-26), as data: the same shape as form0-core's
  * `BUILDING_PLAN_COMMANDS`, so that one typed line, one help and later an AI's tools are made from
- * both. What each does is said in the locale files (`formFill.commands.<name>`), by argument.
+ * both. As core's, each says in English what it does, for a program or an AI that sends it as data;
+ * how a person types it is said in the locale files (`formFill.commands.<name>`), by argument.
  *
  * Argument types: `oneOf` (`choices`), `name` (of a field, a section or a list, or a row's id),
  * `list` (its name), `row` (its id), `element` (of the plan: its id), `values` (answers by their
@@ -14,37 +15,112 @@
 export const FORM_COMMANDS = Object.freeze([
   {
     name: 'inspect',
+    description:
+      'Reads the form, or the open row: its fields with their answers, or only what is named.',
     arguments: [
-      { name: 'what', type: 'oneOf', choices: ['outline', 'problems', 'last'], bare: true },
-      { name: 'name', type: 'name', bare: true },
+      {
+        name: 'what',
+        type: 'oneOf',
+        choices: ['outline', 'problems', 'last'],
+        bare: true,
+        description:
+          'outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed.',
+      },
+      {
+        name: 'name',
+        type: 'name',
+        bare: true,
+        description: 'What to read: a field, in full, a section, a list or a row.',
+      },
     ],
   },
-  { name: 'set', arguments: [{ name: 'values', type: 'values', required: true }] },
-  { name: 'clear', arguments: [{ name: 'field', type: 'name', required: true }] },
+  {
+    name: 'set',
+    description: 'Answers a field, or several.',
+    arguments: [
+      {
+        name: 'values',
+        type: 'values',
+        required: true,
+        description: "The answers. A row's field needs its row open.",
+      },
+    ],
+  },
+  {
+    name: 'clear',
+    description: "Empties a field's answer.",
+    arguments: [{ name: 'field', type: 'name', required: true, description: "The field's name." }],
+  },
   {
     name: 'add_row',
+    description: 'Adds a row to a list and opens it; it is in the form after save_row.',
     arguments: [
-      { name: 'list', type: 'list', required: true },
-      { name: 'values', type: 'values', bare: true },
+      { name: 'list', type: 'list', required: true, description: 'The list.' },
+      { name: 'values', type: 'values', bare: true, description: "The row's first answers." },
     ],
   },
-  { name: 'open_row', arguments: [{ name: 'row', type: 'row', required: true }] },
-  { name: 'save_row', arguments: [] },
-  { name: 'cancel_row', arguments: [] },
-  { name: 'remove_row', arguments: [{ name: 'row', type: 'row', required: true }] },
+  {
+    name: 'open_row',
+    description: 'Opens a row, to change it.',
+    arguments: [{ name: 'row', type: 'row', required: true, description: 'The row.' }],
+  },
+  {
+    name: 'save_row',
+    description: 'Checks the open row and puts it in the form.',
+    arguments: [],
+  },
+  {
+    name: 'cancel_row',
+    description: 'Closes the open row and drops what was done in it.',
+    arguments: [],
+  },
+  {
+    name: 'remove_row',
+    description: 'Removes a row, with the rows inside it.',
+    arguments: [{ name: 'row', type: 'row', required: true, description: 'The row.' }],
+  },
   {
     name: 'answer',
+    description: 'Answers the open question. Until then, only inspect works beside it.',
     arguments: [
-      { name: 'choice', type: 'text', required: true },
-      { name: 'text', type: 'text', bare: true, rest: true },
-      { name: 'question', type: 'text' },
+      {
+        name: 'choice',
+        type: 'text',
+        required: true,
+        description: "The choice's id, or cancel to close the question.",
+      },
+      {
+        name: 'text',
+        type: 'text',
+        bare: true,
+        rest: true,
+        description: 'What to write, when the question asks for it (input).',
+      },
+      {
+        name: 'question',
+        type: 'text',
+        description: "The question's id; not needed for the open one.",
+      },
     ],
   },
   {
     name: 'save',
+    description: 'Checks the form and saves it to a file.',
     arguments: [
-      { name: 'to', type: 'text', bare: true },
-      { name: 'draft', type: 'yesNo', asWord: true },
+      {
+        name: 'to',
+        type: 'text',
+        bare: true,
+        description:
+          'A new file. Not needed after --open or an earlier save: the same file is saved again.',
+      },
+      {
+        name: 'draft',
+        type: 'yesNo',
+        asWord: true,
+        description:
+          'Saves unfinished work, whatever is left to fix. A later save without it makes the draft a finished record.',
+      },
     ],
   },
 ]);

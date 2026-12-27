@@ -8,7 +8,12 @@ import { LISTED_KINDS } from './plan-kinds.js';
  * asked. The rest of core's are as they are, marked `plan`: core checks and carries them out.
  */
 
-const ELEMENT = { name: 'element', type: 'element', bare: true };
+const ELEMENT = {
+  name: 'element',
+  type: 'element',
+  bare: true,
+  description: "The element of the plan; without it, the fields are the form's.",
+};
 const given = (command, name) =>
   BUILDING_PLAN_COMMANDS.find((entry) => entry.name === command).arguments.find(
     (argument) => argument.name === name
@@ -17,19 +22,33 @@ const given = (command, name) =>
 /** A list of the form can have one of these names too; typed, it is the form's. */
 const LISTED = ['floors', ...Object.keys(LISTED_KINDS)];
 const BOTH = {
-  inspect: ([what, name]) => [
-    { ...what, choices: [...what.choices, 'plan', 'fields', ...LISTED], givesWay: LISTED },
-    name,
-  ],
-  set: (takes) => [ELEMENT, ...takes, given('set', 'anchor')],
-  clear: (takes) => [ELEMENT, ...takes],
+  inspect: ({ arguments: [what, name] }) => ({
+    arguments: [
+      {
+        ...what,
+        choices: [...what.choices, 'plan', 'fields', ...LISTED],
+        givesWay: LISTED,
+        description: `${what.description} floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers. rooms, walls, doors, windows: only those, of every floor, or of the floor, room or wall named.`,
+      },
+      {
+        ...name,
+        description:
+          'What to read: a field, in full, a section, a list, the building plan, a row or an element of the plan.',
+      },
+    ],
+  }),
+  set: ({ arguments: takes }) => ({
+    description: 'Answers a field, or several, of the form or of an element of the plan.',
+    arguments: [ELEMENT, ...takes, given('set', 'anchor')],
+  }),
+  clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes] }),
 };
 const SHARED = new Set(['inspect', 'set', 'answer']);
 
 const WITH_PLAN = Object.freeze([
   ...FORM_COMMANDS.map((definition) => {
     const both = BOTH[definition.name];
-    return both ? { ...definition, arguments: both(definition.arguments), both: true } : definition;
+    return both ? { ...definition, ...both(definition), both: true } : definition;
   }),
   ...BUILDING_PLAN_COMMANDS.filter(({ name }) => !SHARED.has(name)).map((definition) => ({
     ...definition,

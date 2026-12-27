@@ -5,6 +5,7 @@ import { completeLine } from '../form-fill/complete-line.js';
 import { createFormCommands } from '../form-fill/form-commands.js';
 import { createFormSession } from '../form-fill/form-session.js';
 import { helpText } from '../form-fill/help-text.js';
+import { answerJsonLines, jsonLine } from '../form-fill/json-lines.js';
 import { printedAnswer } from '../form-fill/print-answer.js';
 import { createPlanPrinter } from '../form-fill/print-plan.js';
 import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
@@ -37,13 +38,14 @@ async function openForm(schemaPath, recordPath) {
 
 /**
  * `form0 form fill <schema>`: fills a form in by typed commands, one line at a time, each with its
- * answer. Lines can also be piped in.
+ * answer. Lines can also be piped in. For a script, `jsonl`: commands and answers as JSON, one on
+ * each line; the exit code is then 1 when changes are lost, as when the form can't open.
  * @param {string} schemaPath
- * @param {{ open?: string, input?: NodeJS.ReadableStream, output?: NodeJS.WritableStream }} [options]
- *   `open`: a saved record or draft to go on with
+ * @param {{ open?: string, jsonl?: boolean, input?: NodeJS.ReadableStream,
+ *   output?: NodeJS.WritableStream }} [options] `open`: a saved record or draft to go on with
  */
 export async function formFillCommand(schemaPath, options = {}) {
-  const { input = process.stdin, output = process.stdout } = options;
+  const { jsonl = false, input = process.stdin, output = process.stdout } = options;
   const say = (text) => output.write(`${text}\n`);
   const restoreLogs = silenceLogs();
   let opened;
@@ -51,11 +53,23 @@ export async function formFillCommand(schemaPath, options = {}) {
     opened = await openForm(schemaPath, options.open);
   } catch (error) {
     restoreLogs();
-    console.error(colors.error(t('formFill.cannotStart', { message: error.message })));
+    const { message, issues = [{ code: 'cannot_start', message }] } = error;
+    if (jsonl) output.write(jsonLine({ status: 'refused', issues }));
+    console.error(colors.error(t('formFill.cannotStart', { message })));
     process.exitCode = 1;
     return;
   }
   const { authored, session, commands } = opened;
+  const close = () => {
+    session.dispose();
+    restoreLogs();
+  };
+  if (jsonl) {
+    const isSaved = await answerJsonLines(commands, { input, output }).finally(close);
+    if (!isSaved) process.exitCode = 1;
+    return;
+  }
+
   const { definitions, form, plan, now, open, run, hasUnsavedChanges } = commands;
   const ids = createShortIds();
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
@@ -138,7 +152,6 @@ export async function formFillCommand(schemaPath, options = {}) {
     await converse();
   } finally {
     terminal?.close();
-    session.dispose();
-    restoreLogs();
+    close();
   }
 }

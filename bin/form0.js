@@ -116,6 +116,7 @@ if (process.argv.length === 2) {
     .command('fill')
     .argument('<schema>', 'Path to schema JSON file')
     .option('--open <record>', 'Go on with a saved record')
+    .option('--jsonl', 'For scripts: read commands and write answers as JSON, one per line')
     .description('[PREVIEW] Fill in a form by typed commands')
     .action(async (schema, options) =>
       (await import('../src/commands/form-fill.js')).formFillCommand(schema, options)

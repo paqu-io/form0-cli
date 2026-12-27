@@ -949,6 +949,8 @@
     },
     "issues": {
       "unknown_command": "Il n'y a pas de commande {command}. Tapez help pour les voir toutes.",
+      "not_json": "Cette ligne n'est pas du JSON : {reason}",
+      "no_command": "Une ligne est une commande sous forme d'objet, par exemple {example}",
       "unknown_argument": "Cette commande n'accepte pas {argument}.",
       "missing_argument": "Cette commande a besoin de {argument}.",
       "invalid_argument": "{argument} ne peut pas être {value}.",

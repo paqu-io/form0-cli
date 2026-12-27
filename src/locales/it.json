@@ -949,6 +949,8 @@
     },
     "issues": {
       "unknown_command": "Non c'è nessun comando {command}. Scrivi help per vederli tutti.",
+      "not_json": "Questa riga non è JSON: {reason}",
+      "no_command": "Una riga è un comando come oggetto, per esempio {example}",
       "unknown_argument": "Questo comando non accetta {argument}.",
       "missing_argument": "Questo comando ha bisogno di {argument}.",
       "invalid_argument": "{argument} non può essere {value}.",
