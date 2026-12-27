@@ -4,7 +4,8 @@ const KINDS = {
   room: ['room'],
   wall: ['wall'],
   cut: ['cut'],
-  from: ['door', 'window', 'wall_beam'],
+  from: ['door', 'window', 'wall_beam', 'wall'],
+  'move.element': ['room', 'column'],
 };
 
 /** The choices of one of the plan's fields. */
@@ -27,12 +28,15 @@ export function completePlan(definition, given, plan, ids) {
   const takes = definition.arguments;
   const flag = last?.startsWith('--') ? last.slice(2).replaceAll('-', '_') : null;
   const comesNext = ({ name, type, words = [], choices = [] }) => {
-    if (type === 'id') return [...words, ...ids.ofKinds(KINDS[name])].map((word) => `${word} `);
+    if (type === 'id') {
+      const kinds = KINDS[`${definition.name}.${name}`] ?? KINDS[name];
+      return [...words, ...ids.ofKinds(kinds)].map((word) => `${word} `);
+    }
     if (type === 'yesNo') return ['yes', 'no'];
     return name === 'field' ? plan.fieldsOf(ids.kindOf(last)) : choices;
   };
   if (flag) return comesNext(takes.find(({ name }) => name.startsWith(flag)) ?? {});
-  const next = takes.filter(({ required }) => required)[given.length];
+  const next = takes.filter(({ required, bare }) => required || bare)[given.length];
   const offered = next ? comesNext(next) : [];
   if (offered.length) return offered;
   const isOptional = ({ required }) => !required;

@@ -63,7 +63,7 @@ test('two floors; a door stays when a room is moved off its wall, and undo is th
     assert.deepEqual([width, height, sides.length], [0.8, 2.05, 2]);
     assert.equal(sideIn({ sides }, still).offset, 0.4);
 
-    await run('move_room', { room: moving, by: { x: 0, y: 2 } });
+    await run('move', { element: moving, by: { x: 0, y: 2 } });
     assert.equal((await element(moving)).y, 5.2);
     const left = await element(door);
     assert.deepEqual([left.width, left.height, left.sides.length], [0.8, 2.05, 1]);

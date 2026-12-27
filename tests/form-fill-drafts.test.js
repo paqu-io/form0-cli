@@ -113,7 +113,7 @@ test('what is unsaved: answers, rows and the plan, until saved, undone or answer
       { command: 'clear', field: 'checked' },
     ],
     [{ command: 'add_row', list: 'rooms' }, { command: 'cancel_row' }],
-    [{ command: 'move_room', room, by: { x: 1, y: 0 } }, { command: 'undo' }],
+    [{ command: 'move', element: room, by: { x: 1, y: 0 } }, { command: 'undo' }],
     [{ command: 'set', element: room, values: { room_name: 'kitchen' } }, { command: 'undo' }],
   ]) {
     await run(change);

@@ -96,10 +96,20 @@ test('places and shapes are read number by number', () => {
   const corners = [place(0, 0), place(6, 0), place(6, 4)];
   for (const typed of ['0,0 6,0 6,4', '0 0; 6 0; 6 4'])
     assert.deepEqual(read(`add room --corners ${typed} --attach`).corners, corners);
-  assert.deepEqual(read('move room #2 1 -0.5').by, place(1, -0.5));
+  assert.deepEqual(read('move #2 1 -0.5').by, place(1, -0.5));
+  assert.deepEqual(read('move #2 1 -0.5'), read('move #2 --by 1 -0.5'));
+  assert.deepEqual(read('move #2 --to 3 1').to, place(3, 1));
+  assert.deepEqual(read('add column #2 --at 2 1.5 --width 40 cm --depth 0.3'), {
+    command: 'add_column',
+    room: 'wall',
+    at: place(2, 1.5),
+    width: '40 cm',
+    depth: '0.3 m',
+  });
+  assert.equal(read('add column --wall #2 --offset 1').offset, '1 m');
   assert.deepEqual(read('resize room #2 0 0 6 4').rectangle, rectangle);
   // Not a place: as typed, for core to refuse.
-  assert.equal(read('move room #2 1').by, '1');
+  assert.equal(read('move #2 1').by, '1');
 });
 
 test('an id goes to the form or the plan by what it is of', () => {
@@ -174,7 +184,10 @@ test('Tab offers the plan’s commands, the elements shown so far, their fields 
   ids.short(room, 'room');
   ids.short(walls[0].id, 'wall');
   const offered = (line) => completeLine(line, commands, ids)[0];
-  assert.deepEqual(offered('add '), ['row ', 'floor ', 'room ', 'door ', 'window ']);
+  assert.deepEqual(offered('add '), ['row ', 'floor ', 'room ', 'door ', 'window ', 'column ']);
+  assert.deepEqual(offered('move '), ['wall ', '#2 ']);
+  assert.deepEqual(offered('move room '), ['#2 ']);
+  assert.deepEqual(offered('move #2 --'), ['--by ', '--to ', '--attach ']);
   assert.deepEqual(offered('move wall '), ['#3 ']);
   assert.deepEqual(offered('move wall #3 --s'), ['--shared-wall ']);
   assert.deepEqual(offered('move wall #3 --shared-wall '), ['widen', 'move_wall']);

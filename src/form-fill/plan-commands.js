@@ -1,5 +1,5 @@
 import { isFilledByForm, isShown } from './form-fields.js';
-import { LISTED_KINDS } from './plan-kinds.js';
+import { LISTED_KINDS, kindName } from './plan-kinds.js';
 import { formIssue, refusal } from './refusals.js';
 
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(:|$)/;
@@ -33,7 +33,9 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     });
     const { element } = name == null ? {} : await read({ element: name });
     if (element && element.kind !== 'floor') {
-      const { kind, id, name: called, [what]: elements = [] } = element;
+      const { kind, id, name: called, [what]: elements } = element;
+      if (!elements)
+        throw refusal(formIssue('not_listed', { kinds: kindName(LISTED_KINDS[what], 2) }));
       return { kind: LISTED_KINDS[what], groups: [{ of: { kind, id, name: called }, elements }] };
     }
     const floors = element ? [element] : (await read({ what: 'floors' })).floors;

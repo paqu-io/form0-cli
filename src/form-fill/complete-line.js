@@ -37,21 +37,24 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     .filter(({ key }) => !open.some((row) => row.key === key))
     .map(({ id }) => ids.short(id));
   const isOwnField = words[0] === 'set' && form.fields.has(words[1]);
-  const kinds = plan && !isOwnField ? KIND_WORDS[words[1]] : null;
-  if (kinds && ['inspect', 'set', 'clear', 'remove'].includes(words[0])) {
+  // `move wall` is a command of its own, `move column` isn't.
+  const isCommand = names.some((parts) => parts.join(' ') === words.slice(0, 2).join(' '));
+  const kinds = plan && !isOwnField && !isCommand ? KIND_WORDS[words[1]] : null;
+  if (kinds && ['inspect', 'set', 'clear', 'remove', 'move'].includes(words[0])) {
     // `remove door`, then which one; after that as without the word.
     if (words.length === 2) return offer(ids.ofKinds(kinds).map(more));
     if (isShortId(words[2])) words.splice(1, 1);
   }
   const [command, second, ...rest] = words;
   const elements = plan ? ids.ofKinds() : [];
-  const drawing = definitions.find(
-    ({ name, plan: isOfPlan }) => isOfPlan && `${words.join('_')}_`.startsWith(`${name}_`)
-  );
+  const [drawing] = definitions
+    .filter(({ name, plan: isOfPlan }) => isOfPlan && `${words.join('_')}_`.startsWith(`${name}_`))
+    .sort((a, b) => b.name.length - a.name.length);
   if (drawing) {
     const given = words.slice(drawing.name.split('_').length);
-    // `remove #3` is about a row too.
-    const own = command === 'remove' && !given.length ? ['row ', ...closed] : [];
+    // `remove row`, `move wall`; and `remove #3` is about a row too.
+    const longer = next.map((name) => more(name[words.length]));
+    const own = given.length ? [] : [...longer, ...(command === 'remove' ? closed : [])];
     return offer([...own, ...completePlan(drawing, given, plan, ids)]);
   }
   if (['set', 'clear'].includes(command) && elements.includes(second)) {
