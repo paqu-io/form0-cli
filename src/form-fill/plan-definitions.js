@@ -46,7 +46,7 @@ const BOTH = {
   clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes, given('set', 'room')] }),
 };
 /** What core's commands take in its place when typed, though they can do without it. */
-const IN_PLACE = { add_column: ['room'], move: ['by'], move_end: ['by'] };
+const IN_PLACE = { add_column: ['room'], move: ['by'], move_end: ['by'], move_corner: ['by'] };
 const typed = ({ name, arguments: takes }) =>
   takes.map((entry) => (IN_PLACE[name]?.includes(entry.name) ? { ...entry, bare: true } : entry));
 const SHARED = new Set(['inspect', 'set', 'answer']);

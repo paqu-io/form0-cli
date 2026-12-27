@@ -136,6 +136,17 @@ test('a beam is typed by its two ends, or by the wall it is on', () => {
   });
 });
 
+test('a corner is typed by a wall and its end, and how far, or where to', () => {
+  const corner = { command: 'move_corner', wall: 'wall', end: 'left' };
+  const by = { x: '0.5 m', y: '-1 m' };
+  for (const line of ['move corner #2 left 0.5 -1', 'move corner wall #2 left --by 0.5 -1'])
+    assert.deepEqual(read(line), { ...corner, by }, line);
+  assert.deepEqual(read('move corner #2 left --to 5 2'), { ...corner, to: { x: '5 m', y: '2 m' } });
+  // An end it doesn't have is read as one, for the refusal to say which there are.
+  assert.equal(read('move corner #2 middle 1 0').end, 'middle');
+  assert.equal(read('move end #2 left --by 1 0').end, 'left');
+});
+
 test('a free wall is moved as a column is, whatever is typed before its id', () => {
   assert.deepEqual(read('add free wall #2 --start 0 2 --end 5 2').command, 'add_free_wall');
   const moved = { command: 'move', element: 'inside', by: { x: '1 m', y: '0 m' } };

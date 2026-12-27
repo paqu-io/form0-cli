@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stripVTControlCharacters } from 'node:util';
+import { printedAnswer } from '../src/form-fill/print-answer.js';
 import { createPlanPrinter } from '../src/form-fill/print-plan.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
 import { setLocale } from '../src/utils/i18n.js';
 import { drawnForm } from './helpers/form-fill.js';
 
 // What stands in a room of the form's plan, or on its walls: columns, beams
-// and free walls, by commands.
+// and free walls, by commands. And the room's own corners.
 
 setLocale('en');
 const codes = ({ issues }) => issues.map(({ code }) => code);
@@ -83,5 +84,27 @@ test('free walls are listed with the walls, and said to be free', async () => {
   const refused = await run({ command: 'move', element: walls[0].id, by: { x: 1, y: 0 } });
   assert.deepEqual([codes(refused), refused.issues[0].use], [['room_wall'], 'move_wall']);
   assert.equal((await run({ command: 'remove', element: id })).status, 'applied');
+  session.dispose();
+});
+
+test('a corner moves with its two walls, and the change says where each was', async () => {
+  const { run, plan, walls, session } = await drawnForm();
+  const [{ id }] = walls;
+  const { start } = (await run({ command: 'inspect', name: id })).element;
+  const by = { x: -0.5, y: -0.5 };
+  const moved = await run({ command: 'move_corner', wall: id, end: 'left', by });
+  assert.equal(moved.status, 'applied', JSON.stringify(moved.issues));
+  const ids = createShortIds();
+  ids.short(id, 'wall');
+  const printed = printedAnswer(moved, ids, createPlanPrinter(plan, ids));
+  const text = stripVTControlCharacters(printed);
+  const place = ({ x, y }) => `\\(${x}, ${y}\\)`;
+  const to = { x: start.x - 0.5, y: start.y - 0.5 };
+  assert.match(text, new RegExp(`wall #1 \\S+ start: ${place(start)} → ${place(to)}, `));
+  // Two of the four walls, each at one end.
+  assert.equal(text.match(/(start|end): \(/g).length, 2);
+
+  const refused = await run({ command: 'move_end', element: id, end: 'start', by });
+  assert.deepEqual([codes(refused), refused.issues[0].use], [['room_wall'], 'move_corner']);
   session.dispose();
 });

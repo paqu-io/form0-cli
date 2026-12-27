@@ -4,6 +4,7 @@ const KINDS = {
   room: ['room'],
   wall: ['wall', 'free_wall'],
   'move_wall.wall': ['wall'],
+  'move_corner.wall': ['wall'],
   'add_column.wall': ['wall'],
   cut: ['cut'],
   from: ['door', 'window', 'wall_beam', 'wall'],

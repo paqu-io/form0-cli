@@ -185,7 +185,10 @@ export function readTypedLine(line, options) {
       else if (free[0]?.rest) [argument] = free;
       else {
         const { word } = nextWord(rest);
-        argument = free.find((entry) => canBe(entry, word, isName));
+        // One it must have, given a word that isn't a choice: the check says which there are.
+        const [next] = free;
+        const isChosen = next?.type === 'oneOf' && next.required && !next.givesWay;
+        argument = isChosen ? next : free.find((entry) => canBe(entry, word, isName));
         if (!argument) throw refusal(formIssue('unexpected_word', { word }, { word }));
       }
     }

@@ -32,7 +32,7 @@ test('Tab offers the plan’s commands, the elements shown so far, their fields 
     'wall ',
   ]);
   assert.deepEqual(offered('add wall '), ['beam ']);
-  assert.deepEqual(offered('move '), ['end ', 'wall ', '#2 ', '#4 ']);
+  assert.deepEqual(offered('move '), ['end ', 'wall ', 'corner ', '#2 ', '#4 ']);
   assert.deepEqual(offered('move room '), ['#2 ']);
   assert.deepEqual(offered('move #2 --'), ['--by ', '--to ', '--attach ']);
   assert.deepEqual(offered('move wall '), ['#3 ']);
@@ -46,6 +46,8 @@ test('Tab offers the plan’s commands, the elements shown so far, their fields 
   assert.deepEqual(offered('set #2 room_name k'), ['kitchen']);
   assert.deepEqual(offered('move end '), ['#4 ']);
   assert.deepEqual(offered('move end #4 '), ['start', 'end']);
+  assert.deepEqual(offered('move corner '), ['#3 ']);
+  assert.deepEqual(offered('move corner #3 '), ['left', 'right']);
   assert.deepEqual(offered('set length #4 3 --keep '), ['left', 'right', 'start', 'end']);
   assert.deepEqual(offered('inspect plan '), ['#1']);
   assert.deepEqual(offered('inspect dr'), ['drawing']);
