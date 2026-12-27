@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createPreviewEventUI } from '../src/server/static/preview-event-ui.js';
-import { normalizeEventOptions } from '../src/server/preview-events/session-dispatcher.js';
+import { normalizeEventOptions } from 'form0-core/session';
 
 function configuration(preference) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

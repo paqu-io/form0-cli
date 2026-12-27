@@ -6,10 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createFormEngine, FIELD_SPECS } from 'form0-core';
 import { auditField } from './fixtures/consumer-compatibility.js';
-import { createApp, serializePreviewRecord } from '../src/server/express-server.js';
-import { createPreviewEditor } from '../src/server/preview-events/editor.js';
-import { eventSchema } from './fixtures/preview-event-conformance.js';
-import { field, repeatable } from './fixtures/preview-event-fields.js';
+import { createRecordEditor, serializeRecord } from 'form0-core/session';
+import { createApp } from '../src/server/express-server.js';
+import { eventSchema, field, repeatable } from './fixtures/preview-event-fields.js';
 import { setLocale } from '../src/utils/i18n.js';
 import { defaultFormTemplate } from '../archive/starter-schemas/2026-10-31/src/form0-forms/form-schema-template.js';
 import { ensureKeysForSchema } from '../src/utils/ensure-keys.js';
@@ -897,7 +896,7 @@ test('pure validation and close notifications add no evaluations; forced disposa
     };
     return engine;
   };
-  const editor = createPreviewEditor({
+  const editor = createRecordEditor({
     schema: fixture(
       "ON('validate-record',function(){INVALID('Custom.');}); ON('cancel-record',function(){seen('cancel');}); ON('unload-record',function(){seen('unload');});"
     ),
@@ -939,13 +938,13 @@ test('managed serialization preserves media references and original row IDs whil
     },
     repeatable: { rows: [{ id: 'row-A', values: { amount: 2 }, repeatable: {} }] },
   };
-  const record = serializePreviewRecord(schema, state, {}, true);
+  const record = serializeRecord(schema, state, {}, true);
   assert.equal(record.form_values.rows[0].id, 'row-A');
   assert.equal(record.form_values.photo[0].upload_id, 'upload-A');
   assert.equal(record.form_values.photo[0].checksum_sha256, 'digest');
   assert.equal(record.form_values.photo[0].attached_at_client, '2026-10-12T20:00:00.000Z');
   assert.equal(state.repeatable.rows[0].id, 'row-A');
-  const legacy = serializePreviewRecord(schema, state);
+  const legacy = serializeRecord(schema, state);
   assert.notEqual(legacy.form_values.rows[0].id, 'row-A');
 });
 

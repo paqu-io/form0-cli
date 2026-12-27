@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { createPreviewEventUI } from '../src/server/static/preview-event-ui.js';
 import { createSharedBuildingPlanController } from '../src/server/static/building-plan-shared-controller.js';
 import {

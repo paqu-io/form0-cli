@@ -1,6 +1,6 @@
 import { createRecordEvaluator } from 'form0-core';
-import { serializePreviewRecord } from '../server/express-server.js';
-import { createPreviewSessionManager } from '../server/preview-events/editor.js';
+import { serializeRecord } from 'form0-core/session';
+import { createPreviewSessionManager } from '../server/preview-events/session-manager.js';
 import { rowKey } from './form-records.js';
 import { detailsToKeep, withKeptDetails } from './record-details.js';
 
@@ -21,7 +21,7 @@ export async function createFormSession({ schema, record = null, locale }) {
     ttlMs: Infinity,
     draftsAsRecords: true,
     getSchema: () => schema,
-    serializeRecord: (form, state, options) => serializePreviewRecord(form, state, options, true),
+    serializeRecord: (form, state, options) => serializeRecord(form, state, options, true),
     storageAdapter: {
       load: async () => record && { record },
       save: async (_identity, saved) => write(withKeptDetails(saved.record, record, schema.form)),

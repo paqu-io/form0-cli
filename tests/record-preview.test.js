@@ -3,13 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
-import {
-  validatePreviewStorageOptions,
-  restorePreviewRecord,
-} from '../src/server/preview-events/storage.js';
+import { restoreRecord, serializeRecord } from 'form0-core/session';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
+import { validatePreviewStorageOptions } from '../src/server/preview-events/storage.js';
 import { createFilePreviewStorage } from '../src/server/preview-events/file-storage.js';
-import { serializePreviewRecord } from '../src/server/express-server.js';
 import { field, repeatable } from './fixtures/preview-event-fields.js';
 const schema = {
   form: {
@@ -52,8 +49,7 @@ for (const recovery of [false, true])
             throw new Error('Unexpected recovery');
           }
         : undefined,
-      serializeRecord: (schema, state, options) =>
-        serializePreviewRecord(schema, state, options, true),
+      serializeRecord: (schema, state, options) => serializeRecord(schema, state, options, true),
     });
     try {
       const opened = await manager.create({
@@ -110,7 +106,7 @@ test('server-owned hidden-value recovery repairs closed rows and cannot be grant
       return { value: null };
     },
     serializeRecord: (schema, state, options) =>
-      serializePreviewRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
+      serializeRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
   });
   try {
     const opened = await manager.create({
@@ -185,7 +181,7 @@ for (const security of [undefined, { mode: 'safe' }])
       const manager = createPreviewSessionManager({
         getSchema: () => schema,
         serializeRecord: (schema, state, options) =>
-          serializePreviewRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
+          serializeRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
         submissionOptions: { allowRetain: true },
         storageAdapter,
         evaluationOptions: { security },
@@ -291,7 +287,7 @@ for (const [name, identityOptions] of [
     const manager = createPreviewSessionManager({
       getSchema: () => schema,
       serializeRecord: (schema, state, options) =>
-        serializePreviewRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
+        serializeRecord(schema, state, { ...options, fieldKeyMode: 'data-name' }, true),
       submissionOptions: { allowRetain: true },
       storageAdapter: {
         load: async (identity) => structuredClone(records.get(identity) ?? null),
@@ -357,7 +353,7 @@ test('CLI storage configuration and atomic adapter preserve companion data and i
     };
     await adapter.save(0, data);
     assert.deepEqual(await adapter.load(0), data);
-    assert.equal(restorePreviewRecord(schema, data.record).values.tax, 0);
+    assert.equal(restoreRecord(schema, data.record).values.tax, 0);
     await assert.rejects(adapter.save('../', { record: { bad: 1n }, freshness: null }));
     assert.deepEqual(await adapter.load(0), data);
   } finally {
@@ -470,7 +466,7 @@ test('CLI clears closed row inputs immediately and validates preserved hidden va
   const manager = createPreviewSessionManager({
     getSchema: () => schema,
     submissionOptions: { validateHiddenValues: true },
-    serializeRecord: (schema, state) => serializePreviewRecord(schema, state, {}, true),
+    serializeRecord: (schema, state) => serializeRecord(schema, state, {}, true),
   });
   try {
     const opened = await manager.create({

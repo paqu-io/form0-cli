@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readBuildingPlanRecord } from 'form0-core';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { fixture, part, at } from './fixtures/building-plan-v2.js';
 
 // Current v2 acceptance replaces the archived pre-model canvas adapter contract.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { fixture, at, part } from './fixtures/building-plan-v2.js';
 
 // The refusals unit (aligned 2026-12-16): core says a refusal in the plan's language, and the

@@ -71,3 +71,19 @@ export const nestedSchema = {
     ],
   },
 };
+
+export const eventSchema = (code = '') => ({
+  form: {
+    name: 'Portable events',
+    events: { code: code.replaceAll('; ON(', ';\nON(') },
+    elements: [
+      field('NumericField', 'input', { default_value: 4, min: 4 }),
+      field('TextField', 'trace', { default_value: '' }),
+      field('CalculatedField', 'result', { calculate: '$input * 2' }),
+      repeatable('rows', [
+        field('NumericField', 'amount', { default_value: 2 }),
+        repeatable('children', [field('NumericField', 'quantity', { default_value: 3 })]),
+      ]),
+    ],
+  },
+});

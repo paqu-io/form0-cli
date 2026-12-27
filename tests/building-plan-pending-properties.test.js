@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readBuildingPlanRecord } from 'form0-core';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { FormRenderer } from '../src/server/static/form-renderer.js';
 import { createSharedBuildingPlanController } from '../src/server/static/building-plan-shared-controller.js';
 import { fixture, part } from './fixtures/building-plan-v2.js';

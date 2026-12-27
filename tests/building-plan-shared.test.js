@@ -7,7 +7,7 @@ import {
   readBuildingPlanRecord,
 } from 'form0-core';
 import { createFieldTemplate } from '../src/utils/field-template.js';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 
 import { fixture, at, part } from './fixtures/building-plan-v2.js';
 

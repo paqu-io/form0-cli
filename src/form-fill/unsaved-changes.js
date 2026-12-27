@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { answered } from '../server/preview-events/whole-plan.js';
+import { answered } from 'form0-core/session';
 import { formChanges } from './form-changes.js';
 
 /**

@@ -7,7 +7,7 @@ import {
 } from 'form0-core';
 import { fixture } from './fixtures/building-plan-v2.js';
 import { createFieldTemplate } from '../src/utils/field-template.js';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { createPreviewEventClient } from '../src/server/static/preview-event-client.js';
 import { createManagedBuildingPlanController } from '../src/server/static/building-plan-preview.js';
 import { createSharedBuildingPlanController } from '../src/server/static/building-plan-shared-controller.js';

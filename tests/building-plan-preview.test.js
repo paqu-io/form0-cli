@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readBuildingPlanRecord } from 'form0-core';
 import { readFileSync } from 'node:fs';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { fixture, part } from './fixtures/building-plan-v2.js';
 
 test('closed Floor presentation shows Ground floor requirements and preserves Roof/Land survey exceptions', async () => {

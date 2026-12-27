@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readBuildingPlanRecord } from 'form0-core';
-import { createPreviewSessionManager } from '../src/server/preview-events/editor.js';
+import { createPreviewSessionManager } from '../src/server/preview-events/session-manager.js';
 import { fixture, part } from './fixtures/building-plan-v2.js';
 
 // Removing a room's boundary row is refused (K1): the room's outline keeps its walls.
