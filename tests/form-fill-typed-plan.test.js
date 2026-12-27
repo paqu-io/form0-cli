@@ -114,6 +114,12 @@ test('an id goes to the form or the plan by what it is of', () => {
     from: 'left',
     length: '0.5 m',
   });
+  assert.deepEqual(read('set #3 door_offset 0.5 --room #2'), {
+    command: 'set',
+    element: 'door',
+    values: { door_offset: '0.5 m' },
+    room: 'wall',
+  });
   assert.equal(read('remove #2:#9'), 'unknown_id');
   assert.deepEqual(read('clear #2 wall_label'), {
     command: 'clear',
@@ -235,6 +241,10 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
     'inspect last',
     'set #3 colour red',
     'move wall #99 1',
+    'add room --rect 0 4.2 5.5 3',
+    'add door #5',
+    'set #13 door_offset 1',
+    'set #13 door_offset 1 --room #8',
     'inspect',
     'set reference 1',
     `save ${at('a.json')}`,
@@ -261,9 +271,11 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
       'undo: Done',
       '! There is no field colour to set here.\n      wall_label, wall_height',
       'Nothing has been shown as #99',
+      '! door_offset depends on the room it is seen from: say which room.  #2, #8',
+      'door #13 Door 2: door_offset on #5',
       '  12 fields, 1 required\n',
       'drawing  0 floors, 0 rooms  Drawing',
-      'drawing      1 floor, 1 room  Drawing',
+      'drawing      1 floor, 2 rooms  Drawing',
       `Saved to ${at('a.json')}`,
     ])
       assert.ok(text.includes(said), `${said}\n\nin\n\n${text}`);

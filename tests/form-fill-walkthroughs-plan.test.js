@@ -10,8 +10,6 @@ import { formFixture, inFolder, startScript } from './helpers/json-lines.js';
 setLocale('en');
 const buildingCondition = await formFixture('building-condition');
 const codes = ({ issues }) => issues.map(({ code }) => code);
-/** A door's or a window's own id: the answer's `id` is of the wall it was added to, as seen there. */
-const ownId = ({ created }) => created.find(({ kind }) => ['door', 'window'].includes(kind)).id;
 const sideIn = ({ sides }, room) => sides.find((side) => side.room === room);
 
 /** The form with its own answers given and a floor in its plan; `work` draws on it, and ends it. */
@@ -60,7 +58,7 @@ test('two floors; a door stays when a room is moved off its wall, and undo is th
     const moving = await addRoom(3, 3.2, 5, 3, { floor: ground });
     const wall = await sharedWall(still, moving);
     const size = { offset: 0.4, width: 0.8, height: 2.05 };
-    const door = ownId(await run('add_door', { wall, ...size }));
+    const { id: door } = await run('add_door', { wall, ...size });
     const { width, height, sides } = await element(door);
     assert.deepEqual([width, height, sides.length], [0.8, 2.05, 2]);
     assert.equal(sideIn({ sides }, still).offset, 0.4);
@@ -70,6 +68,10 @@ test('two floors; a door stays when a room is moved off its wall, and undo is th
     const left = await element(door);
     assert.deepEqual([left.width, left.height, left.sides.length], [0.8, 2.05, 1]);
     assert.equal(sideIn(left, still).offset, 0.4);
+    // Its id and the room's are the same as before the wall changed.
+    await run('set', { element: door, values: { door_offset: 1 }, room: still });
+    assert.equal(sideIn(await element(door), still).offset, 1);
+    await run('undo');
     await run('undo');
     assert.equal((await element(moving)).y, 3.2);
     assert.equal(sideIn(await element(door), moving).room, moving);
@@ -107,7 +109,7 @@ test('a room is resized and its neighbour follows; a shared wall is moved', () =
 test('a wall is split beside its door, not through it, and joined again', () =>
   twoRooms(async ({ ask, run, end, element, a, wall }) => {
     const size = { offset: 0.35, width: 0.8, height: 2 };
-    const door = ownId(await run('add_door', { wall, ...size }));
+    const { id: door } = await run('add_door', { wall, ...size });
     const before = await element(a);
     const through = await ask({ command: 'split_wall', wall, offset: 0.6 });
     assert.deepEqual([through.status, codes(through)], ['refused', ['opening_crosses_cut']]);
@@ -127,7 +129,7 @@ test('a window is placed, changed, removed and brought back; its wall gets thick
     const size = { wall, offset: 0.4, width: 1.2, height: 1.1 };
     const high = await ask({ command: 'add_window', ...size, sill: 2.3 });
     assert.deepEqual([high.status, codes(high)], ['refused', ['opening_height_conflict']]);
-    const window = ownId(await run('add_window', { ...size, sill: 0.9 }));
+    const { id: window } = await run('add_window', { ...size, sill: 0.9 });
     const sizeOf = async () => {
       const { width, height, sill } = await element(window);
       return [width, height, sill];
@@ -176,7 +178,7 @@ test('a lintel band over a door asks whether to fit it; undo takes both back', (
     const second = await addRoom(3, 3.2, 5, 3);
     const wall = await sharedWall(first, second);
     assert.equal((await element(wall)).length, 2);
-    const door = ownId(await run('add_door', { wall }));
+    const { id: door } = await run('add_door', { wall });
     const lintel = (underside) => ({
       command: 'set',
       element: floor,

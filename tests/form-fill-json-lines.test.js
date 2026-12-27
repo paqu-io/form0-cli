@@ -82,12 +82,9 @@ test('a plan is drawn in metres, or in lengths with their unit', () =>
     const { element } = await ask({ command: 'inspect', name: room });
     assert.deepEqual([element.width, element.height], [5, 4.2]);
     const { id: wall } = created.find(({ kind }) => kind === 'wall');
-    const door = await ask({ command: 'add_door', wall, width: 0.8 });
-    // A door has an id for the wall it is seen on, and one of its own.
-    for (const id of [door.id, door.created[0].id]) {
-      const read = await ask({ command: 'inspect', name: id });
-      assert.deepEqual([read.element.kind, read.element.width], ['door', 0.8]);
-    }
+    const { id: door, created: made } = await ask({ command: 'add_door', wall, width: 0.8 });
+    assert.equal(made[0].id, door);
+    assert.equal((await ask({ command: 'inspect', name: door })).element.width, 0.8);
     await end();
   }));
 

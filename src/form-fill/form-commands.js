@@ -1,5 +1,5 @@
 import { createFieldAnswers } from './answer-fields.js';
-import { argumentIssues } from './check-command.js';
+import { argumentIssues, refuseGiven } from './check-command.js';
 import { formChanges, shortChanges } from './form-changes.js';
 import { readFormFields } from './form-fields.js';
 import { readFormPlan } from './form-plan.js';
@@ -151,11 +151,14 @@ export function createFormCommands({ schema, session, files }) {
 
   /** `set` and `clear`: in the form and its open rows, or in an element of the plan. */
   function setIn(command, values) {
-    const { element, anchor } = command;
-    if (element == null) return set(command, values);
+    const { element, anchor, room } = command;
+    if (element == null) {
+      refuseGiven(command, ['anchor', 'room']);
+      return set(command, values);
+    }
     if (view.now().rows.some(({ id }) => id === element))
       throw refusal(formIssue('open_to_set', {}, { row: element }));
-    return draw(command, { command: 'set', element, values, ...(anchor ? { anchor } : {}) });
+    return draw(command, { command: 'set', element, values, anchor, room });
   }
 
   async function reply(command) {
@@ -200,6 +203,7 @@ export function createFormCommands({ schema, session, files }) {
     inspectForm(command, { form, plan, title: schema.form.name, now: view.now(), last });
   async function inspect(command) {
     const { what, name } = command;
+    if (what !== 'fields') refuseGiven(command, ['room']);
     if (what === 'problems')
       return answer(command, 'unchanged', { toFix: await toFix(await problemsHere(), name) });
     const isOfPlan =

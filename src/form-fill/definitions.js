@@ -134,6 +134,8 @@ const TYPES = {
   list: isText,
   row: isId,
   element: isText,
+  // Core's name for one.
+  id: isText,
   text: (value) => typeof value === 'string',
   yesNo: (value) => typeof value === 'boolean',
   values: (value) =>

@@ -60,7 +60,7 @@ test('a survey: its question, a plan of two rooms with a door between them, save
     const { walls } = (await ask(inspect(room))).element;
     const shared = walls.find(({ sharedWith }) => sharedWith.length);
     assert.equal(shared.length, 3);
-    const [door] = (await ask({ command: 'add_door', wall: shared.id })).created;
+    const { id: door } = await ask({ command: 'add_door', wall: shared.id });
     assert.equal((await ask(save)).saved, save.to);
     assert.equal((await script.end({ command: 'exit' })).code, 0);
 
@@ -69,7 +69,7 @@ test('a survey: its question, a plan of two rooms with a door between them, save
     assert.equal((await again.ask(inspect('survey_reference'))).field.value, '0012');
     const { field: notes } = await again.ask(inspect('follow_up_notes'));
     assert.equal(notes.value, 'Check the  north wall');
-    assert.equal((await again.ask(inspect(room))).element.doors[0].id, door.id);
+    assert.equal((await again.ask(inspect(room))).element.doors[0].id, door);
     assert.equal((await again.end()).last.unsavedChanges, false);
   }));
 

@@ -127,14 +127,16 @@ function fieldLines({
 const issueLine = (ids, drawing) => (issue) => {
   const { message, label, expected, code, row, rows = row == null ? [] : [row] } = issue;
   const { subject, subjects = subject ? [subject] : [], fields, takes } = issue;
-  const either = issue.ids ?? issue.floors ?? [];
+  const { floors, rooms } = issue;
+  const either = issue.ids ?? floors ?? rooms ?? [];
+  const kind = (floors && 'floor') ?? (rooms && 'room');
   const said = ids.inText(message);
   const about = [
     rows.map((id) => ids.short(id)).join(' / '),
     drawing?.about(issue),
     [
       ...subjects.flatMap(({ id, type }) => (id == null ? [] : ids.short(id, type))),
-      ...either.map((id) => ids.short(id, issue.floors && 'floor')),
+      ...either.map((id) => ids.short(id, kind)),
     ]
       .filter((id) => !said.includes(id))
       .join(', '),

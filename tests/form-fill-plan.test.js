@@ -87,16 +87,47 @@ test('one kind of element is listed by itself: of every floor, or of what is nam
       ...found.groups.map(({ of, elements }) => [of.kind, of.id, elements.map(({ id }) => id)]),
     ];
   };
-  const [doorId] = door.split(':').slice(-1);
-  assert.deepEqual(await listed('doors'), [
-    'door',
-    ['floor', floor, [doorId]],
-    ['floor', upper, []],
-  ]);
+  assert.deepEqual(await listed('doors'), ['door', ['floor', floor, [door]], ['floor', upper, []]]);
   assert.deepEqual(await listed('rooms', floor), ['room', ['floor', floor, [room]]]);
   const wallIds = walls.map(({ id }) => id);
   assert.deepEqual(await listed('walls', room), ['wall', ['room', room, wallIds]]);
   assert.deepEqual(await listed('windows', walls[0].id), ['window', ['wall', walls[0].id, []]]);
+  session.dispose();
+});
+
+test('on a wall two rooms share, a door is set as the room named sees it', async () => {
+  const { run, room, walls, session } = await drawnForm();
+  const rectangle = { x: 5.2, y: 0, width: 3, height: 4 };
+  const { id: next } = await run({ command: 'add_room', rectangle });
+  const wall = walls.find(({ name }) => name === 'W2').id;
+  const { id: element } = await run({ command: 'add_door', wall, offset: 1, width: 0.8 });
+  const offset = async (from) => {
+    const { sides } = (await run({ command: 'inspect', name: element })).element;
+    return sides.find((side) => side.room === from).offset;
+  };
+  const move = { command: 'set', element, values: { door_offset: 0.5 } };
+  const asked = await run(move);
+  assert.deepEqual([asked.status, ...codes(asked)], ['refused', 'choose_side']);
+  assert.deepEqual(asked.issues[0].rooms.toSorted(), [room, next].toSorted());
+  assert.equal((await run({ ...move, room: next })).status, 'applied');
+  assert.deepEqual([await offset(next), await offset(room)], [0.5, 2.7]);
+  await run({ command: 'set_distance', element, from: 'left', length: 0.3, room });
+  assert.equal(await offset(room), 0.3);
+
+  const fields = async (more) =>
+    (await run({ command: 'inspect', what: 'fields', name: element, ...more })).fields.map(
+      ({ field }) => field
+    );
+  assert.equal((await fields()).includes('door_swing'), false);
+  assert.equal((await fields({ room })).includes('door_swing'), true);
+  const { status } = await run({ command: 'clear', element, field: 'door_swing', room });
+  assert.equal(status, 'applied');
+  for (const command of [
+    { command: 'set', values: { reference: 'A' }, room },
+    { command: 'clear', field: 'reference', room },
+    { command: 'inspect', name: element, room },
+  ])
+    assert.deepEqual(codes(await run(command)), ['unknown_argument'], JSON.stringify(command));
   session.dispose();
 });
 
@@ -107,7 +138,7 @@ test('undo takes back the last edit of the plan, whatever was answered in the fo
   const undone = await run({ command: 'undo' });
   assert.deepEqual(
     undone.removed.map(({ kind, id: door }) => [kind, door]),
-    [['door', id.split(':')[1]]]
+    [['door', id]]
   );
   assert.equal((await run({ command: 'inspect', name: 'checked' })).field.value, 2);
   assert.equal((await run({ command: 'redo' })).created[0].kind, 'door');

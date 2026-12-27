@@ -100,11 +100,11 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
     },
 
     /** What `inspect` reads of the plan: by what is asked, or by the element or the plan named. */
-    async inspect({ what, name }) {
+    async inspect({ what, name, room }) {
       if (what in LISTED_KINDS) return { listed: await listed(what, name) };
       const floorOutline = async (floor) => ({ floor: (await read({ floor })).outline });
       if (what === 'last') return { last: (await read({ what })).last };
-      if (what === 'fields') return { fields: (await read({ what, element: name })).fields };
+      if (what === 'fields') return { fields: (await read({ what, element: name, room })).fields };
       if (what === 'plan') return { plan: (await read({ what, floor: name })).plan };
       if (what !== 'floors' && name !== plan.section.name) {
         const { element } = await read({ element: name });

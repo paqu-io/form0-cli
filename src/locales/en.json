@@ -1055,15 +1055,18 @@
     "withPlan": {
       "inspect": {
         "what": "outline: the fields the form shows now. problems: what to fix before saving. last: all that the last command changed. floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers. rooms, walls, doors, windows: only those, of every floor, or of the floor, room or wall named.",
-        "name": "A field, in full, a section, a list, the building plan, or a row or an element of the plan, such as #3."
+        "name": "A field, in full, a section, a list, the building plan, or a row or an element of the plan, such as #3.",
+        "room": "With fields: the room a door or a window is seen from, such as #2, when two rooms share its wall."
       },
       "set": {
         "description": "Answers a field, or several: set notes=\"a b\" count=2. Of an element of the plan: set #3 wall_thickness 300.",
         "element": "The element of the plan, such as #3; without it, the fields are the form's.",
-        "anchor": "What stays when a wall's thickness changes: the side in this room (room_face), or the middle (midline)."
+        "anchor": "What stays when a wall's thickness changes: the side in this room (room_face), or the middle (midline).",
+        "room": "The room a door or a window is seen from, such as #2, when two rooms share its wall: its offset and the way it opens depend on it."
       },
       "clear": {
-        "element": "The element of the plan, such as #3; without it, the fields are the form's."
+        "element": "The element of the plan, such as #3; without it, the fields are the form's.",
+        "room": "The room a door or a window is seen from, such as #2, when two rooms share its wall: its offset and the way it opens depend on it."
       }
     }
   }

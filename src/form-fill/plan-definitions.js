@@ -14,6 +14,7 @@ const ELEMENT = {
   bare: true,
   description: "The element of the plan; without it, the fields are the form's.",
 };
+/** One of core's own arguments, as core describes it. */
 const given = (command, name) =>
   BUILDING_PLAN_COMMANDS.find((entry) => entry.name === command).arguments.find(
     (argument) => argument.name === name
@@ -35,13 +36,14 @@ const BOTH = {
         description:
           'What to read: a field, in full, a section, a list, the building plan, a row or an element of the plan.',
       },
+      given('inspect', 'room'),
     ],
   }),
   set: ({ arguments: takes }) => ({
     description: 'Answers a field, or several, of the form or of an element of the plan.',
-    arguments: [ELEMENT, ...takes, given('set', 'anchor')],
+    arguments: [ELEMENT, ...takes, given('set', 'anchor'), given('set', 'room')],
   }),
-  clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes] }),
+  clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes, given('set', 'room')] }),
 };
 const SHARED = new Set(['inspect', 'set', 'answer']);
 

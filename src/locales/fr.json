@@ -1055,15 +1055,18 @@
     "withPlan": {
       "inspect": {
         "what": "outline : les champs que le formulaire montre maintenant. problems : ce qu'il faut corriger avant d'enregistrer. last : tout ce que la dernière commande a changé. floors : les étages du plan. plan : un étage avec tous ses éléments. fields : ce que set accepte sur un élément, avec ses réponses. rooms, walls, doors, windows : seulement ceux-là, de tous les étages, ou de l’étage, de la pièce ou du mur indiqué.",
-        "name": "Un champ, en entier, une section, une liste, le plan, ou une ligne ou un élément du plan, comme #3."
+        "name": "Un champ, en entier, une section, une liste, le plan, ou une ligne ou un élément du plan, comme #3.",
+        "room": "Avec fields : la pièce d'où l'on voit une porte ou une fenêtre, comme #2, quand deux pièces partagent son mur."
       },
       "set": {
         "description": "Répond à un champ, ou à plusieurs : set notes=\"a b\" count=2. Pour un élément du plan : set #3 wall_thickness 300.",
         "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire.",
-        "anchor": "Ce qui reste en place quand l'épaisseur d'un mur change : le côté de cette pièce (room_face) ou le milieu (midline)."
+        "anchor": "Ce qui reste en place quand l'épaisseur d'un mur change : le côté de cette pièce (room_face) ou le milieu (midline).",
+        "room": "La pièce d'où l'on voit une porte ou une fenêtre, comme #2, quand deux pièces partagent son mur : sa distance et son sens d'ouverture en dépendent."
       },
       "clear": {
-        "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire."
+        "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire.",
+        "room": "La pièce d'où l'on voit une porte ou une fenêtre, comme #2, quand deux pièces partagent son mur : sa distance et son sens d'ouverture en dépendent."
       }
     }
   }
