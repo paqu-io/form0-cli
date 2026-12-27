@@ -1018,6 +1018,10 @@
         "cut": {
           "singular": "division",
           "plural": "divisions"
+        },
+        "row": {
+          "singular": "ligne",
+          "plural": "lignes"
         }
       }
     },
@@ -1036,6 +1040,10 @@
       "clear": {
         "element": "L'élément du plan, comme #3 ; sans lui, les champs sont ceux du formulaire.",
         "room": "La pièce d'où l'on voit une porte ou une fenêtre, comme #2, quand deux pièces partagent son mur : sa distance et son sens d'ouverture en dépendent."
+      },
+      "add_row": {
+        "description": "Ajoute une ligne à une liste et l'ouvre ; elle est dans le formulaire après save row. Une liste de ce qui est dans le plan a sa ligne tout de suite, sans rien ouvrir ni enregistrer : add row defects #2 note=\"a b\".",
+        "element": "Pour une liste du plan : l'élément dont elle est, ou la ligne qui la contient, comme #2."
       }
     }
   }

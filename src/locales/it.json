@@ -1018,6 +1018,10 @@
         "cut": {
           "singular": "divisione",
           "plural": "divisioni"
+        },
+        "row": {
+          "singular": "riga",
+          "plural": "righe"
         }
       }
     },
@@ -1036,6 +1040,10 @@
       "clear": {
         "element": "L'elemento della pianta, come #3; senza, i campi sono quelli del modulo.",
         "room": "La stanza da cui si guarda una porta o una finestra, come #2, quando due stanze ne condividono il muro: da lì dipendono la distanza e il verso di apertura."
+      },
+      "add_row": {
+        "description": "Aggiunge una riga a una lista e la apre; è nel modulo dopo save row. Una lista di ciò che è nella pianta ha subito la sua riga, senza aprire o salvare nulla: add row defects #2 note=\"a b\".",
+        "element": "Per una lista della pianta: l'elemento di cui è, o la riga che la contiene, come #2."
       }
     }
   }

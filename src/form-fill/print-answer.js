@@ -29,7 +29,8 @@ const appeared =
     return about ? `${name} (${about})` : name;
   };
 
-const rowName = (ids, { list, id }) => `${colors.label(list)} ${colors.code(ids.short(id))}`;
+const rowName = (ids, { list, id }) =>
+  `${colors.label(list)} ${colors.code(ids.row({ list, id }))}`;
 const answersLine = (answers) => Object.values(answers).map(shownValue).join(', ');
 
 function outlineLines({ form, row, list, label: listLabel, parts }, ids, drawing) {
@@ -87,7 +88,8 @@ const rowLines = ({ list, label, rows }, ids) => [
   ...(rows.length ? [] : [`    ${colors.textMuted(say('noRows'))}`]),
   ...rows.map(({ id, within = [], open, answers }) => {
     // A row without an id can be read, but no command can name it.
-    const name = id == null ? '-' : [...within, id].map(ids.short).join(' / ');
+    const outer = within.map((one) => ids.short(one));
+    const name = id == null ? '-' : [...outer, ids.row({ list, id })].join(' / ');
     const about = open ? `  (${colors.warning(say('isOpen'))})` : '';
     return `    ${colors.code(name)}  ${answersLine(answers)}${about}`;
   }),

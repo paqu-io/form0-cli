@@ -5,7 +5,8 @@
  */
 const LONG = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 
-export function createShortIds() {
+/** @param {Map<string, object>} [planLists] `readFormPlan`'s `lists`: their rows are elements of it */
+export function createShortIds(planLists = new Map()) {
   const ids = [];
   const kinds = new Map();
   const one = (id) => {
@@ -24,6 +25,8 @@ export function createShortIds() {
      * @returns {string}
      */
     short,
+    /** A row, of the form or in a list of the plan. */
+    row: ({ id, list }) => short(id, planLists.has(list) ? list : undefined),
     /** @param {string} typed `#3` or `#3:#9` @returns {string | number | undefined} */
     long(typed) {
       if (!typed.includes(':')) return longOf(typed);

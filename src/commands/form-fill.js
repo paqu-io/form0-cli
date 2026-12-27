@@ -77,7 +77,7 @@ export async function formFillCommand(schemaPath, options = {}) {
 
   const { form, plan, now, open, run, hasUnsavedChanges } = commands;
   const definitions = typedDefinitions(commands.definitions);
-  const ids = createShortIds();
+  const ids = createShortIds(plan?.lists);
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
     definitions,
@@ -85,7 +85,8 @@ export async function formFillCommand(schemaPath, options = {}) {
     idOf: ids.long,
     isRow: (short) => rowOf(short) !== undefined,
     kindOf: (short) => rowOf(short)?.list ?? ids.kindOf(short),
-    isName: (word) => [form.fields, form.sections, form.lists].some((names) => names.has(word)),
+    isName: (word) =>
+      [form.fields, form.sections, form.lists, plan?.lists].some((names) => names?.has(word)),
     plan: plan && createPlanReader(plan),
   };
   const drawing = plan && createPlanPrinter(plan, ids);

@@ -1018,6 +1018,10 @@
         "cut": {
           "singular": "split",
           "plural": "splits"
+        },
+        "row": {
+          "singular": "row",
+          "plural": "rows"
         }
       }
     },
@@ -1036,6 +1040,10 @@
       "clear": {
         "element": "The element of the plan, such as #3; without it, the fields are the form's.",
         "room": "The room a door or a window is seen from, such as #2, when two rooms share its wall: its offset and the way it opens depend on it."
+      },
+      "add_row": {
+        "description": "Adds a row to a list and opens it; it is in the form after save row. A list of what is in the plan has its row at once, with nothing to open or save: add row defects #2 note=\"a b\".",
+        "element": "For a list in the plan: the element it is of, or the row it is in, such as #2."
       }
     }
   }

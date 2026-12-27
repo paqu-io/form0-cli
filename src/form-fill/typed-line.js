@@ -128,11 +128,15 @@ export function readTypedLine(line, options) {
   function fromId(rest, takes) {
     const [, word, id] = KIND_AND_ID.exec(rest) ?? [];
     const kind = id && kindOf(id);
-    const isOwnField = takes.some(({ type }) => type === 'values') && typeOf(word);
-    if (!kind || isOwnField || !takes.some(({ type }) => TAKES_ID.has(type))) return rest;
+    const isOwnField =
+      takes.some(({ type }) => type === 'values') && typeOf(word) && !plan?.hasList(command.list);
+    // `add row defects #2`: the list it must have comes first.
+    const comesFirst = takes[0]?.required && !TAKES_ID.has(takes[0].type);
+    if (!kind || isOwnField || comesFirst || !takes.some(({ type }) => TAKES_ID.has(type)))
+      return rest;
     const named = word.replace(/\s+/, ' ');
     let fits = KIND_WORDS[named]?.includes(kind) ?? (isName(word) ? word === kind : null);
-    if (word === 'row') fits = isRow(id);
+    if (word === 'row') fits = isRow(id) || isName(kind);
     if (fits === null) return rest;
     if (!fits) {
       const told = isRow(id) ? kind : kindName(kind);

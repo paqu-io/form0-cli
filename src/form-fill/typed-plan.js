@@ -57,6 +57,8 @@ export function createPlanReader(plan) {
   };
 
   return {
+    /** Whether a list is of what is in the plan. */
+    hasList: (name) => plan.lists.has(name),
     reads: (type) => Object.hasOwn(READ, type),
     /** An argument at the start of `rest`; what is no length goes as typed, for core to refuse. */
     argument({ type }, rest) {

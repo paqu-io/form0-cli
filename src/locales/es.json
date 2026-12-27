@@ -1018,6 +1018,10 @@
         "cut": {
           "singular": "división",
           "plural": "divisiones"
+        },
+        "row": {
+          "singular": "fila",
+          "plural": "filas"
         }
       }
     },
@@ -1036,6 +1040,10 @@
       "clear": {
         "element": "El elemento del plano, como #3; sin él, los campos son los del formulario.",
         "room": "La habitación desde la que se ve una puerta o una ventana, como #2, cuando dos comparten su muro: de ella dependen su distancia y cómo se abre."
+      },
+      "add_row": {
+        "description": "Añade una fila a una lista y la abre; está en el formulario después de save row. Una lista de lo que hay en el plano tiene su fila enseguida, sin abrir ni guardar nada: add row defects #2 note=\"a b\".",
+        "element": "Para una lista del plano: el elemento del que es, o la fila que la contiene, como #2."
       }
     }
   }

@@ -13,7 +13,7 @@ const TYPED = {
   inspect: { what: { bare: true, givesWay: PLAN_LISTS }, name: { bare: true } },
   set: { element: { bare: true } },
   clear: { element: { bare: true } },
-  add_row: { values: { bare: true } },
+  add_row: { element: { bare: true }, values: { bare: true } },
   answer: { text: { bare: true, rest: true } },
   save: { to: { bare: true }, draft: { asWord: true } },
   add_column: { room: { bare: true } },

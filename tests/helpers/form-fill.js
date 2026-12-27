@@ -122,11 +122,28 @@ export async function formByCommands(
   return { ...commands, session, written };
 }
 
-/** The same with a building plan, `drawing`. */
-export const surveyWithPlan = () => {
+/** The same with a building plan, `drawing`; `more`: what its author adds to it (`node_overrides`). */
+export const surveyWithPlan = (more = {}) => {
   const schema = surveyWithRooms();
-  schema.form.elements.push(field('BuildingPlanSection', 'drawing', { label: 'Drawing' }));
+  schema.form.elements.push(field('BuildingPlanSection', 'drawing', { label: 'Drawing', ...more }));
   return schema;
+};
+
+/** With a list of defects on each room of the plan, and the photos of each defect. */
+export const surveyWithDefects = () => {
+  const photos = field('RepeatableSection', 'shots', {
+    label: 'Shots',
+    elements: [field('TextField', 'shot_note')],
+  });
+  const defects = field('RepeatableSection', 'defects', {
+    label: 'Defects',
+    elements: [
+      field('TextField', 'defect_note', { required: true, label: 'What is wrong' }),
+      field('NumericField', 'defect_size', { min: 0, max: 10, format: 'integer' }),
+      photos,
+    ],
+  });
+  return surveyWithPlan({ node_overrides: { rooms: { extra_elements: [defects] } } });
 };
 
 export const FLOOR = Object.freeze({
@@ -138,8 +155,8 @@ export const FLOOR = Object.freeze({
 });
 
 /** `formByCommands` with a floor and a room of 5 × 4 m drawn, and nothing left to fix. */
-export async function drawnForm() {
-  const form = await formByCommands(surveyWithPlan());
+export async function drawnForm(schema = surveyWithPlan()) {
+  const form = await formByCommands(schema);
   await form.open();
   await form.run({ command: 'set', values: { reference: '1' } });
   const { id: floor } = await form.run({ command: 'add_floor', values: FLOOR });

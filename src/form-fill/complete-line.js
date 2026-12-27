@@ -40,7 +40,8 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
   const isOwnField = words[0] === 'set' && form.fields.has(words[1]);
   // `move wall` is a command of its own, `move column` isn't.
   const isCommand = names.some((parts) => parts.join(' ') === words.slice(0, 2).join(' '));
-  const kinds = plan && !isOwnField && !isCommand ? KIND_WORDS[words[1]] : null;
+  const kindsOf = (word) => KIND_WORDS[word] ?? (plan.lists.has(word) ? [word] : null);
+  const kinds = plan && !isOwnField && !isCommand ? kindsOf(words[1]) : null;
   if (kinds && ['inspect', 'set', 'clear', 'remove', 'move'].includes(words[0])) {
     // `remove door`, then which one; after that as without the word.
     if (words.length === 2) return offer(ids.ofKinds(kinds).map(more));
@@ -70,9 +71,12 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     );
   if (command === 'add' && !rest.length) {
     const here = open.at(-1)?.list ?? null;
-    return offer(
-      [...form.lists.values()].flatMap(({ name, list }) => (list === here ? more(name) : []))
-    );
+    const own = [...form.lists.values()].filter(({ list }) => list === here);
+    return offer([...own.map(({ name }) => name), ...(plan?.lists.keys() ?? [])].map(more));
+  }
+  if (command === 'add' && !form.lists.has(rest[0]) && plan?.lists.has(rest[0])) {
+    if (rest.length === 1) return offer(ids.ofKinds(plan.lists.get(rest[0]).on).map(more));
+    return offer(plan.fieldsOf(rest[0]).map((name) => `${name}=`));
   }
   if (command === 'add') {
     const own = [...form.fields.values()].filter(({ list }) => list === rest[0]);
@@ -102,6 +106,6 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
     ...form.lists.keys(),
     ...reached(form.fields),
     ...closed,
-    ...(plan ? [plan.section.name, ...elements] : []),
+    ...(plan ? [plan.section.name, ...plan.lists.keys(), ...elements] : []),
   ]);
 }

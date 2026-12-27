@@ -13,6 +13,7 @@ const LISTS = {
   columns: 'column',
   beams: 'beam',
   cuts: 'cut',
+  rows: 'row',
 };
 const word = (key, params) => t(`formFill.plan.${key}`, params);
 const counted = (kind, count) => `${count} ${kindName(kind, count)}`;
@@ -20,7 +21,8 @@ const counted = (kind, count) => `${count} ${kindName(kind, count)}`;
 /** The entries by kind, in the order they came. */
 function byKind(entries) {
   const kinds = new Map();
-  for (const entry of entries) kinds.set(entry.kind, [...(kinds.get(entry.kind) ?? []), entry]);
+  for (const entry of entries)
+    kinds.set(kindOf(entry), [...(kinds.get(kindOf(entry)) ?? []), entry]);
   return [...kinds];
 }
 
@@ -114,7 +116,12 @@ export function createPlanPrinter(plan, ids) {
     ],
   };
   ABOUT.free_wall = ABOUT.wall;
-  const about = (element, kind) => ABOUT[kind](element).filter(Boolean).join(', ');
+  /** A row in a list its author added: what it is on, and its answers. */
+  const aboutRow = ({ within = [], answers }) => [
+    within.length ? word('on', { wall: ids.short(within.at(-1)) }) : '',
+    ...Object.values(answers).map(shownValue),
+  ];
+  const about = (element, kind) => (ABOUT[kind] ?? aboutRow)(element).filter(Boolean).join(', ');
   const line = (element, kind) =>
     `${named(element, kind)}  ${colors.textMuted(about(element, kind))}`;
   /** In a list of `kind`: a free wall among a room's walls is said to be one. */
@@ -132,6 +139,13 @@ export function createPlanPrinter(plan, ids) {
           ]
         : []
     );
+  /** Those an element has, rows or not. */
+  const ownLists = ({ lists: all = [] }) =>
+    all.flatMap(({ list, label, rows }) => [
+      `  ${colors.fieldSection(label)} ${colors.textMuted(list)}`,
+      ...(rows.length ? [] : [`    ${colors.textMuted(say('noRows'))}`]),
+      ...rows.map((row) => `    ${line(row, list)}`),
+    ]);
   const title = (element, kind) => `${colors.header(kindName(kind))} ${line(element, kind)}`;
 
   function difference({ field, wall, count, ...values }, kind) {
@@ -207,7 +221,8 @@ export function createPlanPrinter(plan, ids) {
         ];
       }
       if (whole) return [title(whole, 'floor'), ...lists(whole, '  ')];
-      if (element) return [title(element, element.kind), ...lists(element, '  ')];
+      if (element)
+        return [title(element, kindOf(element)), ...lists(element, '  '), ...ownLists(element)];
       const width = Math.max(0, ...fields.map(({ field }) => field.length));
       return fields.map((field) => fieldLine(field, width));
     },
