@@ -874,7 +874,7 @@
       },
       "noRows": "No rows yet.",
       "isOpen": "open",
-      "created": "New: {row}",
+      "created": "Added: {row}",
       "removed": "Removed: {row}",
       "rowSaved": "{row} is in the form now; save puts it in the file.",
       "rowInRow": "{row} is in {outer} now, which is still open.",

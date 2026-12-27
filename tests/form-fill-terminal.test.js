@@ -90,7 +90,7 @@ test('rows are typed by their short id, and the prompt says which one is open', 
       'set reference A',
       `save ${at('a.json')}`,
     ]);
-    assert.match(printed, /New: rooms #1/);
+    assert.match(printed, /Added: rooms #1/);
     assert.match(printed, /rooms #1 \/ cracks #2> set width 2\.5\n/);
     assert.match(printed, /cracks #2 is in rooms #1 now, which is still open/);
     assert.match(printed, /rooms #1 is in the form now/);

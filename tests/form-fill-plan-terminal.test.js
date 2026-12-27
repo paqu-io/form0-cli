@@ -54,11 +54,11 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
     await formFillCommand(at('form.json'), { input, output });
     const text = stripVTControlCharacters(printed);
     for (const said of [
-      'New: floor #1 Ground floor',
+      'Added: floor #1 Ground floor',
       '! floor_exterior_wall_thickness is required.  floor #1 Ground floor  Exterior',
       'floor_interior_wall_thickness: none → 200 mm',
-      'New: walls #3 W1, #4 W2, #5 W3, #6 W4',
-      'New: door #7 Door 1',
+      'Added: walls #3 W1, #4 W2, #5 W3, #6 W4',
+      'Added: door #7 Door 1',
       'room #2 Kitchen: width: 5 m → 5.5 m, room_area: 20 m² → 22 m², corners',
       '#3 W1  5.5 m, 300 mm, height 3 m, (0, 0) → (5.5, 0)',
       '#7 Door 1  0.9 × 2 m, 1 m from the left end of #3',

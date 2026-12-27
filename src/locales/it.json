@@ -874,7 +874,7 @@
       },
       "noRows": "Ancora nessuna riga.",
       "isOpen": "aperta",
-      "created": "Nuova: {row}",
+      "created": "Aggiunta: {row}",
       "removed": "Rimossa: {row}",
       "rowSaved": "{row} è ora nel modulo; save la mette nel file.",
       "rowInRow": "{row} è ora in {outer}, che è ancora aperta.",

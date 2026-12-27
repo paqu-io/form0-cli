@@ -874,7 +874,7 @@
       },
       "noRows": "Pas encore de lignes.",
       "isOpen": "ouverte",
-      "created": "Nouvelle : {row}",
+      "created": "Ajoutée : {row}",
       "removed": "Supprimée : {row}",
       "rowSaved": "{row} est maintenant dans le formulaire ; save la met dans le fichier.",
       "rowInRow": "{row} est maintenant dans {outer}, qui est encore ouverte.",

@@ -874,7 +874,7 @@
       },
       "noRows": "Todavía no hay filas.",
       "isOpen": "abierta",
-      "created": "Nueva: {row}",
+      "created": "Añadida: {row}",
       "removed": "Eliminada: {row}",
       "rowSaved": "{row} ya está en el formulario; save la guarda en el archivo.",
       "rowInRow": "{row} ya está en {outer}, que sigue abierta.",
