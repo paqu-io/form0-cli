@@ -24,12 +24,20 @@ export async function readRecordFile(file, form) {
   return record;
 }
 
+/** What `save` takes for a file, as form0-core's definitions say what a command takes. */
+const TO = {
+  name: 'to',
+  type: 'text',
+  description:
+    'A new file. Not needed after --open or an earlier save: the same file is saved again.',
+};
+
 /** Unfinished work: saved as such, or as the browser keeps it. */
 const isDraft = ({ draft, form_values: answers }) => draft === true || !answers;
 
 /**
  * Where a session's record goes: to the file it was opened from or last saved to, or to a new one.
- * No other file is ever written over, nor a finished record by a draft.
+ * No other file is ever written over, nor a finished record by a draft. The commands' `store`.
  * @param {string | null} [opened] the file the record came from
  * @param {object | null} [record] what was in it
  */
@@ -37,8 +45,9 @@ export function createRecordFiles(opened = null, record = null) {
   let own = opened && path.resolve(opened);
   let isFinished = record !== null && !isDraft(record);
   return {
+    takes: [TO],
     /** @throws a refusal: no file is known, or what is in it would be lost */
-    async place(to, { draft = false } = {}) {
+    async place({ to, draft = false } = {}) {
       const isNamed = to != null && to !== '';
       if (!isNamed && !own) {
         const command = draft ? 'save --draft draft.json' : 'save record.json';
@@ -51,7 +60,7 @@ export function createRecordFiles(opened = null, record = null) {
         throw refusal(formIssue('finished_record', { file: to || path.basename(file) }, { file }));
       return file;
     },
-    async write(file, record) {
+    async write(record, file) {
       const text = `${JSON.stringify(record, null, 2)}\n`;
       const beside = `${file}.${randomUUID()}.tmp`;
       try {

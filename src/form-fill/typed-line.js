@@ -5,7 +5,7 @@ import { typedAnswer } from './typed-answers.js';
 import { FLAG, nextPairs, nextWord, startsPair, unquoted, yesNo } from './typed-words.js';
 
 /**
- * A typed line as a command, plain data, by the commands' own definitions (`definitions.js`):
+ * A typed line as a command, plain data, by the commands' definitions (`typed-definitions.js`):
  *
  *   set survey_reference 0012          one answer: the rest of the line, as it is
  *   set rooms_checked=2 notes="a b"    several
@@ -86,7 +86,7 @@ function canBe({ type, choices, givesWay = [] }, word, isName) {
 /**
  * @param {string} line
  * @param {object} options
- * @param {object[]} options.definitions the commands there are
+ * @param {object[]} options.definitions the commands there are, as `typedDefinitions` gives them
  * @param {(field: string) => string | undefined} options.typeOf a field's type, by its name
  * @param {(short: string) => string | number | undefined} options.idOf the real id of `#3`
  * @param {(short: string) => boolean} [options.isRow] whether `#3` is a row of the form

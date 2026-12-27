@@ -109,7 +109,7 @@ test('no other file is written over', () =>
     assert.equal(await readFile(at('b.json'), 'utf8'), 'mine');
     assert.equal(await code(createRecordFiles().place()), 'no_file');
     const files = createRecordFiles();
-    assert.equal(await code(files.write(at('none/c.json'), {})), 'cannot_write');
+    assert.equal(await code(files.write({}, at('none/c.json'))), 'cannot_write');
     assert.equal(await code(files.place()), 'no_file');
   }));
 

@@ -1,15 +1,5 @@
 import { tn } from '../utils/i18n.js';
 
-/** The kinds of the plan's elements that `inspect` lists by themselves: `inspect doors`. */
-export const LISTED_KINDS = Object.freeze({
-  rooms: 'room',
-  walls: 'wall',
-  doors: 'door',
-  windows: 'window',
-  columns: 'column',
-  beams: 'beam',
-});
-
 /** What an element's id can have before it, as the answers show it: `door #7`, `free wall #8`. */
 export const KIND_WORDS = Object.freeze({
   floor: ['floor'],

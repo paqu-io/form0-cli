@@ -1,15 +1,19 @@
 import { createInterface } from 'node:readline';
 import fs from 'fs-extra';
-import { expandBuildingPlanSchema, validateSchema } from 'form0-core';
+import {
+  createFormCommands,
+  createFormSession,
+  expandBuildingPlanSchema,
+  validateSchema,
+} from 'form0-core';
 import { completeLine } from '../form-fill/complete-line.js';
-import { createFormCommands } from '../form-fill/form-commands.js';
-import { createFormSession } from '../form-fill/form-session.js';
 import { helpText } from '../form-fill/help-text.js';
 import { answerJsonLines, jsonLine } from '../form-fill/json-lines.js';
 import { printedAnswer } from '../form-fill/print-answer.js';
 import { createPlanPrinter } from '../form-fill/print-plan.js';
 import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
 import { createShortIds } from '../form-fill/short-ids.js';
+import { typedDefinitions } from '../form-fill/typed-definitions.js';
 import { readTypedLine } from '../form-fill/typed-line.js';
 import { createPlanReader } from '../form-fill/typed-plan.js';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
@@ -30,9 +34,10 @@ async function openForm(schemaPath, recordPath) {
   validateSchema(authored.form);
   const { schema } = expandBuildingPlanSchema(authored);
   const record = recordPath ? await readRecordFile(recordPath, schema.form) : null;
-  const session = await createFormSession({ schema, record, locale: getLocale() });
-  const files = createRecordFiles(recordPath, record);
-  const commands = createFormCommands({ schema, session, files });
+  const locale = getLocale();
+  const session = await createFormSession({ schema, record, locale });
+  const store = createRecordFiles(recordPath, record);
+  const commands = createFormCommands({ schema, session, store, locale });
   return { authored, session, commands };
 }
 
@@ -70,7 +75,8 @@ export async function formFillCommand(schemaPath, options = {}) {
     return;
   }
 
-  const { definitions, form, plan, now, open, run, hasUnsavedChanges } = commands;
+  const { form, plan, now, open, run, hasUnsavedChanges } = commands;
+  const definitions = typedDefinitions(commands.definitions);
   const ids = createShortIds();
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
@@ -116,7 +122,7 @@ export async function formFillCommand(schemaPath, options = {}) {
     terminal = createInterface({
       input,
       output: input.isTTY ? output : undefined,
-      completer: (line) => completeLine(line, commands, ids),
+      completer: (line) => completeLine(line, { ...commands, definitions }, ids),
       history,
     });
     let ended = false;

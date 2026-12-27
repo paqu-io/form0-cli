@@ -1,23 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expandBuildingPlanSchema } from 'form0-core';
-import { readFormFields } from '../src/form-fill/form-fields.js';
-import { readFormPlan } from '../src/form-fill/form-plan.js';
-import { commandsFor } from '../src/form-fill/plan-definitions.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
+import { typedDefinitions } from '../src/form-fill/typed-definitions.js';
 import { readTypedLine } from '../src/form-fill/typed-line.js';
 import { createPlanReader } from '../src/form-fill/typed-plan.js';
 import { setLocale } from '../src/utils/i18n.js';
-import { surveyWithPlan } from './helpers/form-fill.js';
+import { formByCommands, surveyWithPlan } from './helpers/form-fill.js';
 
 // The plan's commands as people type them: lengths in the form's units, places and elements.
 
 setLocale('en');
-function reader(measurementSystem, types = {}, names = Object.keys(types)) {
+async function reader(measurementSystem, types = {}, names = Object.keys(types)) {
   const authored = surveyWithPlan();
   authored.form.measurement_system = measurementSystem;
-  const { schema } = expandBuildingPlanSchema(authored);
-  const plan = readFormPlan(schema, readFormFields(schema.form).plan);
+  const { plan, definitions, session } = await formByCommands(authored);
+  session.dispose();
   const ids = createShortIds();
   const kinds = {
     row: 'cracks',
@@ -28,7 +25,7 @@ function reader(measurementSystem, types = {}, names = Object.keys(types)) {
   };
   Object.entries(kinds).forEach(([id, kind]) => ids.short(id, kind));
   const reading = {
-    definitions: commandsFor(plan),
+    definitions: typedDefinitions(definitions),
     typeOf: (name) => types[name],
     idOf: ids.long,
     isRow: (short) => ids.long(short) === 'row',
@@ -44,9 +41,9 @@ function reader(measurementSystem, types = {}, names = Object.keys(types)) {
     }
   };
 }
-const read = reader('si');
+const read = await reader('si');
 
-test('a bare number is in the unit the form shows, and any other is as it is written', () => {
+test('a bare number is in the unit the form shows, and any other is as it is written', async () => {
   const wall = { command: 'move_wall', wall: 'wall' };
   const by = (line) => read(line).by;
   assert.deepEqual(read('move wall #2 0.5'), { ...wall, by: '0.5 m' });
@@ -68,7 +65,7 @@ test('a bare number is in the unit the form shows, and any other is as it is wri
     wall_height: '3 m',
     wall_label: 'A 1',
   });
-  const imperial = reader('imperial');
+  const imperial = await reader('imperial');
   assert.equal(imperial('move wall #2 1').by, '1 ft');
   assert.deepEqual(answers('set #2 wall_thickness 8', imperial), { wall_thickness: '8 in' });
   assert.deepEqual(answers('set #1 floor_upper_number 2', imperial), { floor_upper_number: 2 });
@@ -168,7 +165,7 @@ test('a free wall is moved as a column is, whatever is typed before its id', () 
   assert.equal(read('remove free wall #2'), 'other_kind');
 });
 
-test('an id goes to the form or the plan by what it is of', () => {
+test('an id goes to the form or the plan by what it is of', async () => {
   assert.deepEqual(read('remove #1'), { command: 'remove_row', row: 'row' });
   assert.deepEqual(read('remove #2'), { command: 'remove', element: 'wall' });
   assert.deepEqual(read('open #2'), { command: 'open_row', row: 'wall' });
@@ -199,7 +196,7 @@ test('an id goes to the form or the plan by what it is of', () => {
     anchor: 'midline',
   });
   // A field of the form's own keeps its name, and its text to the end of the line.
-  const own = reader('si', { length: 'NumericField', notes: 'TextField' });
+  const own = await reader('si', { length: 'NumericField', notes: 'TextField' });
   assert.deepEqual(own('set length 3'), { command: 'set', values: { length: 3 } });
   assert.deepEqual(own('set length #2 3'), {
     command: 'set_length',
@@ -209,7 +206,7 @@ test('an id goes to the form or the plan by what it is of', () => {
   assert.deepEqual(own('set notes a --anchor b').values, { notes: 'a --anchor b' });
 });
 
-test('what an id is of can be typed before it, as the answers show it', () => {
+test('what an id is of can be typed before it, as the answers show it', async () => {
   assert.deepEqual(read('remove door #3'), { command: 'remove', element: 'door' });
   assert.deepEqual(read('remove cracks #1'), { command: 'remove_row', row: 'row' });
   assert.deepEqual(read('remove row #1'), { command: 'remove_row', row: 'row' });
@@ -223,15 +220,15 @@ test('what an id is of can be typed before it, as the answers show it', () => {
   for (const line of ['remove door #2', 'remove cracks #2', 'remove wall #1', 'inspect row #2'])
     assert.equal(read(line), 'other_kind', line);
   // The answer to a field of that name, as any other text.
-  const own = reader('si', { wall: 'TextField', notes: 'TextField' });
+  const own = await reader('si', { wall: 'TextField', notes: 'TextField' });
   assert.deepEqual(own('set wall #2').values, { wall: '#2' });
   assert.deepEqual(own('set notes wall #2').values, { notes: 'wall #2' });
 });
 
-test('inspect lists a kind, unless the form has a name like it', () => {
+test('inspect lists a kind, unless the form has a name like it', async () => {
   assert.deepEqual(read('inspect doors'), { command: 'inspect', what: 'doors' });
   assert.deepEqual(read('inspect doors #2'), { command: 'inspect', what: 'doors', name: 'wall' });
-  const own = reader('si', {}, ['doors']);
+  const own = await reader('si', {}, ['doors']);
   assert.deepEqual(own('inspect doors'), { command: 'inspect', name: 'doors' });
   assert.deepEqual(own('inspect --what doors'), { command: 'inspect', what: 'doors' });
   assert.deepEqual(own('inspect plan'), { command: 'inspect', what: 'plan' });

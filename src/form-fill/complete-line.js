@@ -1,6 +1,7 @@
 import { completePlan, planFieldChoices } from './complete-plan.js';
-import { KIND_WORDS, LISTED_KINDS } from './plan-kinds.js';
+import { KIND_WORDS } from './plan-kinds.js';
 import { isShortId } from './short-ids.js';
+import { PLAN_LISTS } from './typed-definitions.js';
 
 const more = (name) => `${name} `;
 
@@ -81,7 +82,8 @@ export function completeLine(line, { definitions, form, plan, question, now }, i
   if (command === 'inspect' && !rest.length && plan) {
     if (['fields', 'problems'].includes(second)) return offer(elements);
     if (second === 'plan') return offer(ids.ofKinds(['floor']));
-    if (LISTED_KINDS[second]) return offer(ids.ofKinds(['floor', 'room']));
+    if (second !== 'floors' && PLAN_LISTS.includes(second))
+      return offer(ids.ofKinds(['floor', 'room']));
   }
   if (second) return [[], typing];
   if (command === 'save') {

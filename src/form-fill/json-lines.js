@@ -1,6 +1,5 @@
 import { createInterface } from 'node:readline';
-import { argumentIssues } from './check-command.js';
-import { describedCommands } from './described-commands.js';
+import { describeFormCommands } from 'form0-core';
 import { formIssue } from './refusals.js';
 
 /** The commands about the conversation, beside those of the form. */
@@ -16,7 +15,7 @@ const EXIT = {
   arguments: [],
 };
 
-/** What every answer of `form-commands.js` has, mostly with nothing in it. */
+/** What every answer of `createFormCommands` has, mostly with nothing in it. */
 const STANDING = new Set([
   'command',
   'created',
@@ -70,14 +69,14 @@ export const jsonLine = (answer) => `${JSON.stringify(shortAnswer(answer))}\n`;
  * @returns {Promise<boolean>} whether all that was changed is saved
  */
 export async function answerJsonLines(commands, { input, output }) {
-  const { definitions, open, run, tell, hasUnsavedChanges } = commands;
+  const { definitions, open, run, tell, check, hasUnsavedChanges } = commands;
   const all = [...definitions, HELP, EXIT];
   const say = (answer) => output.write(jsonLine(answer));
 
   function help(command) {
     const { name } = command;
     const asked = name == null ? all : all.filter((definition) => definition.name === name);
-    if (asked.length) return tell(command, 'unchanged', describedCommands(asked));
+    if (asked.length) return tell(command, 'unchanged', describeFormCommands(asked));
     const more = { commands: all.map((definition) => definition.name) };
     return tell(command, 'refused', {
       issues: [formIssue('unknown_command', { command: name }, more)],
@@ -92,7 +91,7 @@ export async function answerJsonLines(commands, { input, output }) {
       if (!line.trim()) continue;
       const { command, issue } = readLine(line);
       const own = [HELP, EXIT].find(({ name }) => name === command?.command);
-      const issues = issue ? [issue] : own ? argumentIssues(own, command) : [];
+      const issues = issue ? [issue] : own ? check(own, command) : [];
       if (issues.length) say(await tell(command, 'refused', { issues }));
       else if (own === EXIT) break;
       else say(await (own ? help(command) : run(command)));

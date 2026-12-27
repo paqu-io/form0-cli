@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORM_COMMANDS } from '../src/form-fill/definitions.js';
+import { FORM_COMMANDS } from 'form0-core';
+import { createRecordFiles } from '../src/form-fill/record-file.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
+import { typedDefinitions } from '../src/form-fill/typed-definitions.js';
 import { readTypedLine } from '../src/form-fill/typed-line.js';
 import { completeLine } from '../src/form-fill/complete-line.js';
 import { setLocale } from '../src/utils/i18n.js';
@@ -11,13 +13,19 @@ import { formByCommands, surveyWithRooms } from './helpers/form-fill.js';
 // A typed line as the command it is, plain data.
 
 setLocale('en');
+const [TO] = createRecordFiles().takes;
+const COMMANDS = FORM_COMMANDS.map((definition) =>
+  definition.name === 'save'
+    ? { ...definition, arguments: [TO, ...definition.arguments] }
+    : definition
+);
 const TYPES = { count: 'NumericField', notes: 'TextField', areas: 'MultiChoiceField' };
 const ids = createShortIds();
 ids.short('a-1');
 ids.short(7);
 const read = (line) =>
   readTypedLine(line, {
-    definitions: FORM_COMMANDS,
+    definitions: typedDefinitions(COMMANDS),
     typeOf: (name) => TYPES[name],
     idOf: ids.long,
   });
@@ -146,7 +154,7 @@ test('the four languages have the same texts, and every command is described', (
   const english = flat(texts('en'));
   for (const locale of ['es', 'fr', 'it']) assert.deepEqual(flat(texts(locale)), english, locale);
   const { commands } = texts('en');
-  for (const { name, arguments: takes } of FORM_COMMANDS)
+  for (const { name, arguments: takes } of COMMANDS)
     for (const key of ['description', ...takes.map((argument) => argument.name)])
       assert.ok(commands[name][key], `${name}.${key}`);
 });

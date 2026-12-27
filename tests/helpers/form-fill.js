@@ -1,6 +1,9 @@
-import { FIELD_SPECS, expandBuildingPlanSchema } from 'form0-core';
-import { createFormCommands } from '../../src/form-fill/form-commands.js';
-import { createFormSession } from '../../src/form-fill/form-session.js';
+import {
+  FIELD_SPECS,
+  createFormCommands,
+  createFormSession,
+  expandBuildingPlanSchema,
+} from 'form0-core';
 import { auditField } from '../fixtures/consumer-compatibility.js';
 
 const field = (type, name, more) => auditField(FIELD_SPECS, type, name, more);
@@ -103,15 +106,19 @@ export const surveyWithRooms = () => {
 };
 
 /** The commands on a form just opened; `written` has what was saved, by file. */
-export async function formByCommands(authored = surveySchema(), { record = null } = {}) {
+export async function formByCommands(
+  authored = surveySchema(),
+  { record = null, locale = 'en' } = {}
+) {
   const { schema } = expandBuildingPlanSchema(authored);
-  const session = await createFormSession({ schema, record, locale: 'en' });
+  const session = await createFormSession({ schema, record, locale });
   const written = new Map();
-  const files = {
-    place: async (to = 'record.json') => to,
-    write: async (file, saved) => void written.set(file, saved),
+  const store = {
+    takes: [{ name: 'to', type: 'text', description: 'A name for the record.' }],
+    place: ({ to = 'record.json' }) => to,
+    write: async (saved, name) => void written.set(name, saved),
   };
-  const commands = createFormCommands({ schema, session, files });
+  const commands = createFormCommands({ schema, session, store, locale });
   return { ...commands, session, written };
 }
 

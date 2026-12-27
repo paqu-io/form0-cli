@@ -4,9 +4,6 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { formFillCommand } from '../src/commands/form-fill.js';
-import { FORM_COMMANDS } from '../src/form-fill/definitions.js';
-import { describedCommands } from '../src/form-fill/described-commands.js';
-import { commandsFor } from '../src/form-fill/plan-definitions.js';
 import { setLocale } from '../src/utils/i18n.js';
 import { FLOOR, surveySchema, surveyWithPlan, surveyWithRooms } from './helpers/form-fill.js';
 import { inFolder, readJson, startScript } from './helpers/json-lines.js';
@@ -157,18 +154,6 @@ test('help gives every command as data, with what it takes and how that is writt
     assert.deepEqual(Object.keys(one.types), ['text', 'yesNo']);
     await end();
   }));
-
-test('every command and all it takes is described, without what is only about typing', () => {
-  const shown = ['name', 'type', 'description', 'required', 'choices', 'words', 'min', 'above'];
-  for (const definitions of [FORM_COMMANDS, commandsFor({})])
-    for (const { name, description, arguments: takes } of describedCommands(definitions).commands) {
-      assert(description, name);
-      for (const argument of takes) {
-        assert(argument.description, `${name} ${argument.name}`);
-        for (const key of Object.keys(argument)) assert(shown.includes(key), key);
-      }
-    }
-});
 
 const PATIENCE = { timeout: 20_000 };
 test('the program writes only JSON, and ends at exit though its input stays open', PATIENCE, () =>

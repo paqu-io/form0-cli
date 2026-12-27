@@ -130,7 +130,8 @@ const issueLine = (ids, drawing) => (issue) => {
   const { floors, rooms } = issue;
   const either = issue.ids ?? floors ?? rooms ?? [];
   const kind = (floors && 'floor') ?? (rooms && 'room');
-  const said = ids.inText(message);
+  const seeHelp = code === 'unknown_command' ? ` ${say('seeHelp')}` : '';
+  const said = `${ids.inText(message)}${seeHelp}`;
   const about = [
     rows.map((id) => ids.short(id)).join(' / '),
     drawing?.about(issue),
