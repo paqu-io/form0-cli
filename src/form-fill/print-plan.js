@@ -99,6 +99,7 @@ export function createPlanPrinter(plan, ids) {
       column.position ? word('at', { place: place(column.position) }) : '',
     ],
     beam: (beam) => [
+      size([beam.length], 'length'),
       size([beam.width, beam.depth], 'width', 'beam'),
       beam.start ? `${place(beam.start)} → ${place(beam.end)}` : '',
     ],
@@ -179,7 +180,7 @@ export function createPlanPrinter(plan, ids) {
       if (asked)
         return asked.groups.flatMap(({ of, elements: all }) => [
           `${elements([of])}: ${counted(asked.kind, all.length)}`,
-          ...all.map((one) => `  ${line(one, asked.kind)}`),
+          ...all.map((one) => `  ${line(one, one.kind ?? asked.kind)}`),
         ]);
       if (floors)
         return floors.length

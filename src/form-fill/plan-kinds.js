@@ -7,6 +7,7 @@ export const LISTED_KINDS = Object.freeze({
   doors: 'door',
   windows: 'window',
   columns: 'column',
+  beams: 'beam',
 });
 
 /** What an element's id can have before it, as the answers show it: `door #7`. */

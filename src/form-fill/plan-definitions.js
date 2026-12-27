@@ -29,7 +29,7 @@ const BOTH = {
         ...what,
         choices: [...what.choices, 'plan', 'fields', ...LISTED],
         givesWay: LISTED,
-        description: `${what.description} floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers. rooms, walls, doors, windows, columns: only those, of every floor, or of the floor, room or wall named.`,
+        description: `${what.description} floors: the floors of the building plan. plan: a floor with every element. fields: what set takes on an element, with its answers. rooms, walls, doors, windows, columns, beams: only those, of every floor, or of the floor, room or wall named.`,
       },
       {
         ...name,
@@ -46,7 +46,7 @@ const BOTH = {
   clear: ({ arguments: takes }) => ({ arguments: [ELEMENT, ...takes, given('set', 'room')] }),
 };
 /** What core's commands take in its place when typed, though they can do without it. */
-const IN_PLACE = { add_column: ['room'], move: ['by'] };
+const IN_PLACE = { add_column: ['room'], move: ['by'], move_end: ['by'] };
 const typed = ({ name, arguments: takes }) =>
   takes.map((entry) => (IN_PLACE[name]?.includes(entry.name) ? { ...entry, bare: true } : entry));
 const SHARED = new Set(['inspect', 'set', 'answer']);

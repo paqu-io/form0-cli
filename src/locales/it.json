@@ -1055,7 +1055,7 @@
     },
     "withPlan": {
       "inspect": {
-        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando. floors: i piani della pianta. plan: un piano con tutti i suoi elementi. fields: cosa accetta set su un elemento, con le sue risposte. rooms, walls, doors, windows, columns: solo quelli, di tutti i piani, o del piano, della stanza o del muro indicato.",
+        "what": "outline: i campi che il modulo mostra ora. problems: cosa correggere prima di salvare. last: tutto ciò che ha cambiato l'ultimo comando. floors: i piani della pianta. plan: un piano con tutti i suoi elementi. fields: cosa accetta set su un elemento, con le sue risposte. rooms, walls, doors, windows, columns, beams: solo quelli, di tutti i piani, o del piano, della stanza o del muro indicato.",
         "name": "Un campo, per intero, una sezione, una lista, la pianta, o una riga o un elemento della pianta, come #3.",
         "room": "Con fields: la stanza da cui si guarda una porta o una finestra, come #2, quando due stanze ne condividono il muro."
       },

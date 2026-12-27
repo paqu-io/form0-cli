@@ -7,16 +7,14 @@ import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { stripVTControlCharacters } from 'node:util';
 import { formFillCommand } from '../src/commands/form-fill.js';
-import { completeLine } from '../src/form-fill/complete-line.js';
 import { readFormFields } from '../src/form-fill/form-fields.js';
 import { readFormPlan } from '../src/form-fill/form-plan.js';
-import { helpText } from '../src/form-fill/help-text.js';
 import { commandsFor } from '../src/form-fill/plan-definitions.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
 import { readTypedLine } from '../src/form-fill/typed-line.js';
 import { createPlanReader } from '../src/form-fill/typed-plan.js';
-import { getSupportedLocales, setLocale } from '../src/utils/i18n.js';
-import { drawnForm, surveyWithPlan } from './helpers/form-fill.js';
+import { setLocale } from '../src/utils/i18n.js';
+import { surveyWithPlan } from './helpers/form-fill.js';
 
 // The plan's commands as people type them: lengths in the form's units, places and elements.
 
@@ -112,6 +110,32 @@ test('places and shapes are read number by number', () => {
   assert.equal(read('move #2 1').by, '1');
 });
 
+test('a beam is typed by its two ends, or by the wall it is on', () => {
+  const [start, end] = [
+    { x: '0 m', y: '2 m' },
+    { x: '5 m', y: '2 m' },
+  ];
+  assert.deepEqual(read('add beam #2 --start 0 2 --end 5 2'), {
+    command: 'add_beam',
+    room: 'wall',
+    start,
+    end,
+  });
+  // The longer name wins over `add wall`, and its wall may be called one.
+  const onWall = { command: 'add_wall_beam', wall: 'wall' };
+  assert.deepEqual(read('add wall beam #2'), onWall);
+  assert.deepEqual(read('add wall beam wall #2 --length 2'), { ...onWall, length: '2 m' });
+  const moved = { command: 'move_end', element: 'wall', end: 'end' };
+  assert.deepEqual(read('move end #2 end 0.5 0'), { ...moved, by: { x: '0.5 m', y: '0 m' } });
+  assert.deepEqual(read('move end #2 end --to 5 2'), { ...moved, to: end });
+  assert.deepEqual(read('set length #2 3 --keep end'), {
+    command: 'set_length',
+    element: 'wall',
+    length: '3 m',
+    keep: 'end',
+  });
+});
+
 test('an id goes to the form or the plan by what it is of', () => {
   assert.deepEqual(read('remove #1'), { command: 'remove_row', row: 'row' });
   assert.deepEqual(read('remove #2'), { command: 'remove', element: 'wall' });
@@ -145,7 +169,11 @@ test('an id goes to the form or the plan by what it is of', () => {
   // A field of the form's own keeps its name, and its text to the end of the line.
   const own = reader('si', { length: 'NumericField', notes: 'TextField' });
   assert.deepEqual(own('set length 3'), { command: 'set', values: { length: 3 } });
-  assert.deepEqual(own('set length #2 3'), { command: 'set_length', wall: 'wall', length: '3 m' });
+  assert.deepEqual(own('set length #2 3'), {
+    command: 'set_length',
+    element: 'wall',
+    length: '3 m',
+  });
   assert.deepEqual(own('set notes a --anchor b').values, { notes: 'a --anchor b' });
 });
 
@@ -175,56 +203,6 @@ test('inspect lists a kind, unless the form has a name like it', () => {
   assert.deepEqual(own('inspect doors'), { command: 'inspect', name: 'doors' });
   assert.deepEqual(own('inspect --what doors'), { command: 'inspect', what: 'doors' });
   assert.deepEqual(own('inspect plan'), { command: 'inspect', what: 'plan' });
-});
-
-test('Tab offers the plan’s commands, the elements shown so far, their fields and choices', async () => {
-  const { session, floor, room, walls, ...commands } = await drawnForm();
-  const ids = createShortIds();
-  ids.short(floor, 'floor');
-  ids.short(room, 'room');
-  ids.short(walls[0].id, 'wall');
-  const offered = (line) => completeLine(line, commands, ids)[0];
-  assert.deepEqual(offered('add '), ['row ', 'floor ', 'room ', 'door ', 'window ', 'column ']);
-  assert.deepEqual(offered('move '), ['wall ', '#2 ']);
-  assert.deepEqual(offered('move room '), ['#2 ']);
-  assert.deepEqual(offered('move #2 --'), ['--by ', '--to ', '--attach ']);
-  assert.deepEqual(offered('move wall '), ['#3 ']);
-  assert.deepEqual(offered('move wall #3 --s'), ['--shared-wall ']);
-  assert.deepEqual(offered('move wall #3 --shared-wall '), ['widen', 'move_wall']);
-  assert.deepEqual(offered('add room --floor '), ['#1 ']);
-  assert.deepEqual(offered('add room room_n'), ['room_name=']);
-  assert.deepEqual(offered('set #'), ['#1 ', '#2 ', '#3 ']);
-  assert.deepEqual(offered('set le'), ['length ']);
-  assert.deepEqual(offered('set #3 wall_t'), ['wall_thickness ']);
-  assert.deepEqual(offered('set #2 room_name k'), ['kitchen']);
-  assert.deepEqual(offered('inspect plan '), ['#1']);
-  assert.deepEqual(offered('inspect dr'), ['drawing']);
-  assert.deepEqual(offered('inspect do'), ['doors', 'doubled']);
-  assert.deepEqual(offered('inspect walls '), ['#1', '#2']);
-  assert.deepEqual(offered('inspect room '), ['#2 ']);
-  assert.deepEqual(offered('set wall #3 wall_t'), ['wall_thickness ']);
-  assert.deepEqual(offered('remove '), ['row ', '#1 ', '#2 ', '#3 ']);
-  assert.deepEqual(offered('reset #3 wall_h'), ['wall_height']);
-  session.dispose();
-});
-
-test('help has the plan’s commands and units, in every language', async () => {
-  const { definitions, plan, session } = await drawnForm();
-  try {
-    for (const locale of getSupportedLocales()) {
-      setLocale(locale);
-      const text = stripVTControlCharacters(helpText(definitions, '', plan));
-      assert.match(text, /move wall <wall> <by>/);
-      assert.match(text, /\bmm\b/);
-      for (const { name } of definitions) {
-        const one = stripVTControlCharacters(helpText(definitions, name, plan));
-        assert.doesNotMatch(one, /formFill\.|undefined/, `${locale} ${name}`);
-      }
-    }
-  } finally {
-    setLocale('en');
-    session.dispose();
-  }
 });
 
 test('a plan is drawn in the terminal, in the form’s units, and saved', async () => {

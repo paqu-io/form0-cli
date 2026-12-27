@@ -27,13 +27,20 @@ export function createPlanCommands({ plan, session, view, sessionIssues }) {
   }
   /** The elements of one kind: of every floor, or of the floor, room or wall named. */
   async function listed(what, name) {
+    /** Those of a view; `beams` are also the ones on the walls, all a wall has. */
+    const elementsIn = ({ [what]: elements, wallBeams = [] }) =>
+      what === 'beams'
+        ? [...(elements ?? []), ...wallBeams.map((beam) => ({ ...beam, kind: 'wall_beam' }))]
+        : elements;
     const wholeFloor = async ({ id, name: called }) => ({
       of: { kind: 'floor', id, name: called },
-      elements: (await read({ what: 'plan', floor: id })).plan[what],
+      elements: elementsIn((await read({ what: 'plan', floor: id })).plan),
     });
     const { element } = name == null ? {} : await read({ element: name });
     if (element && element.kind !== 'floor') {
-      const { kind, id, name: called, [what]: elements } = element;
+      const { kind, id, name: called } = element;
+      const isPlace = ['room', 'wall'].includes(kind);
+      const elements = isPlace ? elementsIn(element) : null;
       if (!elements)
         throw refusal(formIssue('not_listed', { kinds: kindName(LISTED_KINDS[what], 2) }));
       return { kind: LISTED_KINDS[what], groups: [{ of: { kind, id, name: called }, elements }] };

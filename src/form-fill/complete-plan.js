@@ -5,7 +5,9 @@ const KINDS = {
   wall: ['wall'],
   cut: ['cut'],
   from: ['door', 'window', 'wall_beam', 'wall'],
-  'move.element': ['room', 'column'],
+  'move.element': ['room', 'column', 'beam'],
+  'move_end.element': ['beam'],
+  'set_length.element': ['wall', 'beam'],
 };
 
 /** The choices of one of the plan's fields. */

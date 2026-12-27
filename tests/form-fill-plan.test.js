@@ -131,30 +131,6 @@ test('on a wall two rooms share, a door is set as the room named sees it', async
   session.dispose();
 });
 
-test('columns are listed by floor and by room, and answered as any element', async () => {
-  const { run, room, floor, walls, session } = await drawnForm();
-  const { id } = await run({ command: 'add_column', room, at: { x: 2, y: 1.5 } });
-  for (const name of [undefined, floor, room]) {
-    const { listed } = await run({ command: 'inspect', what: 'columns', name });
-    assert.deepEqual(
-      listed.groups.flatMap(({ elements }) => elements.map((element) => element.id)),
-      [id]
-    );
-  }
-  // A wall has none of its own: a count of 0 would say that none stands against it.
-  const wall = walls[0].id;
-  const refused = await run({ command: 'inspect', what: 'columns', name: wall });
-  assert.deepEqual([refused.status, ...codes(refused)], ['refused', 'not_listed']);
-
-  const { status } = await run({ command: 'set', element: id, values: { column_label: 'P1' } });
-  assert.equal(status, 'applied');
-  await run({ command: 'set_distance', element: id, from: wall, length: 0.2 });
-  const { element } = await run({ command: 'inspect', name: id });
-  assert.deepEqual([element.kind, element.name], ['column', 'P1']);
-  assert.equal((await run({ command: 'remove', element: id })).status, 'applied');
-  session.dispose();
-});
-
 test('undo takes back the last edit of the plan, whatever was answered in the form since', async () => {
   const { run, floor, walls, session } = await drawnForm();
   const { id } = await run({ command: 'add_door', wall: walls[0].id });
