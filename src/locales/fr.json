@@ -879,6 +879,8 @@
       "rowSaved": "{row} est maintenant dans le formulaire ; save la met dans le fichier.",
       "rowInRow": "{row} est maintenant dans {outer}, qui est encore ouverte.",
       "rowDropped": "{row} fermée, comme elle était avant.",
+      "undone": "Annulé : {command}",
+      "redone": "Rétabli : {command}",
       "moreRows": "et {count} lignes de plus : inspect last",
       "inList": "dans {list}",
       "readyRow": "Prête : save row",

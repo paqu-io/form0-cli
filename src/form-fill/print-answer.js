@@ -225,6 +225,8 @@ const STATUS = {
   needs_answer: colors.info,
 };
 const statusLine = (status) => STATUS[status](t(`formFill.status.${status}`));
+/** A command as it is typed. */
+const typed = (command) => command.replaceAll('_', ' ');
 
 /** What is left before the open row, or else the form, can be saved. */
 function leftLine({ row, problems }) {
@@ -245,11 +247,14 @@ export function printedAnswer(answer, ids, drawing = null) {
   const { status, saved, draft, overview, outline, field, rows, toFix, last, question, closed } =
     answer;
   const ofPlan = PLAN_READS.some((name) => answer[name]);
-  const { notices = [], issues = [] } = answer;
+  const { notices = [], issues = [], edit } = answer;
   const reads = overview || outline || field || rows || toFix || ofPlan || last !== undefined;
   const lines = [
     // Nothing to say of a command that only read; opening a row reads it too.
     ...(reads && status === 'unchanged' ? [] : [statusLine(status)]),
+    ...(edit
+      ? [`  ${say(answer.command === 'redo' ? 'redone' : 'undone', { command: typed(edit) })}`]
+      : []),
     ...(overview ? overviewLines(overview, drawing) : []),
     ...(field ? fieldLines(field) : []),
     ...(rows ? rowLines(rows, ids) : []),
@@ -258,10 +263,7 @@ export function printedAnswer(answer, ids, drawing = null) {
     ...(toFix?.length === 0 ? [`  ${say('noProblems')}`] : []),
     ...(last === null ? [say('nothingYet')] : []),
     ...(last
-      ? [
-          `${last.command.replaceAll('_', ' ')}: ${statusLine(last.status)}`,
-          ...changeLines(last, ids, drawing),
-        ]
+      ? [`${typed(last.command)}: ${statusLine(last.status)}`, ...changeLines(last, ids, drawing)]
       : []),
     ...(saved ? [`  ${say(draft ? 'draftSaved' : 'saved', { file: saved })}`] : []),
     ...closedLines(answer, ids),

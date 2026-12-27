@@ -879,6 +879,8 @@
       "rowSaved": "{row} ya está en el formulario; save la guarda en el archivo.",
       "rowInRow": "{row} ya está en {outer}, que sigue abierta.",
       "rowDropped": "{row} cerrada, como estaba antes.",
+      "undone": "Deshecho: {command}",
+      "redone": "Rehecho: {command}",
       "moreRows": "y {count} filas más: inspect last",
       "inList": "en {list}",
       "readyRow": "Lista: save row",

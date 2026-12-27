@@ -59,14 +59,16 @@ test('a row of a room is added, answered, read, removed and saved in the termina
         'inspect #9',
         'inspect fields #8',
         'inspect plan',
-        'remove #7',
+        'remove #9',
         'undo',
+        'redo',
         'remove row #8',
         'remove room #7',
         'open #7',
         'add row defects',
         'add row rooms #2 room=Hall',
         `save ${record}`,
+        'remove #2',
       ],
       folder
     );
@@ -92,11 +94,14 @@ test('a row of a room is added, answered, read, removed and saved in the termina
     says('inspect #9', 'shots #9  on #7, North');
     says('inspect fields #8', 'defect_note  Damp at the sill', 'defect_size  4');
     says('inspect plan', '  rows\n    #7  defects, on #2, Crack', '    #9  shots, on #7, North');
+    says('remove #9', 'Removed: shots #9  (North)\n');
+    // A row and an answer have no undo; they go and come back with the room they are in.
     says(
-      'remove #7',
-      'Removed: defects #7  (Crack in the wall, 3)\n  Removed: shots #9  (North)\n'
+      'undo',
+      'Undone: add room\n  Removed: room #2',
+      'Removed: defects #7  (Crack in the wall, 3)'
     );
-    says('undo', 'Added: defects #7\n  Added: shots #9\n');
+    says('redo', 'Redone: add room\n  Added: room #2', 'Added: defects #7');
     says('remove row #8', 'Removed: defects #8  (Damp at the sill, 4)');
     says('remove room #7', '! #7 is something else: defects.');
     says('open #7', 'This row is in the building plan');

@@ -879,6 +879,8 @@
       "rowSaved": "{row} is in the form now; save puts it in the file.",
       "rowInRow": "{row} is in {outer} now, which is still open.",
       "rowDropped": "{row} closed, as it was before.",
+      "undone": "Undone: {command}",
+      "redone": "Redone: {command}",
       "moreRows": "and {count} more rows: inspect last",
       "inList": "in {list}",
       "readyRow": "Ready: save row",

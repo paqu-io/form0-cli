@@ -879,6 +879,8 @@
       "rowSaved": "{row} è ora nel modulo; save la mette nel file.",
       "rowInRow": "{row} è ora in {outer}, che è ancora aperta.",
       "rowDropped": "{row} chiusa, com'era prima.",
+      "undone": "Annullato: {command}",
+      "redone": "Ripristinato: {command}",
       "moreRows": "e altre {count} righe: inspect last",
       "inList": "in {list}",
       "readyRow": "Pronta: save row",

@@ -67,6 +67,7 @@ test('a plan is drawn in the terminal, in the form’s units, and saved', async 
       'wall_thickness        300 mm  (follows another answer)  Thickness',
       '4 walls: wall_height: 3 m → 2.7 m',
       'Removed: door #7 Door 1',
+      'Undone: remove\n  Added: door #7 Door 1',
       'undo: Done',
       '! There is no field colour to set here.\n      wall_label, wall_height',
       'Nothing has been shown as #99',
