@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { formatSchemaDiffLines } from '../../../ai/diff-format.js';
+import { renamingLines, renamingsIn } from '../../../schema-edit/renaming-lines.js';
 import { formatSchemaPreviewLines } from '../../../utils/display-utils.js';
 import { confirmOverwrite } from '../../schema.js';
 import { isYes } from './ai-texts.js';
@@ -100,11 +101,14 @@ export function createSchemaCommands(manager) {
     manager.writeLines(formatSchemaDiffLines(changes, title));
   }
 
+  const preview = () =>
+    manager.writeLines(formatSchemaPreviewLines(manager.workspace.getCurrentSchema()));
+
   return {
     commands: {
       load,
-      preview: () =>
-        manager.writeLines(formatSchemaPreviewLines(manager.workspace.getCurrentSchema())),
+      preview,
+      p: preview,
       validate,
       serve,
       json: () =>
@@ -142,6 +146,8 @@ export function createSchemaCommands(manager) {
           'success'
         );
       }
+      for (const renaming of renamingsIn(proposal))
+        manager.writeLines(renamingLines(proposal.schema, renaming));
       manager.write(
         'Proposal ready: /preview, /diff, /apply, /discard, or ask for a revision.',
         'accent'

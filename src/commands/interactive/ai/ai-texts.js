@@ -17,7 +17,7 @@ export const AI_HELP_COMMANDS = [
   ['/model [provider/model]', 'Pick or explicitly select the active model'],
   ['/privacy', 'Explain the effective schema policy'],
   ['/load [file|form]', 'Load a form and switch its AI conversation'],
-  ['/preview', 'Preview the working form'],
+  ['/preview, /p', 'Preview the working form'],
   ['/validate', 'Validate the working form, including an unapplied draft'],
   ['/serve [options|status|stop]', 'Start or control preview servers'],
   ['/json', 'Show the working schema as JSON'],

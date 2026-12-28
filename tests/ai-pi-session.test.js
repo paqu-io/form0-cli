@@ -7,6 +7,7 @@ import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
 import { AISchemaWorkspace } from '../src/ai/schema-workspace.js';
 import { discoverOllamaModels, Form0PiSession, ollamaModelsConfig } from '../src/ai/pi-session.js';
+import { field } from './helpers/schema-editing.js';
 
 test('Pi login provider and auth identifiers pass through unchanged', async () => {
   const storageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'form0-ai-login-'));
@@ -470,7 +471,7 @@ test('Pi adapter supplies the complete current schema on every request', async (
     form: {
       name: 'Complete context marker',
       description: null,
-      elements: [{ type: 'LabelField', key: 'marker', label: 'Unique marker' }],
+      elements: [field('TextField', 'marker', { label: 'Unique marker' })],
     },
   };
   const workspace = new AISchemaWorkspace({ schema });
@@ -495,6 +496,23 @@ test('Pi adapter supplies the complete current schema on every request', async (
   assert.match(prompts[0], /"eventGuidance"/);
   assert.match(prompts[0], /CHOICEVALUE/);
   assert.match(prompts[0], /<user-request>\nEdit it/);
+
+  // It can't see what the user applies or discards, so it is told how it is now.
+  const stage = (operations, summary) =>
+    workspace.stage({ baseRevision: workspace.getRevision(), operations, summary });
+  const stateIn = (prompt) => prompt.match(/<proposal-state>(.*)<\/proposal-state>/)[1];
+  assert.match(stateIn(prompts[0]), /^None is pending/);
+  const { valid, diagnostics } = stage(
+    [{ op: 'updateForm', changes: { name: 'Renamed' } }],
+    'A new name'
+  );
+  assert.equal(valid, true, JSON.stringify(diagnostics));
+  await adapter.prompt('And now');
+  assert.match(stateIn(prompts[1]), /^Not applied yet: A new name\./);
+  await workspace.apply({ schemaPath: path.join(storageRoot, 'form.schema.json') });
+  await adapter.prompt('And then');
+  assert.match(stateIn(prompts[2]), /^None is pending: what the user applied is in the schema/);
+  assert.match(prompts[2], /"name":"Renamed"/);
 });
 
 test('Pi adapter refuses incomplete context and enforces field cloud policy', () => {

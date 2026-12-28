@@ -98,6 +98,20 @@ export class AISchemaWorkspace {
     return schema;
   }
 
+  /** What the proposal does as a whole, with `operations` after those it has. */
+  wholeWith(operations) {
+    const start = this.pending?.start ?? {
+      schema: this.committed,
+      baseRevision: this.committedRevision,
+    };
+    const all = [...(this.pending?.operations ?? []), ...clone(operations)];
+    const { semanticDiff, diagnostics } = requireCoreAuthoring().applyFormMutationBatch({
+      ...start,
+      operations: all,
+    });
+    return { start, operations: all, semanticDiff, diagnostics };
+  }
+
   stage({ baseRevision, operations, summary = '' }) {
     const base = this.pending?.schema || this.committed;
     const result = requireCoreAuthoring().applyFormMutationBatch({
@@ -134,13 +148,11 @@ export class AISchemaWorkspace {
         };
       }
       this.pending = {
+        ...this.wholeWith(operations),
         schema: result.schema,
         revision: result.revision,
         baseCommittedRevision: this.committedRevision,
-        semanticDiff: result.semanticDiff,
         jsonDiff,
-        diagnostics: result.diagnostics,
-        operations: clone(operations),
         summary,
       };
       return { ...result, staged: true };
@@ -213,6 +225,7 @@ export class AISchemaWorkspace {
       jsonDiff: createJsonDiff(this.committed, restored.schema),
       diagnostics: [],
       operations: [],
+      start: { schema: clone(restored.schema), baseRevision: restored.revision },
       summary: 'Undo last applied AI batch',
     };
     return this.getPendingProposal();

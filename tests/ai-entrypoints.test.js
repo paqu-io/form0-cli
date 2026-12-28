@@ -10,7 +10,9 @@ import {
 } from '../src/commands/interactive/managers/ai-manager.js';
 import { ShellCore } from '../src/commands/interactive/shell-core.js';
 import { getFormAuthoringContext } from 'form0-core';
+import { AISchemaWorkspace } from '../src/ai/schema-workspace.js';
 import { FORM0_AI_SYSTEM_PROMPT } from '../src/ai/system-prompt.js';
+import { field } from './helpers/schema-editing.js';
 
 function plain(value) {
   return value.replace(/\u001b\[[0-9;]*m/g, '');
@@ -366,6 +368,63 @@ test('AI prints the staged summary when the model returns no text', async () => 
   assert.ok(
     output.includes('Proposal ready: /preview, /diff, /apply, /discard, or ask for a revision.')
   );
+});
+
+test('what a proposed new name changes elsewhere is said before it is applied', async () => {
+  const output = [];
+  const manager = new AIManager(
+    {},
+    {},
+    {},
+    { terminal: false },
+    { setAIBusy: () => {}, prompt: () => {} },
+    {
+      presentation: {
+        write: (value) => output.push(plain(String(value))),
+        writeLines: (lines) => output.push(...lines.map(plain)),
+      },
+    }
+  );
+  manager.workspace = new AISchemaWorkspace({
+    schema: {
+      form: {
+        name: 'Rooms',
+        description: null,
+        events: { code: "ON('change', 'rooms', function () { const seen = 'rooms'; });" },
+        elements: [
+          field('NumericField', 'rooms'),
+          field('CalculatedField', 'double', { calculate: '$rooms * 2' }),
+        ],
+      },
+    },
+  });
+  manager.agent = {
+    model: { provider: 'ollama', id: 'local-model' },
+    isCloudProvider: () => false,
+    prompt: async () => {
+      // In two steps: what the first one did is still in the proposal.
+      for (const operation of [
+        { op: 'updateField', fieldKey: 'rooms', changes: { data_name: 'spaces' } },
+        { op: 'updateForm', changes: { name: 'Spaces' } },
+      ])
+        manager.workspace.stage({
+          baseRevision: manager.workspace.getRevision(),
+          operations: [operation],
+        });
+      return 'Renamed.';
+    },
+  };
+  await manager.handleCommand('Call it spaces');
+  assert.deepEqual(output.slice(-5), [
+    'Renaming "rooms" to "spaces" also changes what reads it:',
+    '  • double (calculate)',
+    "  • the form's events",
+    '⚠️ The form\'s events still have "rooms" as a text. If it is this field, change it there too.',
+    'Proposal ready: /preview, /diff, /apply, /discard, or ask for a revision.',
+  ]);
+  output.length = 0;
+  await manager.handleCommand('/p');
+  assert.ok(output.some((line) => line.includes('NumericField rooms [spaces]')));
 });
 
 test('messages submitted while AI is busy run later in FIFO order', async (context) => {

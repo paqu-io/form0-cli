@@ -359,7 +359,24 @@ function appendFieldPreviewLines(elements, lines, indent, options, counter) {
   });
 }
 
-/** Return the friendly schema preview as terminal-formatted lines. */
+/** A form's fields, its plans with their author's questions only: core's own are alike in every form. */
+function authoredFields(elements) {
+  const { elements: tree, bindings } = createSchemaAuthoringTree(elements);
+  const own = (fields) =>
+    fields.flatMap((field) => {
+      const kind = bindings.get(field)?.kind;
+      if (kind && kind !== 'plan' && kind !== 'predefined') return [];
+      if (!field.elements) return [field];
+      const inner = own(field.elements);
+      return kind === 'predefined' && inner.length === 0 ? [] : [{ ...field, elements: inner }];
+    });
+  return own(tree);
+}
+
+/**
+ * Return the friendly schema preview as terminal-formatted lines. With `showIds`, for editing, a plan
+ * has its own fields too.
+ */
 export function formatSchemaPreviewLines(schema, options = {}) {
   const form = schema.form;
   const lines = [
@@ -370,7 +387,9 @@ export function formatSchemaPreviewLines(schema, options = {}) {
   if (form.description) lines.push(colors.textSecondary(`   ${form.description}`));
   lines.push('');
   appendFieldPreviewLines(
-    options.showIds ? createSchemaAuthoringTree(form.elements || []).elements : form.elements || [],
+    options.showIds
+      ? createSchemaAuthoringTree(form.elements || []).elements
+      : authoredFields(form.elements || []),
     lines,
     '',
     options,

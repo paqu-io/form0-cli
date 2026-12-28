@@ -125,7 +125,11 @@ export class Form0PiSession extends PiConversation {
     const context = form0Core.getFormAuthoringContext({
       schema: this.workspace.getCurrentSchema(),
     });
-    return `<form0-authoring-context authority="installed-core">\n${JSON.stringify(context)}\n</form0-authoring-context>\n<user-request>\n${request}\n</user-request>`;
+    const proposal = this.workspace.getPendingProposal();
+    const state = proposal
+      ? `Not applied yet${proposal.summary ? `: ${proposal.summary}` : ''}. The schema above has it.`
+      : 'None is pending: what the user applied is in the schema above, and what they discarded is not.';
+    return `<form0-authoring-context authority="installed-core">\n${JSON.stringify(context)}\n</form0-authoring-context>\n<proposal-state>${state}</proposal-state>\n<user-request>\n${request}\n</user-request>`;
   }
 
   async refreshStoredContext() {

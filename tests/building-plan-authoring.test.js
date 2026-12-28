@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { stripVTControlCharacters } from 'node:util';
 import {
   createSchemaAuthoringTree,
   buildSchemaAuthoringIndex,
@@ -117,4 +118,27 @@ test('virtual predefined, system-routing and inherited-placement entries leave r
   const lines = formatSchemaPreviewLines(schema, { showIds: true });
   assert.ok(lines.some((line) => line.includes('inherited placement')));
   assert.ok(lines.some((line) => line.includes('System fields')));
+});
+
+test("a preview without ids has a plan's questions, not the plan's own fields", () => {
+  const named = (name) => ({
+    ...createFieldTemplate('TextField', { dataName: name, label: name }),
+    key: name,
+  });
+  const plan = createFieldTemplate('BuildingPlanSection', { dataName: 'plan', label: 'Plan' });
+  plan.key = 'plan';
+  plan.node_overrides = {
+    walls: { extra_elements: [named('damp')] },
+    rooms: { canvas: { allow_drawing: false } },
+  };
+  const schema = { form: { name: 'Authoring', elements: [named('first'), plan] } };
+  const before = JSON.stringify(schema);
+  const lines = formatSchemaPreviewLines(schema).map(stripVTControlCharacters);
+  assert.deepEqual(lines.slice(-4), [
+    '├─ TextField first [first] (key: first)',
+    '└─ BuildingPlanSection Plan [plan] (key: plan)',
+    '  └─ RepeatableSection walls [predefined]',
+    '    └─ TextField damp [damp] (key: damp)',
+  ]);
+  assert.equal(JSON.stringify(schema), before);
 });
