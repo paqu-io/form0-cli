@@ -1,45 +1,11 @@
 import { createInterface } from 'node:readline';
 import fs from 'fs-extra';
-import {
-  createFormCommands,
-  createFormSession,
-  expandBuildingPlanSchema,
-  validateSchema,
-} from 'form0-core';
-import { completeLine } from '../form-fill/complete-line.js';
-import { helpText } from '../form-fill/help-text.js';
 import { answerJsonLines, jsonLine } from '../form-fill/json-lines.js';
-import { printedAnswer } from '../form-fill/print-answer.js';
-import { createPlanPrinter } from '../form-fill/print-plan.js';
-import { createRecordFiles, readRecordFile } from '../form-fill/record-file.js';
-import { createShortIds } from '../form-fill/short-ids.js';
-import { typedDefinitions } from '../form-fill/typed-definitions.js';
-import { readTypedLine } from '../form-fill/typed-line.js';
-import { createPlanReader } from '../form-fill/typed-plan.js';
-import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
-import { formatSchemaPreviewLines } from '../utils/display-utils.js';
-import { getLocale, t } from '../utils/i18n.js';
+import { openForm } from '../form-fill/open-form.js';
+import { silenceLogs } from '../form-fill/quiet.js';
+import { openTypedForm } from '../form-fill/typed-form.js';
+import { t } from '../utils/i18n.js';
 import { colors } from '../utils/theme.js';
-
-/** Core and the form's own code log to the console, which here is the conversation. */
-function silenceLogs() {
-  const kept = ['log', 'info', 'debug'].map((level) => [level, console[level]]);
-  for (const [level] of kept) console[level] = () => {};
-  return () => kept.forEach(([level, write]) => (console[level] = write));
-}
-
-async function openForm(schemaPath, recordPath, picture) {
-  const authored = await fs.readJson(schemaPath);
-  ensureChoiceValuesForSchema(authored.form.elements || []);
-  validateSchema(authored.form);
-  const { schema } = expandBuildingPlanSchema(authored);
-  const record = recordPath ? await readRecordFile(recordPath, schema.form) : null;
-  const locale = getLocale();
-  const session = await createFormSession({ schema, record, locale });
-  const store = createRecordFiles(recordPath, record);
-  const commands = createFormCommands({ schema, session, store, locale, picture });
-  return { authored, session, commands };
-}
 
 /**
  * `form0 form fill <schema>`: fills a form in by typed commands, one line at a time, each with its
@@ -50,23 +16,21 @@ async function openForm(schemaPath, recordPath, picture) {
  *   output?: NodeJS.WritableStream }} [options] `open`: a saved record or draft to go on with
  */
 export async function formFillCommand(schemaPath, options = {}) {
-  const { jsonl = false, input = process.stdin, output = process.stdout } = options;
-  const say = (text) => output.write(`${text}\n`);
+  const {
+    jsonl = false,
+    open: recordPath,
+    input = process.stdin,
+    output = process.stdout,
+  } = options;
   const restoreLogs = silenceLogs();
-  let ids = null;
-  // A script has no short ids: the plan's drawings number what is in them.
-  const picture = jsonl
-    ? undefined
-    : {
-        /** As wide as the terminal is now. */
-        get columns() {
-          return output.columns;
-        },
-        markOf: ({ kind, id }) => ids.short(id, kind),
-      };
   let opened;
   try {
-    opened = await openForm(schemaPath, options.open, picture);
+    const authored = await fs.readJson(schemaPath);
+    // A script has no short ids: the plan's drawings number what is in them.
+    opened = jsonl
+      ? await openForm(authored, { recordPath })
+      : // As wide as the terminal is then.
+        await openTypedForm(authored, { recordPath, columns: () => output.columns });
   } catch (error) {
     restoreLogs();
     const { message, issues = [{ code: 'cannot_start', message }] } = error;
@@ -75,47 +39,21 @@ export async function formFillCommand(schemaPath, options = {}) {
     process.exitCode = 1;
     return;
   }
-  const { authored, session, commands } = opened;
-  const close = () => {
-    session.dispose();
+  try {
+    if (!jsonl) await converse(opened, { input, output });
+    else if (!(await answerJsonLines(opened.commands, { input, output }))) process.exitCode = 1;
+  } finally {
+    (opened.session ?? opened).dispose();
     restoreLogs();
-  };
-  if (jsonl) {
-    const isSaved = await answerJsonLines(commands, { input, output }).finally(close);
-    if (!isSaved) process.exitCode = 1;
-    return;
   }
+}
 
-  const { form, plan, now, open, run, hasUnsavedChanges } = commands;
-  const definitions = typedDefinitions(commands.definitions);
-  ids = createShortIds(plan?.lists);
-  const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
-  const reading = {
-    definitions,
-    typeOf: (name) => form.fields.get(name)?.field.type,
-    idOf: ids.long,
-    isRow: (short) => rowOf(short) !== undefined,
-    kindOf: (short) => rowOf(short)?.list ?? ids.kindOf(short),
-    isName: (word) =>
-      [form.fields, form.sections, form.lists, plan?.lists].some((names) => names?.has(word)),
-    plan: plan && createPlanReader(plan),
-  };
-  const drawing = plan && createPlanPrinter(plan, ids);
-  const print = (answer) => say(printedAnswer(answer, ids, drawing));
-  const asked = async (line) => {
-    try {
-      return await run(readTypedLine(line, reading));
-    } catch (error) {
-      if (!error.issues) throw error;
-      return { status: 'refused', ...error };
-    }
-  };
-
+/** Reads lines, and shows what each one did, until one of them, or what ends them, leaves the form. */
+async function converse(form, { input, output }) {
+  const { hasUnsavedChanges } = form.commands;
+  const say = (text) => output.write(`${text}\n`);
   /** Says which row is open: `rooms #1 / cracks #4> `. */
-  const promptNow = () => {
-    const rows = now().open.map(({ list, id }) => `${list} ${ids.short(id)}`);
-    return `${rows.join(' / ') || t('formFill.prompt')}> `;
-  };
+  const promptNow = () => `${form.openRows() || t('formFill.prompt')}> `;
 
   let isWarned = false;
   /** Whether to leave. A person with unsaved changes is told once; piped lines have just ended. */
@@ -128,13 +66,12 @@ export async function formFillCommand(schemaPath, options = {}) {
 
   let terminal = null;
   let history = [];
-  /** Reads lines until one of them, or what ends them, leaves the form. */
-  async function converse() {
+  async function readLines() {
     // Only now: lines that come before anyone reads them would be lost.
     terminal = createInterface({
       input,
       output: input.isTTY ? output : undefined,
-      completer: (line) => completeLine(line, { ...commands, definitions }, ids),
+      completer: form.complete,
       history,
     });
     let ended = false;
@@ -153,23 +90,20 @@ export async function formFillCommand(schemaPath, options = {}) {
       if (line && line !== 'exit') {
         isWarned = false;
         if (!input.isTTY) say(`${promptNow()}${line}`);
-        if (/^help(\s|$)/.test(line)) say(helpText(definitions, line.slice(4), plan));
-        else if (/^p(review)?$/.test(line)) say(formatSchemaPreviewLines(authored).join('\n'));
-        else print(await asked(typed));
+        say(await form.run(typed));
       }
       prompt();
     }
     // Ctrl+D or Ctrl+C, which end the terminal's reading with its line; or no more piped lines.
     if (input.isTTY) say('');
-    if (!leaves()) await converse();
+    if (!leaves()) await readLines();
   }
 
   try {
-    print(await open());
+    say(await form.start());
     say(colors.textMuted(t('formFill.hint')));
-    await converse();
+    await readLines();
   } finally {
     terminal?.close();
-    close();
   }
 }
