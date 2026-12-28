@@ -1,168 +1,41 @@
-import { buildSchemaAuthoringIndex } from '../../../utils/schema-authoring-tree.js';
 import fs from 'fs-extra';
-import os from 'os';
-import path from 'path';
-import { spawnSync } from 'child_process';
-import { FIELD_SPECS, generateKey, validateSchema } from 'form0-core';
+import { FIELD_SPECS, flattenFields } from 'form0-core';
 import { colors } from '../../../utils/theme.js';
 import { t } from '../../../utils/i18n.js';
 import { showSchemaPreview } from '../../../utils/display-utils.js';
 import { createFieldTemplate } from '../../../utils/field-template.js';
-import { printCalculationIssues } from '../../../utils/calculation-checks.js';
+import { buildSchemaAuthoringIndex } from '../../../utils/schema-authoring-tree.js';
+import { diagnosticLines, readerLines } from '../../../schema-edit/diagnostic-lines.js';
+import { editJson } from '../../../schema-edit/external-editor.js';
+import {
+  addField,
+  applyOperation,
+  editNode,
+  editableOf,
+  isContainer,
+  moveField,
+  placeAt,
+  removeField,
+} from '../../../schema-edit/field-operations.js';
 
-const CONTAINER_TYPES = new Set(['Section', 'RepeatableSection', 'BuildingPlanSection']);
+const POSITIONS = ['before', 'after', 'inside'];
 
-function isContainerElement(element) {
-  return element && CONTAINER_TYPES.has(element.type);
-}
+const say = (name, values) => t(`interactive.schemaEdit.${name}`, values);
+const refuse = (name, values) => console.log(colors.error(say(name, values)));
+const labelOf = (element) =>
+  element.label || element.data_name || element.key || element.type || 'Unnamed';
+const typeNamed = (input) =>
+  Object.keys(FIELD_SPECS).find((type) => type.toLowerCase() === input.toLowerCase());
 
-const buildElementIndex = buildSchemaAuthoringIndex;
-
-function isDescendant(targetNode, ancestorNode) {
-  let current = targetNode.parent;
-  while (current) {
-    if (current === ancestorNode) {
-      return true;
-    }
-    current = current.parent;
-  }
+function isInside(node, ancestor) {
+  for (let up = node.parent; up; up = up.parent) if (up === ancestor) return true;
   return false;
 }
 
-function normalizeType(input) {
-  if (!input) {
-    return null;
-  }
-  const types = Object.keys(FIELD_SPECS);
-  const match = types.find((type) => type.toLowerCase() === input.toLowerCase());
-  return match || null;
-}
-
-function getElementLabel(element) {
-  return element.label || element.data_name || element.key || element.type || 'Unnamed';
-}
-
-function updateConditionRefs(conditions, oldKey, newKey, oldDataName) {
-  if (!conditions || typeof conditions !== 'object') {
-    return;
-  }
-
-  if (Array.isArray(conditions)) {
-    conditions.forEach((entry) => updateConditionRefs(entry, oldKey, newKey, oldDataName));
-    return;
-  }
-
-  if (
-    conditions.field_id &&
-    (conditions.field_id === oldKey || conditions.field_id === oldDataName)
-  ) {
-    conditions.field_id = newKey;
-  }
-
-  if (
-    conditions.field_key &&
-    (conditions.field_key === oldKey || conditions.field_key === oldDataName)
-  ) {
-    conditions.field_key = newKey;
-  }
-
-  if (Array.isArray(conditions.and)) {
-    conditions.and.forEach((entry) => updateConditionRefs(entry, oldKey, newKey, oldDataName));
-  }
-
-  if (Array.isArray(conditions.or)) {
-    conditions.or.forEach((entry) => updateConditionRefs(entry, oldKey, newKey, oldDataName));
-  }
-}
-
-function updateFormLinkRefs(form, oldKey, newKey, oldDataName) {
-  const { form_links: formLinks } = form || {};
-  if (!formLinks || typeof formLinks !== 'object') {
-    return;
-  }
-
-  const updateKey = (value) => {
-    if (value === oldKey || value === oldDataName) {
-      return newKey;
-    }
-    return value;
-  };
-
-  if (Array.isArray(formLinks.to)) {
-    formLinks.to.forEach((entry) => {
-      if (entry && typeof entry === 'object' && entry.form_link_field_key) {
-        entry.form_link_field_key = updateKey(entry.form_link_field_key);
-      }
-    });
-  }
-
-  if (Array.isArray(formLinks.from)) {
-    formLinks.from.forEach((entry) => {
-      if (entry && typeof entry === 'object' && entry.form_link_field_key) {
-        entry.form_link_field_key = updateKey(entry.form_link_field_key);
-      }
-    });
-  }
-}
-
-function updateSchemaReferences(form, oldKey, newKey, oldDataName) {
-  const updateField = (field) => {
-    if (!field || typeof field !== 'object') {
-      return;
-    }
-
-    ['visible_conditions', 'required_conditions', 'read_only_conditions'].forEach((condKey) => {
-      if (field[condKey]) {
-        updateConditionRefs(field[condKey], oldKey, newKey, oldDataName);
-      }
-    });
-
-    if (field.type === 'FormLinkField' && Array.isArray(field.record_defaults)) {
-      field.record_defaults.forEach((entry) => {
-        if (!entry || typeof entry !== 'object') {
-          return;
-        }
-        if (
-          entry.source_field_id &&
-          (entry.source_field_id === oldKey || entry.source_field_id === oldDataName)
-        ) {
-          entry.source_field_id = newKey;
-        }
-        if (
-          entry.destination_field_id &&
-          (entry.destination_field_id === oldKey || entry.destination_field_id === oldDataName)
-        ) {
-          entry.destination_field_id = newKey;
-        }
-      });
-    }
-  };
-
-  const walk = (fields) => {
-    if (!Array.isArray(fields)) {
-      return;
-    }
-    fields.forEach((field) => {
-      updateField(field);
-      if (isContainerElement(field)) {
-        walk(field.elements || []);
-      }
-    });
-  };
-
-  walk(form.elements || []);
-
-  if (form.status_field) {
-    updateField(form.status_field);
-  }
-
-  if (form.title_field) {
-    updateField(form.title_field);
-  }
-
-  updateFormLinkRefs(form, oldKey, newKey, oldDataName);
-}
-
+/**
+ * The shell's schema edit mode: each command is one of form0-core's operations on a field, by the id
+ * the preview shows, and is written to the form's file at once.
+ */
 export class SchemaEditor {
   constructor(schemaManager, engineRunner, serverManager, readline, shellCore) {
     this.schemaManager = schemaManager;
@@ -178,565 +51,217 @@ export class SchemaEditor {
   }
 
   enter() {
-    if (!this.schemaManager.getCurrentSchema()) {
-      console.log(colors.error(t('common.noSchemaLoaded')));
-      return;
-    }
-
+    if (!this.hasSchema()) return;
     this.active = true;
-    if (this.shellCore) {
-      this.shellCore.setSchemaMode(true);
-    }
-
-    console.log(colors.accent1(t('interactive.schemaEdit.entered')));
-    console.log(colors.textSecondary(t('interactive.schemaEdit.helpHint')));
+    this.shellCore?.setSchemaMode(true);
+    console.log(colors.accent1(say('entered')));
+    console.log(colors.textSecondary(say('helpHint')));
   }
 
   exit() {
     this.active = false;
-    if (this.shellCore) {
-      this.shellCore.setSchemaMode(false);
-    }
-    console.log(colors.success(t('interactive.schemaEdit.exited')));
+    this.shellCore?.setSchemaMode(false);
+    console.log(colors.success(say('exited')));
   }
 
   async handleCommand(input) {
     const [command, ...args] = input.trim().split(/\s+/);
-    const lower = command.toLowerCase();
-
-    switch (lower) {
+    switch (command.toLowerCase()) {
       case 'help':
       case 'h':
-        this.showHelp();
-        return;
-
+        return this.showHelp();
       case 'preview':
       case 'p':
-        this.preview();
-        return;
-
+        return this.preview();
       case 'add':
-        await this.handleAdd(args);
-        return;
-
+        return this.handleAdd(args);
       case 'edit':
-        await this.handleEdit(args);
-        return;
-
+        return this.handleEdit(args);
       case 'remove':
       case 'rm':
       case 'del':
       case 'delete':
-        await this.handleRemove(args);
-        return;
-
+        return this.handleRemove(args);
       case 'move':
       case 'mv':
-        await this.handleMove(args);
-        return;
-
+        return this.handleMove(args);
       case 'ai':
-        await this.shellCore.aiManager.enter();
-        return;
-
+        return this.shellCore.aiManager.enter();
       case 'exit':
       case 'quit':
       case 'q':
-        this.exit();
-        return;
-
+        return this.exit();
       default:
-        console.log(colors.error(t('interactive.schemaEdit.unknownCommand', { command })));
-        console.log(colors.textSecondary(t('interactive.schemaEdit.helpHint')));
+        refuse('unknownCommand', { command });
+        console.log(colors.textSecondary(say('helpHint')));
     }
   }
 
   showHelp() {
-    console.log(colors.header('\n' + t('interactive.schemaEdit.helpTitle')));
-    console.log(colors.textSecondary(t('interactive.schemaEdit.helpNotation')));
+    console.log(colors.header('\n' + say('helpTitle')));
+    console.log(colors.textSecondary(say('helpNotation')));
     console.log();
-    console.log(colors.text(t('interactive.schemaEdit.helpPreview')));
-    console.log(colors.text(t('interactive.schemaEdit.helpAdd')));
-    console.log(colors.text(t('interactive.schemaEdit.helpAddInside')));
-    console.log(colors.text(t('interactive.schemaEdit.helpEdit')));
-    console.log(colors.text(t('interactive.schemaEdit.helpMove')));
-    console.log(colors.text(t('interactive.schemaEdit.helpMoveInside')));
-    console.log(colors.text(t('interactive.schemaEdit.helpRemove')));
-    console.log(colors.text(t('interactive.schemaEdit.helpAi')));
-    console.log(colors.text(t('interactive.schemaEdit.helpExit')));
+    for (const line of [
+      'helpPreview',
+      'helpAdd',
+      'helpAddInside',
+      'helpEdit',
+      'helpMove',
+      'helpMoveInside',
+      'helpRemove',
+      'helpAi',
+      'helpExit',
+    ])
+      console.log(colors.text(say(line)));
     console.log();
   }
 
   preview() {
-    const schema = structuredClone(this.schemaManager.getCurrentSchema());
-    if (!schema) {
-      console.log(colors.error(t('common.noSchemaLoaded')));
-      return;
-    }
-    showSchemaPreview(schema, { showIds: true });
+    if (this.hasSchema())
+      showSchemaPreview(structuredClone(this.schemaManager.getCurrentSchema()), { showIds: true });
   }
 
-  async handleAdd(args) {
-    if (!this.ensureSchema()) {
-      return;
-    }
-
-    const [typeInput, position, idInput] = args;
-    if (!typeInput || !position || !idInput) {
-      console.log(colors.error(t('interactive.schemaEdit.usageAdd')));
-      return;
-    }
-
-    const type = normalizeType(typeInput);
+  async handleAdd([typeInput, positionInput, idInput]) {
+    if (!this.hasSchema()) return;
+    if (!typeInput || !positionInput || !idInput) return refuse('usageAdd');
+    const type = typeNamed(typeInput);
     if (!type) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidType', { type: typeInput })));
-      console.log(colors.textSecondary(this.getAvailableTypesMessage()));
-      return;
+      refuse('invalidType', { type: typeInput });
+      const types = Object.keys(FIELD_SPECS).sort().join(', ');
+      return console.log(colors.textSecondary(say('availableTypes', { types })));
     }
-
-    const targetId = Number.parseInt(idInput, 10);
-    if (!Number.isInteger(targetId) || targetId <= 0) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidId', { id: idInput })));
-      return;
-    }
-
-    const schema = structuredClone(this.schemaManager.getCurrentSchema());
-    const { byId } = buildElementIndex(schema.form.elements || []);
-    const targetNode = byId.get(targetId);
-    if (!targetNode) {
-      console.log(colors.error(t('interactive.schemaEdit.idNotFound', { id: targetId })));
-      return;
-    }
-
-    let insertList = null;
-    let insertIndex = null;
-    const positionLower = position.toLowerCase();
-    if (
-      targetNode.virtual &&
-      !(targetNode.virtual.kind === 'predefined' && positionLower === 'inside')
-    ) {
-      console.log(
-        colors.error(
-          'Add custom fields inside a predefined node or authored container; system structure is protected.'
-        )
-      );
-      return;
-    }
-
-    if (positionLower === 'before' || positionLower === 'after') {
-      insertList = targetNode.parentList;
-      insertIndex = positionLower === 'before' ? targetNode.index : targetNode.index + 1;
-    } else if (positionLower === 'inside') {
-      if (!isContainerElement(targetNode.element)) {
-        console.log(colors.error(t('interactive.schemaEdit.insideRequiresSection')));
-        return;
-      }
-      const elements = targetNode.virtual?.customElements
-        ? targetNode.virtual.customElements()
-        : Array.isArray(targetNode.element.elements)
-          ? targetNode.element.elements
-          : [];
-      if (elements.length > 0 && !targetNode.virtual?.customElements) {
-        console.log(colors.warning(t('interactive.schemaEdit.insideRequiresEmpty')));
-        return;
-      }
-      if (!targetNode.virtual) targetNode.element.elements = elements;
-      insertList = elements;
-      insertIndex = elements.length;
-    } else {
-      console.log(colors.error(t('interactive.schemaEdit.usageAdd')));
-      return;
-    }
-
+    const [target] = this.findNodes(idInput) ?? [];
+    const position = target && this.readPosition(positionInput, target, 'usageAdd', 'protectedAdd');
+    if (!position) return;
     const template = createFieldTemplate(type);
-    if (!template) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidType', { type: typeInput })));
-      return;
-    }
-
-    const edited = await this.editJson(template);
-    if (!edited) {
-      return;
-    }
-
-    if (!edited || typeof edited !== 'object' || Array.isArray(edited)) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidObject')));
-      return;
-    }
-
-    if (edited.type !== type) {
-      console.log(colors.error(t('interactive.schemaEdit.typeLocked')));
-      return;
-    }
-
-    if (isContainerElement({ type })) {
-      edited.elements = edited.elements || [];
-    }
-
-    if (edited.data_name) {
-      edited.key = generateKey(edited.data_name);
-    }
-
-    insertList.splice(insertIndex, 0, edited);
-
-    await this.saveSchema(schema);
-    console.log(
-      colors.success(t('interactive.schemaEdit.added', { label: getElementLabel(edited) }))
-    );
-  }
-
-  async handleEdit(args) {
-    if (!this.ensureSchema()) {
-      return;
-    }
-
-    const [idInput] = args;
-    const targetId = Number.parseInt(idInput, 10);
-    if (!Number.isInteger(targetId) || targetId <= 0) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidId', { id: idInput })));
-      return;
-    }
-
-    const schema = structuredClone(this.schemaManager.getCurrentSchema());
-    const { byId } = buildElementIndex(schema.form.elements || []);
-    const targetNode = byId.get(targetId);
-    if (!targetNode) {
-      console.log(colors.error(t('interactive.schemaEdit.idNotFound', { id: targetId })));
-      return;
-    }
-
-    if (targetNode.virtual && targetNode.virtual.kind !== 'plan') {
-      const virtual = targetNode.virtual;
-      if (['plan', 'protected'].includes(virtual.kind)) {
-        console.log(
-          colors.error(
-            'System structure is protected. Edit custom fields or routing/placement entries.'
-          )
-        );
-        return;
-      }
-      const config = virtual.config();
-      const initial =
-        virtual.kind === 'system'
-          ? config.system_bindings?.[virtual.property] || {}
-          : virtual.kind === 'property'
-            ? config.property_overrides?.[virtual.property] || {}
-            : Object.fromEntries(
-                Object.entries(config).filter(([key]) => key !== 'extra_elements')
-              );
-      const edited = await this.editJson(initial);
-      if (!edited) return;
-      if (virtual.kind === 'system') (config.system_bindings ||= {})[virtual.property] = edited;
-      else if (virtual.kind === 'property')
-        (config.property_overrides ||= {})[virtual.property] = edited;
-      else Object.assign(config, edited);
-      await this.saveSchema(schema);
-      return;
-    }
-    const original = targetNode.element;
-    const originalType = original.type;
-    const originalDataName = original.data_name;
-    const originalKey = original.key;
-
-    const editable = { ...original };
-    delete editable.key;
-    if (isContainerElement(original)) {
-      delete editable.elements;
-    }
-
-    const edited = await this.editJson(editable);
-    if (!edited) {
-      return;
-    }
-
-    if (!edited || typeof edited !== 'object' || Array.isArray(edited)) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidObject')));
-      return;
-    }
-
-    if (edited.type !== originalType) {
-      console.log(colors.error(t('interactive.schemaEdit.typeLocked')));
-      return;
-    }
-
-    const updated = { ...edited };
-    if (isContainerElement(original)) {
-      updated.elements = original.elements || [];
-    }
-
-    if (updated.data_name && updated.data_name !== originalDataName) {
-      updated.key = generateKey(updated.data_name);
-      updateSchemaReferences(schema.form, originalKey, updated.key, originalDataName);
-    } else {
-      updated.key = originalKey || (updated.data_name ? generateKey(updated.data_name) : undefined);
-    }
-
-    targetNode.parentList[targetNode.index] = updated;
-
-    await this.saveSchema(schema);
-    console.log(
-      colors.success(t('interactive.schemaEdit.edited', { label: getElementLabel(updated) }))
-    );
-  }
-
-  async handleRemove(args) {
-    if (!this.ensureSchema()) {
-      return;
-    }
-
-    const [idInput] = args;
-    const targetId = Number.parseInt(idInput, 10);
-    if (!Number.isInteger(targetId) || targetId <= 0) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidId', { id: idInput })));
-      return;
-    }
-
-    const schema = structuredClone(this.schemaManager.getCurrentSchema());
-    const { byId } = buildElementIndex(schema.form.elements || []);
-    const targetNode = byId.get(targetId);
-    if (!targetNode) {
-      console.log(colors.error(t('interactive.schemaEdit.idNotFound', { id: targetId })));
-      return;
-    }
-
-    if (targetNode.virtual && targetNode.virtual.kind !== 'plan') {
-      console.log(colors.error('Predefined nodes and generated controls cannot be removed.'));
-      return;
-    }
-    const descendantCount = this.countDescendants(targetNode.element);
-    const label = getElementLabel(targetNode.element);
-    const confirmed = await this.confirm(
-      t('interactive.schemaEdit.confirmRemove', { label, count: descendantCount })
-    );
-    if (!confirmed) {
-      console.log(colors.textSecondary(t('interactive.schemaEdit.removeCancelled')));
-      return;
-    }
-
-    targetNode.parentList.splice(targetNode.index, 1);
-
-    await this.saveSchema(schema);
-    console.log(colors.success(t('interactive.schemaEdit.removed', { label })));
-  }
-
-  async handleMove(args) {
-    if (!this.ensureSchema()) {
-      return;
-    }
-
-    const [sourceInput, position, targetInput] = args;
-    const sourceId = Number.parseInt(sourceInput, 10);
-    const targetId = Number.parseInt(targetInput, 10);
-    if (!Number.isInteger(sourceId) || sourceId <= 0) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidId', { id: sourceInput })));
-      return;
-    }
-    if (!Number.isInteger(targetId) || targetId <= 0) {
-      console.log(colors.error(t('interactive.schemaEdit.invalidId', { id: targetInput })));
-      return;
-    }
-
-    if (!position) {
-      console.log(colors.error(t('interactive.schemaEdit.usageMove')));
-      return;
-    }
-
-    const schema = structuredClone(this.schemaManager.getCurrentSchema());
-    const { byId } = buildElementIndex(schema.form.elements || []);
-    const sourceNode = byId.get(sourceId);
-    const targetNode = byId.get(targetId);
-
-    if (!sourceNode) {
-      console.log(colors.error(t('interactive.schemaEdit.idNotFound', { id: sourceId })));
-      return;
-    }
-
-    if (!targetNode) {
-      console.log(colors.error(t('interactive.schemaEdit.idNotFound', { id: targetId })));
-      return;
-    }
-
-    if (
-      sourceNode.virtual ||
-      (targetNode.virtual &&
-        !(targetNode.virtual.kind === 'predefined' && position.toLowerCase() === 'inside'))
-    ) {
-      console.log(
-        colors.error(
-          'Move custom fields within authored containers. Use an inherited placement entry to place a generated control.'
-        )
-      );
-      return;
-    }
-    if (sourceNode === targetNode) {
-      console.log(colors.error(t('interactive.schemaEdit.moveSameTarget')));
-      return;
-    }
-
-    if (isDescendant(targetNode, sourceNode)) {
-      console.log(colors.error(t('interactive.schemaEdit.moveIntoDescendant')));
-      return;
-    }
-
-    const positionLower = position.toLowerCase();
-    if (positionLower === 'before' || positionLower === 'after') {
-      const targetList = targetNode.parentList;
-      let insertIndex = positionLower === 'before' ? targetNode.index : targetNode.index + 1;
-
-      sourceNode.parentList.splice(sourceNode.index, 1);
-
-      if (sourceNode.parentList === targetList && sourceNode.index < insertIndex) {
-        insertIndex -= 1;
-      }
-
-      targetList.splice(insertIndex, 0, sourceNode.element);
-    } else if (positionLower === 'inside') {
-      if (!isContainerElement(targetNode.element)) {
-        console.log(colors.error(t('interactive.schemaEdit.insideRequiresSection')));
-        return;
-      }
-      const elements = targetNode.virtual?.customElements
-        ? targetNode.virtual.customElements()
-        : Array.isArray(targetNode.element.elements)
-          ? targetNode.element.elements
-          : [];
-      if (elements.length > 0 && !targetNode.virtual?.customElements) {
-        console.log(colors.warning(t('interactive.schemaEdit.insideRequiresEmpty')));
-        return;
-      }
-      if (!targetNode.virtual) targetNode.element.elements = elements;
-
-      sourceNode.parentList.splice(sourceNode.index, 1);
-      elements.push(sourceNode.element);
-    } else {
-      console.log(colors.error(t('interactive.schemaEdit.usageMove')));
-      return;
-    }
-
-    await this.saveSchema(schema);
-    console.log(
-      colors.success(
-        t('interactive.schemaEdit.moved', {
-          label: getElementLabel(sourceNode.element),
-        })
-      )
-    );
-  }
-
-  countDescendants(element) {
-    if (!isContainerElement(element) || !Array.isArray(element.elements)) {
-      return 0;
-    }
-
-    let count = 0;
-    element.elements.forEach((child) => {
-      count += 1;
-      count += this.countDescendants(child);
+    // A section can't be empty, so it is offered with a first field.
+    if (FIELD_SPECS[type].attributes.elements?.required)
+      template.elements = [createFieldTemplate('TextField')];
+    await this.edit(template, (field) => {
+      if (field.type !== type) return void refuse('typeLocked');
+      // The key comes from the name, which the template leaves to the person.
+      const { key: _key, ...added } = field;
+      return this.apply(addField(added, placeAt(target, position)), 'added', labelOf(field));
     });
-
-    return count;
   }
 
-  ensureSchema() {
-    if (!this.schemaManager.getCurrentSchema()) {
-      console.log(colors.error(t('common.noSchemaLoaded')));
-      return false;
+  async handleEdit([idInput]) {
+    const [node] = this.findNodes(idInput) ?? [];
+    if (!node) return;
+    if (node.virtual?.kind === 'protected') return refuse('protectedEdit');
+    const { element, virtual } = node;
+    const isField = !virtual || virtual.kind === 'plan';
+    await this.edit(editableOf(node), (edited) => {
+      if (isField && edited.type !== element.type) return void refuse('typeLocked');
+      const operation = editNode(node, edited);
+      if (operation) return this.apply(operation, 'edited', labelOf(isField ? edited : element));
+      console.log(colors.textSecondary(say('unchanged')));
+      return true;
+    });
+  }
+
+  async handleRemove([idInput]) {
+    const [node] = this.findNodes(idInput) ?? [];
+    if (!node) return;
+    const { element, virtual } = node;
+    if (virtual && virtual.kind !== 'plan') return refuse('protectedRemove');
+    const label = labelOf(element);
+    const schema = this.schemaManager.getCurrentSchema();
+    // What can't be removed is said before anything is asked.
+    const result = applyOperation(schema, removeField(node));
+    const [{ references } = {}] = result.wrong;
+    if (references) {
+      refuse(isContainer(element) ? 'stillReadInside' : 'stillRead', { label });
+      return console.log(readerLines(schema, references).join('\n'));
     }
+    if (!result.schema) return this.printRefusal(result);
+    const count = flattenFields(element.elements).length;
+    if (!(await this.confirm(say('confirmRemove', { label, count }))))
+      return console.log(colors.textSecondary(say('removeCancelled')));
+    await this.save(result, 'removed', label);
+  }
+
+  async handleMove([sourceInput, positionInput, targetInput]) {
+    const [source, target] = this.findNodes(sourceInput, targetInput) ?? [];
+    if (!source) return;
+    if (source.virtual) return refuse('protectedMove');
+    if (source === target) return refuse('moveSameTarget');
+    if (isInside(target, source)) return refuse('moveIntoDescendant');
+    const position = this.readPosition(positionInput, target, 'usageMove', 'protectedMove');
+    if (!position) return;
+    const operation = moveField(source, placeAt(target, position));
+    if (!operation) return refuse('otherElement');
+    await this.apply(operation, 'moved', labelOf(source.element));
+  }
+
+  hasSchema() {
+    if (this.schemaManager.getCurrentSchema()) return true;
+    console.log(colors.error(t('common.noSchemaLoaded')));
+    return false;
+  }
+
+  /** What the ids of the preview stand for, or nothing once it is said which one is wrong. */
+  findNodes(...inputs) {
+    if (!this.hasSchema()) return null;
+    const ids = inputs.map((input) => Number.parseInt(input, 10));
+    const invalid = ids.findIndex((id) => !Number.isInteger(id) || id <= 0);
+    if (invalid !== -1) return void refuse('invalidId', { id: inputs[invalid] });
+    const { byId } = buildSchemaAuthoringIndex(
+      this.schemaManager.getCurrentSchema().form.elements || []
+    );
+    const unknown = ids.find((id) => !byId.has(id));
+    if (unknown !== undefined) return void refuse('idNotFound', { id: unknown });
+    return ids.map((id) => byId.get(id));
+  }
+
+  /** `before`, `after` or `inside`, if a field can go there; else nothing, once it is said why. */
+  readPosition(input, target, usage, protectedName) {
+    const position = input?.toLowerCase();
+    if (!POSITIONS.includes(position)) return void refuse(usage);
+    const isElementOfPlan = target.virtual?.kind === 'predefined';
+    if (target.virtual && !(isElementOfPlan && position === 'inside'))
+      return void refuse(protectedName);
+    if (position === 'inside' && !isElementOfPlan && !isContainer(target.element))
+      return void refuse('insideRequiresSection');
+    return position;
+  }
+
+  edit(initial, accept) {
+    const confirm = (question) => this.confirm(question);
+    return editJson(initial, { readline: this.readline, confirm, accept });
+  }
+
+  /** Does an operation and writes the form, unless that brings an error to it. */
+  async apply(operation, done, label) {
+    const result = applyOperation(this.schemaManager.getCurrentSchema(), operation);
+    if (!result.schema) return this.printRefusal(result);
+    await this.save(result, done, label);
     return true;
   }
 
-  getAvailableTypesMessage() {
-    const types = Object.keys(FIELD_SPECS).sort();
-    return t('interactive.schemaEdit.availableTypes', { types: types.join(', ') });
+  printRefusal({ wrong }) {
+    refuse('notSaved');
+    console.log(diagnosticLines(wrong).join('\n'));
+    return false;
   }
 
-  async saveSchema(schema) {
-    const schemaPath = this.schemaManager.getCurrentSchemaPath();
-    if (!schemaPath) {
-      console.log(colors.error(t('common.noSchemaLoaded')));
-      return;
-    }
-
-    const { expandBuildingPlanSchema } = await import('form0-core');
-    expandBuildingPlanSchema(schema);
-    await fs.writeJson(schemaPath, schema, { spaces: 2 });
+  async save({ schema, left }, done, label) {
+    await fs.writeJson(this.schemaManager.getCurrentSchemaPath(), schema, { spaces: 2 });
     this.schemaManager.currentSchema = schema;
-    if (this.engineRunner) {
-      this.engineRunner.resetEngine();
-    }
-    if (this.serverManager) {
-      this.serverManager.updateDevServerSchema();
-    }
-
-    try {
-      validateSchema(schema.form);
-      printCalculationIssues(schema);
-    } catch (err) {
-      console.log(colors.warning(t('interactive.schemaEdit.savedWithWarnings')));
-      console.log(colors.textSecondary(err.message));
-    }
-  }
-
-  async editJson(initialValue) {
-    const editor = process.env.VISUAL || process.env.EDITOR;
-    if (!editor) {
-      console.log(colors.error(t('interactive.schemaEdit.noEditor')));
-      return null;
-    }
-
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'form0-schema-'));
-    const tmpFile = path.join(tmpDir, 'field.json');
-    await fs.writeFile(tmpFile, JSON.stringify(initialValue, null, 2) + '\n');
-
-    let parsed = null;
-    let keepEditing = true;
-
-    while (keepEditing) {
-      if (this.readline) {
-        this.readline.pause();
-      }
-      const result = spawnSync(`${editor} "${tmpFile}"`, {
-        stdio: 'inherit',
-        shell: true,
-      });
-      if (result.error) {
-        console.log(
-          colors.error(t('interactive.schemaEdit.editorFailed', { message: result.error.message }))
-        );
-        keepEditing = false;
-        break;
-      }
-      if (this.readline) {
-        this.readline.resume();
-      }
-
-      const raw = await fs.readFile(tmpFile, 'utf8');
-      try {
-        parsed = JSON.parse(raw);
-        keepEditing = false;
-      } catch (err) {
-        console.log(
-          colors.error(t('interactive.schemaEdit.invalidJson', { message: err.message }))
-        );
-        const retry = await this.confirm(t('interactive.schemaEdit.retryEditPrompt'));
-        if (!retry) {
-          keepEditing = false;
-        }
-      }
-    }
-
-    await fs.remove(tmpDir);
-    return parsed;
+    this.engineRunner?.resetEngine();
+    this.serverManager?.updateDevServerSchema();
+    console.log(colors.success(say(done, { label })));
+    if (left.length === 0) return;
+    console.log(colors.warning(say('savedWithWarnings')));
+    console.log(colors.textSecondary(diagnosticLines(left).join('\n')));
   }
 
   async confirm(message) {
-    if (!this.readline) {
-      return false;
-    }
+    if (!this.readline) return false;
     return new Promise((resolve) => {
-      this.readline.question(colors.warning(message), (answer) => {
-        resolve(/^y(es)?$/i.test(answer.trim()));
-      });
+      this.readline.question(colors.warning(message), (answer) =>
+        resolve(/^y(es)?$/i.test(answer.trim()))
+      );
     });
   }
 }

@@ -13,6 +13,15 @@ const predefined = [
   'wall_beams',
 ];
 
+/** What core makes of a plan; nothing of one with an error, which is then edited as a whole. */
+function readPlan(plan) {
+  try {
+    return expandBuildingPlanSchema({ form: { elements: [plan] } }).buildingPlanMeta[0];
+  } catch {
+    return null;
+  }
+}
+
 /** Virtual authoring entries point at raw configuration; generated definitions are never saved. */
 export function createSchemaAuthoringTree(elements) {
   const bindings = new WeakMap();
@@ -24,11 +33,10 @@ export function createSchemaAuthoringTree(elements) {
         bindings.set(view, { raw: field });
         return view;
       }
-      const {
-        buildingPlanMeta: [meta],
-      } = expandBuildingPlanSchema({ form: { elements: [field] } });
       const view = { ...field, elements: [] };
       bindings.set(view, { raw: field, kind: 'plan' });
+      const meta = readPlan(field);
+      if (!meta) return view;
       for (const nodeKey of predefined) {
         const config = () => {
           field.node_overrides ||= {};
