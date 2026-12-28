@@ -10,6 +10,7 @@ import { CommandHandler } from './command-handler.js';
 import { resolveProjectConfig } from '../../utils/project-config.js';
 import { SchemaEditor } from './managers/schema-editor.js';
 import { FillManager } from './managers/fill-manager.js';
+import { createPastedRequest } from './ai/pasted-request.js';
 import { hasConfiguredAppDevServer } from '../../utils/app-dev-server.js';
 
 /**
@@ -25,6 +26,7 @@ export class ShellCore {
     this.commandHandler = null;
     this.schemaEditor = null;
     this.fillManager = null;
+    this.pasted = null;
     this.schemaMode = false;
     this.aiMode = false;
     this.aiBusy = false;
@@ -45,6 +47,7 @@ export class ShellCore {
       historySize: READLINE_CONFIG.historySize,
     });
     this.schemaManager.setReadlineInterface(this.rl);
+    this.pasted = createPastedRequest(this.rl);
 
     // Initialize managers
     this.serverManager = new ServerManager(this.schemaManager, this.fileWatcher, this.rl, this);
@@ -87,7 +90,7 @@ export class ShellCore {
         // This should not happen since we override it in server mode
         return;
       }
-      if (this.staysForUnsaved()) return;
+      if (this.dropsPasted() || this.staysForUnsaved()) return;
       this.cleanup();
       console.log(colors.brandBold('\n' + t('interactive.goodbye')));
       process.exit(0);
@@ -146,7 +149,9 @@ export class ShellCore {
   async handleLine(input) {
     // Pressing Enter is the signal that ends a prompt hold.
     this.promptHeld = false;
-    const trimmed = input.trim();
+    const whole = this.pasted ? this.pasted.take(input) : input;
+    this.refreshPrompt(false);
+    const trimmed = whole?.trim();
     if (trimmed) {
       await this.commandHandler.handleCommand(trimmed);
     }
@@ -195,6 +200,16 @@ export class ShellCore {
     return true;
   }
 
+  /** Whether Ctrl+C only drops a request that was pasted and not sent yet. */
+  dropsPasted() {
+    if (!this.pasted?.drop()) return false;
+    this.rl.write(null, { ctrl: true, name: 'e' });
+    this.rl.write(null, { ctrl: true, name: 'u' });
+    console.log();
+    this.refreshPrompt();
+    return true;
+  }
+
   setSchemaMode(enabled) {
     this.schemaMode = Boolean(enabled);
     this.refreshPrompt(false);
@@ -207,6 +222,7 @@ export class ShellCore {
   setAIMode(enabled) {
     this.aiMode = Boolean(enabled);
     if (!this.aiMode) this.aiBusy = false;
+    this.pasted?.setOn(this.aiMode);
     this.refreshPrompt(false);
   }
 
@@ -216,6 +232,8 @@ export class ShellCore {
   }
 
   getPromptString() {
+    // More of a pasted request, which Enter sends.
+    if (this.pasted?.isWaiting()) return colors.textMuted('… ');
     const parts = [];
     if (this.serverManager && this.serverManager.isServerRunning()) {
       parts.push('server');
@@ -270,6 +288,7 @@ export class ShellCore {
     this.fillManager?.end();
 
     this.fileWatcher.cleanup();
+    this.pasted?.setOn(false);
     if (this.rl) {
       this.rl.close();
       this.rl = null;

@@ -122,7 +122,9 @@ export class PlainAIConsole {
       };
       const onAbort = () => finish(abortError(signal));
       const onData = (data) => {
-        const input = data.toString('utf8');
+        // Without the marks that a terminal puts around what is pasted.
+        const input = data.toString('utf8').replace(/\x1b\[20[01]~/g, '');
+        if (input === '') return;
         if (input === '\u0003' || input === '\x1b') return finish(new Error('Prompt cancelled'));
         if (input === '\r' || input === '\n') return finish();
         if (input === '\u007f') value = value.slice(0, -1);
