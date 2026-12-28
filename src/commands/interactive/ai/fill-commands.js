@@ -1,4 +1,5 @@
 import { isYes } from './ai-texts.js';
+import { createDrawingHistory } from './drawing-history.js';
 import { createFormPerson } from './fill-person.js';
 
 /** `/fill new`: another record, when one is open already. */
@@ -11,8 +12,11 @@ const NEW = 'new';
  */
 export function createFillCommands(manager) {
   let agent = null;
-  /** The form that `agent` is about. */
+  /** The form that `agent` is about, and what was drawn on it here. */
   let filled = null;
+  let history = null;
+  /** What the person did since the AI's last turn, by the commands' names. */
+  let news = [];
   /** Whether `ai` was typed while filling: then the record stays open when the AI is left. */
   let isShells = false;
 
@@ -32,6 +36,8 @@ export function createFillCommands(manager) {
     const gone = agent;
     agent = null;
     filled = null;
+    history = null;
+    news = [];
     await gone?.dispose();
   }
 
@@ -40,11 +46,12 @@ export function createFillCommands(manager) {
     if (agent && filled === form()) return agent;
     await letAgentGo();
     const opened = form();
+    const drawings = createDrawingHistory(opened);
     const made = manager.fillSessionFactory({
       authored: records().authored,
       form: opened,
       models: manager.schemaAgent?.models,
-      ...createFormPerson(manager, opened),
+      ...createFormPerson(manager, opened, drawings.note),
     });
     try {
       await made.initialize();
@@ -54,6 +61,7 @@ export function createFillCommands(manager) {
     }
     agent = made;
     filled = opened;
+    history = drawings;
     return agent;
   }
 
@@ -113,11 +121,28 @@ export function createFillCommands(manager) {
     await start();
   }
 
-  const run = async (line) => manager.writeLines([await records().run(line)]);
+  const READS = new Set(['inspect', 'draw', 'help', 'preview', 'p']);
+  async function run(line) {
+    const [command] = line.split(/\s+/);
+    if (!READS.has(command)) news.push(command);
+    if (['undo', 'redo'].includes(line)) manager.writeLines([await history.step(line)]);
+    else manager.writeLines([await history.around(() => records().run(line))]);
+  }
+
+  /** A request, with what the AI can't know: that the person changed something meanwhile. */
+  async function carryOut(request) {
+    const since = [...new Set(news)].join(', ');
+    news = [];
+    const told = since
+      ? `<since-your-last-turn>The person used: ${since}. Read again what you rely on.</since-your-last-turn>\n${request}`
+      : request;
+    return history.around(() => agent.prompt(told), { isRequest: true });
+  }
 
   return {
     open,
     run,
+    carryOut,
     isOpen,
     mayClose,
     /** `ai` typed in the shell's `fill` goes on with its record. */

@@ -31,6 +31,7 @@ export const AI_FILL_HELP_COMMANDS = [
   ['/privacy', 'Explain what is sent to the model'],
   ['/schema', 'Work on the form itself; the record stays open'],
   ['/fill [record|new]', 'Open a saved record, or another new one'],
+  ['/undo, /redo', 'Take back all that the last request drew, or draw it again; answers stay'],
   ['/new', 'Start the conversation over; the record stays as it is'],
   ['/cancel', 'Stop the AI and clear queued follow-ups; /cancel row drops the open row'],
   ['/help <command>', 'Tell all about a command of the form'],

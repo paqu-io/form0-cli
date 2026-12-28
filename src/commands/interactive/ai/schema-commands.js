@@ -123,6 +123,8 @@ export function createSchemaCommands(manager) {
       },
     },
 
+    carryOut: (request) => manager.agent.prompt(request),
+
     /** Says what there is to apply, once the requests are done; `response`: the last one's text. */
     showOutcome(response) {
       const proposal = manager.workspace.getPendingProposal();

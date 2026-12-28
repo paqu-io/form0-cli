@@ -14,8 +14,9 @@ const valueText = (value) =>
  * What the AI's tool asks and shows the person while a request is carried out (`createFormTool`).
  * @param {object} manager the AI mode
  * @param {object} form `openTypedForm`'s
+ * @param {(answer: object) => void} note is told each answer
  */
-export function createFormPerson(manager, form) {
+export function createFormPerson(manager, form, note) {
   /** One line of the person's; `/cancel` stops the AI here too. */
   async function put(message, signal) {
     for (;;) {
@@ -30,11 +31,13 @@ export function createFormPerson(manager, form) {
   }
 
   return {
-    show: ({ line, text }) =>
+    show({ line, text, full }) {
+      note(full);
       manager.requests.aside(() => {
         if (line) manager.write(`  ${line}`, 'accent');
         manager.writeLines(text.split('\n').map((part) => `  ${part}`));
-      }),
+      });
+    },
 
     /** @returns {Promise<{ choice: string, text?: string }>} as typed after `answer` */
     async ask({ title, message, choices, input }, signal) {

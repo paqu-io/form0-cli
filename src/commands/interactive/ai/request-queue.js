@@ -48,7 +48,7 @@ export function createRequestQueue(manager) {
           const modelReference = model ? ` with ${model.provider}/${model.id}` : '';
           manager.write(`[AI] Thinking${modelReference}…`, 'muted');
           manager.shell.prompt?.();
-          const response = await manager.agent.prompt(request);
+          const response = await manager.workNow().carryOut(request);
           lastResponse = response;
           clearPromptLine();
           if (isCancelled) {

@@ -84,8 +84,8 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
     /**
      * Runs a command given as data, with the short ids of what it names.
      * @param {object} command
-     * @returns {Promise<{ answer: object, text: string }>} `answer`: as data, with short ids and
-     *   without its empty parts; `text`: as it is shown
+     * @returns {Promise<{ answer: object, text: string, full: object }>} `answer`: as data, with short
+     *   ids and without its empty parts; `text`: as it is shown; `full`: as the commands gave it
      */
     give: (command) =>
       quietly(async () => {
@@ -98,7 +98,7 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
         }
         // Shown first: that is what numbers the ids.
         const text = print(full);
-        return { answer: withShortIds(shortAnswer(full), ids), text };
+        return { answer: withShortIds(shortAnswer(full), ids), text, full };
       }),
     /** A typed line as its command. @throws a refusal */
     read: (line) => readTypedLine(line, reading),

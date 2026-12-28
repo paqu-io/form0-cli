@@ -6,7 +6,7 @@ import fs from 'fs-extra';
 import { Form0PiSession } from '../src/ai/pi-session.js';
 import { AIManager } from '../src/commands/interactive/managers/ai-manager.js';
 import { setLocale } from '../src/utils/i18n.js';
-import { surveySchema, surveyWithRooms } from './helpers/form-fill.js';
+import { FLOOR, surveySchema, surveyWithDefects, surveyWithRooms } from './helpers/form-fill.js';
 import { scriptModel, writeModelFiles } from './helpers/scripted-model.js';
 import { shellWith, typed } from './helpers/shell.js';
 
@@ -249,4 +249,70 @@ test('without a form that is saved there is nothing to fill in', async (t) => {
   await type('ai');
   assert.match(await type('/fill'), /no form to fill in yet/);
   assert.equal(prompt(), 'form0(schema,ai)> ');
+});
+
+test('/undo takes back all that a request drew, and lists the answers that stay', async (t) => {
+  const { ai, answers, type, select } = await shellIn(t, surveyWithDefects());
+  await type('ai');
+  await select();
+  answers.push('y');
+  await type('/fill');
+  const rectangle = { x: 0, y: 0, width: 5, height: 4 };
+  const sent = await scriptModel(ai.agent, [
+    [
+      { command: 'add_floor', values: FLOOR },
+      { command: 'add_room', rectangle },
+    ],
+    'Drawn.',
+    [
+      { command: 'set', values: { reference: 'A1', checked: 2 } },
+      { command: 'add_room', rectangle: { ...rectangle, x: 8 } },
+      { command: 'add_row', list: 'defects', element: '#2', values: { defect_note: 'damp' } },
+    ],
+    [
+      { command: 'move', element: '#7', by: { x: 1, y: 0 } },
+      {
+        command: 'add_row',
+        list: 'defects',
+        element: '#7',
+        values: { defect_note: 'gone with it' },
+      },
+    ],
+    'A second room.',
+    'Seen.',
+  ]);
+  const plan = async () => {
+    const { full } = await ai.shell.fillManager.form.give({ command: 'inspect', what: 'plan' });
+    return JSON.stringify(full.plan?.rooms ?? null);
+  };
+  await type('Draw a room');
+  const one = await plan();
+  await type('Another one beside it, and the reference is A1');
+  const two = await plan();
+  await type('/set #2 room_elevation 0.2');
+
+  // The typed command by itself, then the request.
+  assert.doesNotMatch(await type('/undo'), /all that the request drew/);
+  assert.equal(await plan(), two);
+  const undone = await type('/undo');
+  assert.match(undone, /Taken back, all that the request drew: move, add room/);
+  assert.match(undone, /Removed: room #7/);
+  const [, stays] = undone.split('Its answers stay:\n');
+  assert.deepEqual(
+    stays.split('\n').map((line) => line.trim()),
+    [stays.match(/defects #\d+/)[0], 'reference: none → A1', 'checked: none → 2']
+  );
+  assert.equal(await plan(), one);
+  assert.match(await type('/inspect reference'), /A1/);
+
+  assert.match(await type('/redo'), /Drawn again, all that the request drew: add room, move/);
+  assert.equal(await plan(), two);
+  await type('/undo');
+  await type('/undo');
+  assert.equal(await plan(), 'null');
+  assert.match(await type('/undo'), /othing/);
+
+  // The AI is told that something changed, not what.
+  await type('What now?');
+  assert.match(JSON.stringify(sent.at(-1).messages.at(-1)), /The person used: set, undo, redo\./);
 });

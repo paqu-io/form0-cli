@@ -22,8 +22,9 @@ export const commandsForAI = (definitions) => definitions.filter(({ name }) => !
  *   options.ask puts a question of the form or the plan to the person; `cancel` closes it
  * @param {(row: { id: string, list: string }, signal?: AbortSignal) => Promise<boolean>}
  *   options.confirm whether the person lets a row go, which nothing brings back
- * @param {(done: { line: string | null, text: string }) => void} [options.show] each command as it
- *   would be typed (null for the person's reply), with its answer as the terminal shows it
+ * @param {(done: { line: string | null, text: string, full: object }) => void} [options.show] each
+ *   command as it would be typed (null for the person's reply), with its answer: as the terminal shows
+ *   it, and as the commands gave it
  */
 export function createFormTool({ form, ask, confirm, show = () => {} }) {
   const { commands, ids } = form;
@@ -44,19 +45,19 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
     const refuse = async (code) => {
       const issues = [formIssue(code, { command: command.command })];
       const refused = await commands.tell(command, 'refused', { issues });
-      show({ line: form.lineOf(command), text: form.print(refused) });
+      show({ line: form.lineOf(command), text: form.print(refused), full: refused });
       return [...steps, withShortIds(shortAnswer(refused), ids)];
     };
     const settleQuestion = async () => {
       for (let question; (question = commands.question()); ) {
         const reply = await ask(question, signal);
         signal?.throwIfAborted();
-        const { answer, text } = await form.give({
+        const { answer, text, full } = await form.give({
           command: 'answer',
           question: question.id,
           ...reply,
         });
-        show({ line: null, text });
+        show({ line: null, text, full });
         // Mistyped: it is asked again, and is nothing to the AI.
         if (answer.status === 'refused') continue;
         const { title, message } = question;
@@ -71,8 +72,8 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
     const row = rowRemoved(command);
     if (row && !(await confirm(row, signal))) return refuse('person_keeps');
     signal?.throwIfAborted();
-    const { answer, text } = await form.give(command);
-    show({ line: form.lineOf(command), text });
+    const { answer, text, full } = await form.give(command);
+    show({ line: form.lineOf(command), text, full });
     steps.push(answer);
     if (!isRead) await settleQuestion();
     return steps;
