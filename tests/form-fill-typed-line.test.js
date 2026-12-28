@@ -5,6 +5,7 @@ import { FORM_COMMANDS } from 'form0-core';
 import { createRecordFiles } from '../src/form-fill/record-file.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
 import { typedDefinitions } from '../src/form-fill/typed-definitions.js';
+import { typedAnswer } from '../src/form-fill/typed-answers.js';
 import { readTypedLine } from '../src/form-fill/typed-line.js';
 import { completeLine } from '../src/form-fill/complete-line.js';
 import { setLocale } from '../src/utils/i18n.js';
@@ -26,7 +27,7 @@ ids.short(7);
 const read = (line) =>
   readTypedLine(line, {
     definitions: typedDefinitions(COMMANDS),
-    typeOf: (name) => TYPES[name],
+    fieldOf: (name) => TYPES[name] && { type: TYPES[name] },
     idOf: ids.long,
   });
 const refused = (line) => {
@@ -48,6 +49,40 @@ test('set takes the rest of the line as it is, by the type of its field', () => 
     areas: ['hall', { other: 'The attic' }],
   });
   assert.deepEqual(read('set count two').values, { count: 'two' });
+});
+
+test('a choice is typed by its value or by its label', () => {
+  const choices = [
+    { value: 'follow_up', label: 'Follow-up needed' },
+    { value: 'later', label: 'Later, if any' },
+    { value: 'Same', label: 'One' },
+    { value: 'two', label: 'Same' },
+    { value: 'x', label: 'Twice' },
+    { value: 'y', label: 'twice' },
+  ];
+  const single = { type: 'SingleChoiceField', choices };
+  const multiple = { type: 'MultiChoiceField', choices };
+  for (const [text, value] of [
+    ['follow_up', 'follow_up'],
+    ['Follow-up needed', 'follow_up'],
+    [' follow-up NEEDED ', 'follow_up'],
+    ['Same', 'Same'],
+    // Of two alike, the command says which there are.
+    ['Twice', 'Twice'],
+    ['nowhere', 'nowhere'],
+    ['other: The attic', { other: 'The attic' }],
+  ])
+    assert.deepEqual(typedAnswer(single, text), value, text);
+  assert.deepEqual(typedAnswer(multiple, 'Later, if any'), ['later']);
+  assert.deepEqual(typedAnswer(multiple, 'follow-up needed, y, other:Attic'), [
+    'follow_up',
+    'y',
+    { other: 'Attic' },
+  ]);
+  const yesNo = { type: 'BooleanField', choices: [{ value: 'yes', label: 'Sì' }] };
+  assert.equal(typedAnswer(yesNo, 'sì'), 'yes');
+  assert.equal(typedAnswer({ type: 'TextField' }, 'Same '), 'Same ');
+  assert.equal(typedAnswer(undefined, 'Same'), 'Same');
 });
 
 test('set takes several answers', () => {
@@ -109,7 +144,8 @@ test('a line that cannot be read says why', () => {
   assert.equal(refused('set notes'), 'no_value');
   assert.equal(refused('set count=2 notes="a'), 'open_quote');
   assert.equal(refused('set notes="a'), 'open_quote');
-  assert.equal(refused('set count=2 more'), 'unexpected_word');
+  // What follows is most likely the rest of its answer.
+  assert.equal(refused('set count=2 more'), 'needs_quotes');
   assert.equal(refused('save a b'), 'unexpected_word');
   assert.equal(refused('save --file a'), 'unknown_argument');
   assert.equal(refused('save --to'), 'no_value');

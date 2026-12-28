@@ -43,7 +43,7 @@ export async function openTypedForm(authored, { recordPath = null, from, columns
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
     definitions,
-    typeOf: (name) => form.fields.get(name)?.field.type,
+    fieldOf: (name) => form.fields.get(name)?.field,
     idOf: ids.long,
     isRow: (short) => rowOf(short) !== undefined,
     kindOf: (short) => rowOf(short)?.list ?? ids.kindOf(short),

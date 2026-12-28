@@ -70,7 +70,7 @@ export function createPlanReader(plan) {
     /** An answer to one of the plan's fields. */
     answer(name, text) {
       const unit = plan.fieldUnit(name);
-      return unit ? withUnit(text.trim(), unit) : typedAnswer(plan.field(name)?.type, text);
+      return unit ? withUnit(text.trim(), unit) : typedAnswer(plan.field(name), text);
     },
   };
 }

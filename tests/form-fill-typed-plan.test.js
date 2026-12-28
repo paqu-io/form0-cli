@@ -26,7 +26,7 @@ async function reader(measurementSystem, types = {}, names = Object.keys(types))
   Object.entries(kinds).forEach(([id, kind]) => ids.short(id, kind));
   const reading = {
     definitions: typedDefinitions(definitions),
-    typeOf: (name) => types[name],
+    fieldOf: (name) => types[name] && { type: types[name] },
     idOf: ids.long,
     isRow: (short) => ids.long(short) === 'row',
     kindOf: ids.kindOf,

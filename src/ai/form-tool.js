@@ -18,8 +18,9 @@ export const commandsForAI = (definitions) => definitions.filter(({ name }) => !
  * has open.
  * @param {object} options
  * @param {object} options.form `openTypedForm`'s
- * @param {(question: object, signal?: AbortSignal) => Promise<{ choice: string, text?: string }>}
- *   options.ask puts a question of the form or the plan to the person; `cancel` closes it
+ * @param {(question: object, signal?: AbortSignal, isShown?: boolean) =>
+ *   Promise<{ choice: string, text?: string }>} options.ask puts a question of the form or the plan to
+ *   the person; `cancel` closes it. `isShown`: it is in the answer that was just shown
  * @param {(row: { id: string, list: string }, signal?: AbortSignal) => Promise<boolean>}
  *   options.confirm whether the person lets a row go, which nothing brings back
  * @param {(done: { line: string | null, text: string, full: object }) => void} [options.show] each
@@ -48,9 +49,9 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
       show({ line: form.lineOf(command), text: form.print(refused), full: refused });
       return [...steps, withShortIds(shortAnswer(refused), ids)];
     };
-    const settleQuestion = async () => {
+    const settleQuestion = async (isShown) => {
       for (let question; (question = commands.question()); ) {
-        const reply = await ask(question, signal);
+        const reply = await ask(question, signal, isShown);
         signal?.throwIfAborted();
         const { answer, text, full } = await form.give({
           command: 'answer',
@@ -58,6 +59,7 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
           ...reply,
         });
         show({ line: null, text, full });
+        isShown = true;
         // Mistyped: it is asked again, and is nothing to the AI.
         if (answer.status === 'refused') continue;
         const { title, message } = question;
@@ -68,14 +70,14 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
     if (PERSONS.has(command.command)) return refuse('persons_only');
     const isRead = READS.has(command.command);
     // One the form opened with, or that a command of the person's left.
-    if (!isRead) await settleQuestion();
+    if (!isRead) await settleQuestion(false);
     const row = rowRemoved(command);
     if (row && !(await confirm(row, signal))) return refuse('person_keeps');
     signal?.throwIfAborted();
     const { answer, text, full } = await form.give(command);
     show({ line: form.lineOf(command), text, full });
     steps.push(answer);
-    if (!isRead) await settleQuestion();
+    if (!isRead) await settleQuestion(true);
     return steps;
   }
 

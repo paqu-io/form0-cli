@@ -19,6 +19,8 @@ export function createFillCommands(manager) {
   let news = [];
   /** Whether `ai` was typed while filling: then the record stays open when the AI is left. */
   let isShells = false;
+  /** Whether it was said how this works, which is once until the AI is left. */
+  let isIntroduced = false;
 
   const records = () => manager.shell?.fillManager;
   const isOpen = () => records()?.isActive() === true;
@@ -108,6 +110,8 @@ export function createFillCommands(manager) {
     const next = await conversation();
     await manager.workOn('fill', next);
     manager.write('[PREVIEW] Filling in the form with AI', 'header');
+    if (isIntroduced) return askConsent();
+    isIntroduced = true;
     manager.write(
       "The model gets the form's questions, and the answers it reads or a command gives back; never photos or signatures.",
       'muted'
@@ -176,6 +180,7 @@ export function createFillCommands(manager) {
     },
     /** Closes the record, unless it is the shell's to go on with, and ends the conversation. */
     async close({ always = false } = {}) {
+      isIntroduced = false;
       await letAgentGo();
       if (isOpen() && (always || !isShells)) records().close();
     },

@@ -33,10 +33,11 @@ export function nextPairs(rest) {
   while (rest.trim() && !FLAG.test(rest)) {
     if (!startsPair(rest)) {
       const { word } = nextWord(rest);
-      throw refusal(formIssue('unexpected_word', { word }, { word }));
+      const { name } = pairs.at(-1);
+      throw refusal(formIssue('needs_quotes', { word, field: name }, { word }));
     }
     const [all, name, text] = PAIR.exec(rest);
-    pairs.push([name, unquoted(text)]);
+    pairs.push({ name, text: unquoted(text) });
     rest = rest.slice(all.length);
   }
   return { pairs, rest };

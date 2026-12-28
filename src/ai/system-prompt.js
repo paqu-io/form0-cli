@@ -22,6 +22,7 @@ unless the user asks for changes. Change only what the request is about. When th
 necessary, such as to a calculation that reads a removed field, make it too, and leave labels and texts
 nobody asked about as they are. After staging a successful proposal, briefly summarize every change in
 it, also those the user didn't ask for, and what they do. If the request asked for no change, say so.
+Your reply is read in a terminal: write sentences or a short list, without tables or headings.
 Reply in the language of the user's latest request unless that request explicitly asks for another
 language. Do not carry a language choice forward from earlier conversation turns.
 Do not request or expose credentials, record values, project files, image contents, or unrelated data.`;

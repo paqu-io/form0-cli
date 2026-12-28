@@ -126,7 +126,7 @@ export function createDrawingHistory(form) {
         const what = request || !isUndo ? 'the request' : 'the last command';
         text = `${isUndo ? 'Taken back' : 'Drawn again'}, all that ${what} drew: ${names}\n${form.print({ ...last, ...net })}`;
       }
-      return stays.length > 0 ? [text, 'Its answers stay:', ...stays].join('\n') : text;
+      return stays.length > 0 ? [text, "The request's answers stay:", ...stays].join('\n') : text;
     },
   };
 }

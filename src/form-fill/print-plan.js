@@ -163,12 +163,12 @@ export function createPlanPrinter(plan, ids) {
   }
 
   function difference({ field, wall, count, ...values }, kind) {
-    const name = colors.label(plan.fieldShown(field, kind));
+    // The rooms it is shared with, or seen from: `inspect` tells them better.
+    const isAboutRooms = ['sharedWith', 'sides'].includes(field);
+    const name = isAboutRooms ? word(field) : colors.label(plan.fieldShown(field, kind));
     const where = wall ? ` ${word('on', { wall: ids.short(wall) })}` : '';
     const many = count ? ` (${count})` : '';
-    // The rooms it is shared with, or seen from: `inspect` tells them better.
-    if (!('to' in values) || ['sharedWith', 'sides'].includes(field))
-      return `${name}${where}${many}`;
+    if (!('to' in values) || isAboutRooms) return `${name}${where}${many}`;
     const [from, to] = [values.from, values.to].map((value) => measure(value, field, kind));
     return `${name}${where}${many}: ${from} → ${to}`;
   }

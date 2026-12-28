@@ -1,4 +1,5 @@
 import { clearLine, cursorTo } from 'node:readline';
+import { terminalText } from './ai-texts.js';
 
 const CANCELLED = '[AI] Request cancelled; queued follow-ups cleared.';
 
@@ -36,6 +37,7 @@ export function createRequestQueue(manager) {
       isCancelled = false;
       manager.shell.setAIBusy(true);
       let request = initialRequest;
+      let isTyped = true;
       let lastResponse = '';
       try {
         while (request) {
@@ -43,7 +45,10 @@ export function createRequestQueue(manager) {
             manager.queuedRequests = [];
             return;
           }
-          manager.write(`› ${request}`, 'accent');
+          clearPromptLine();
+          // The first one is there, just typed; one that waited may be far above.
+          if (!isTyped) manager.write(`› ${request}`, 'accent');
+          isTyped = false;
           const { model } = manager.agent;
           const modelReference = model ? ` with ${model.provider}/${model.id}` : '';
           manager.write(`[AI] Thinking${modelReference}…`, 'muted');
@@ -55,7 +60,7 @@ export function createRequestQueue(manager) {
             manager.write(CANCELLED, 'warning');
             return;
           }
-          if (response) manager.write(response);
+          if (response) manager.write(terminalText(response));
           request = manager.queuedRequests.shift();
         }
         showOutcome(lastResponse);

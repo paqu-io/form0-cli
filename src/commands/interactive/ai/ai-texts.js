@@ -1,5 +1,14 @@
 /** What the AI mode says of itself: its commands, its status and what may leave this computer. */
 
+import { colors } from '../../../utils/theme.js';
+
+/** A model's reply, with the marks of its emphasis shown as emphasis. */
+export const terminalText = (reply) =>
+  reply
+    .replace(/^#{1,6} +(.+)$/gm, (_all, title) => colors.label(title))
+    .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, (_all, text) => colors.label(text))
+    .replace(/`([^`\n]+)`/g, (_all, text) => colors.label(text));
+
 export const AI_HELP_COMMANDS = [
   ['/status', 'Show the current AI authoring status'],
   ['/providers', 'List providers and authentication methods'],

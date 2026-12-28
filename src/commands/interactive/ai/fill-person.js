@@ -51,16 +51,20 @@ export function createFormPerson(manager, form, note) {
   return {
     show({ line, text, full }) {
       note(full);
+      const isKept = full.issues.some(({ code }) => code === 'person_keeps');
+      // What the AI only reads is for the AI: the person can read it with the same command.
+      const isOnlyRead = full.command === 'inspect' && full.status === 'unchanged';
+      const lines = isKept ? ['Kept: nothing is removed.'] : text.split('\n');
       manager.requests.aside(() => {
-        if (line) manager.write(`  ${line}`, 'accent');
-        manager.writeLines(text.split('\n').map((part) => `  ${part}`));
+        if (line) manager.write(`  ${line}`, isOnlyRead ? 'muted' : 'accent');
+        if (!isOnlyRead) manager.writeLines(lines.map((part) => `  ${part}`));
       });
     },
 
     /** @returns {Promise<{ choice: string, text?: string }>} as typed after `answer` */
-    async ask({ title, message, choices, input }, signal) {
+    async ask({ title, message, choices, input }, signal, isShown = false) {
       const offered = choices.map(({ id }) => `${id}${input ? ' …' : ''}`);
-      const asked = [title, message].filter(Boolean).join('. ');
+      const asked = isShown ? 'Your answer' : [title, message].filter(Boolean).join('. ');
       for (;;) {
         const typed = await put(`${asked} [${[...offered, 'cancel'].join(', ')}]`, signal);
         const line = typed.replace(/^\/?answer(\s+|$)/, '');

@@ -22,7 +22,7 @@ const TAKES_ID = new Set(['row', 'name', 'element', 'id']);
 const KIND_AND_ID = /^\s*(free\s+wall|wall\s+beam|[A-Za-z_]\w*)\s+(#\d+(?::#\d+)?)(?=\s|$)/;
 
 /** The definition a line starts with: `add_row` is typed `add row`. */
-function commandOf(typed, { definitions, typeOf, isRow, kindOf, plan }) {
+function commandOf(typed, { definitions, fieldOf, isRow, kindOf, plan }) {
   let line = typed.trim();
   const [, id] = /^(?:open|remove)\s+(?:(?!row\s)\w+\s+){0,2}(#\S+)/.exec(line) ?? [];
   // `remove #3` goes by what #3 is; only a row is opened.
@@ -30,7 +30,7 @@ function commandOf(typed, { definitions, typeOf, isRow, kindOf, plan }) {
   const words = line.split(/\s+/);
   const fits = ({ name }) => name.split('_').every((part, index) => part === words[index]);
   // `set length 3` is about the form's own field of that name.
-  const isField = words[0] === 'set' && typeOf(words[1]) && !isShortId(words[2] ?? '');
+  const isField = words[0] === 'set' && fieldOf(words[1]) && !isShortId(words[2] ?? '');
   // `move wall #8 1 0`: one inside a room moves as a column does.
   const isFree = line.startsWith('move ') && kindOf(words[2]) === 'free_wall';
   const isOther = ({ name, plan: ofPlan }) =>
@@ -55,7 +55,7 @@ function flagged(name, { arguments: takes }) {
 function typedValues(rest, readAnswer, endsAt) {
   if (startsPair(rest)) {
     const { pairs, rest: after } = nextPairs(rest);
-    const values = pairs.map(([field, text]) => [field, readAnswer(field, text)]);
+    const values = pairs.map(({ name, text }) => [name, readAnswer(name, text)]);
     return { value: Object.fromEntries(values), rest: after };
   }
   const field = nextWord(rest);
@@ -87,7 +87,7 @@ function canBe({ type, choices, givesWay = [] }, word, isName) {
  * @param {string} line
  * @param {object} options
  * @param {object[]} options.definitions the commands there are, as `typedDefinitions` gives them
- * @param {(field: string) => string | undefined} options.typeOf a field's type, by its name
+ * @param {(name: string) => object | undefined} options.fieldOf a field of the form, by its name
  * @param {(short: string) => string | number | undefined} options.idOf the real id of `#3`
  * @param {(short: string) => boolean} [options.isRow] whether `#3` is a row of the form
  * @param {(short: string) => string | undefined} [options.kindOf] what `#3` is: an element's kind, or
@@ -99,7 +99,7 @@ function canBe({ type, choices, givesWay = [] }, word, isName) {
  * @throws a refusal: a flag the command doesn't have, a quote left open, a word too many
  */
 export function readTypedLine(line, options) {
-  const { definitions, typeOf, idOf, plan } = options;
+  const { definitions, fieldOf, idOf, plan } = options;
   const { isRow = () => true, kindOf = () => undefined, isName = () => false } = options;
   const {
     definition,
@@ -107,7 +107,7 @@ export function readTypedLine(line, options) {
     rest: start,
   } = commandOf(line, {
     definitions,
-    typeOf,
+    fieldOf,
     isRow,
     kindOf: (word) => (isShortId(word ?? '') ? kindOf(word) : undefined),
     plan,
@@ -116,7 +116,7 @@ export function readTypedLine(line, options) {
   const command = { command: definition.name };
   const isOfPlan = () => definition.plan || command.element !== undefined;
   const readAnswer = (field, text) =>
-    isOfPlan() ? plan.answer(field, text) : typedAnswer(typeOf(field), text);
+    isOfPlan() ? plan.answer(field, text) : typedAnswer(fieldOf(field), text);
   /** Where a text that goes to the end of the line stops: at a flag, for the plan's fields. */
   const endsAt = (rest) => {
     if (!isOfPlan()) return rest.length;
@@ -129,7 +129,7 @@ export function readTypedLine(line, options) {
     const [, word, id] = KIND_AND_ID.exec(rest) ?? [];
     const kind = id && kindOf(id);
     const isOwnField =
-      takes.some(({ type }) => type === 'values') && typeOf(word) && !plan?.hasList(command.list);
+      takes.some(({ type }) => type === 'values') && fieldOf(word) && !plan?.hasList(command.list);
     // `add row defects #2`: the list it must have comes first.
     const comesFirst = takes[0]?.required && !TAKES_ID.has(takes[0].type);
     if (!kind || isOwnField || comesFirst || !takes.some(({ type }) => TAKES_ID.has(type)))

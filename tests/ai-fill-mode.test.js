@@ -84,11 +84,14 @@ test("the form's question goes to the person, who can read the form meanwhile", 
     'With a note, then.',
   ]);
   answers.push('/inspect outcome', 'nowhere', 'answer note', 'keep', 'keep by the door');
-  await type('It needs a follow-up');
-  assert.deepEqual(
-    asked.slice(1).map((message) => message.split(' [')[0]),
-    ['Review. Where?', 'Review. Where?', 'Review. Where?', 'Note. Which?', 'Note. Which?']
-  );
+  const shown = await type('It needs a follow-up');
+  // It is in the answer to the command, with its choices, and only asked for below.
+  assert.equal(shown.match(/\? Review\. Where\?/g).length, 3, 'when it came, and after each line');
+  assert.match(shown, /\? Note\. Which\?/);
+  assert.deepEqual(asked.slice(1), [
+    ...Array(3).fill('Your answer [site, note, cancel]:'),
+    ...Array(2).fill('Your answer [keep …, cancel]:'),
+  ]);
   assert.match(await type('/inspect route'), /by the door/);
   assert.match(JSON.stringify(sent[1]), /by the door/);
 });
@@ -116,6 +119,36 @@ test('/cancel at a question stops the AI, and the question stays', async (t) => 
   assert.match(await type('/inspect checked'), /none/);
 });
 
+test('a question that was open before is asked in full, and what the AI only reads takes a line', async (t) => {
+  const { ai, asked, answers, type, select } = await shellIn(t, surveySchema());
+  await type('ai');
+  await select();
+  answers.push('y');
+  await type('/fill');
+  await type('/set outcome follow_up');
+  const sent = await scriptModel(ai.agent, [
+    [
+      { command: 'inspect', name: 'outcome' },
+      { command: 'set', values: { checked: 2 } },
+    ],
+    '## Done\n**Checked** is `2`.',
+  ]);
+  answers.push('cancel');
+  const shown = await type('Two were checked');
+  assert.match(asked.at(-1), /^Review\. Where\? \[site, note, cancel\]/);
+  const [read] = shown.split('  Closed')[0].split('  set checked=2');
+  assert.match(read, /inspect outcome\n/);
+  assert.doesNotMatch(read, /The follow_up/);
+  assert.match(JSON.stringify(sent[1]), /The follow_up/);
+  assert.match(shown, /\nDone\nChecked is 2\.\n/);
+  assert.doesNotMatch(shown, /› /);
+  // How this works is said once.
+  await type('/schema');
+  assert.doesNotMatch(await type('/fill'), /Unprefixed/);
+  answers.push('y');
+  assert.match(await type('/exit'), /Left the AI mode\. The record is closed\./);
+});
+
 test('a row the AI removes is asked about, with what it says', async (t) => {
   const { ai, asked, answers, type, select } = await shellIn(t, surveyWithRooms());
   await type('ai');
@@ -131,7 +164,10 @@ test('a row the AI removes is asked about, with what it says', async (t) => {
     'Gone.',
   ]);
   answers.push('n');
-  assert.match(await type('Remove the hall'), /The person chose to keep it/);
+  assert.match(
+    await type('Remove the hall'),
+    /remove row #1\n {2}Kept: nothing is removed\.\nKept\./
+  );
   assert.match(asked.at(-1), /^Remove rooms #1 \(Hall, 1\)\? Nothing brings it back/);
   answers.push('yes');
   await type('Yes, remove it');
@@ -272,7 +308,7 @@ test('/undo takes back all that a request drew, and lists the answers that stay'
   const undone = await type('/undo');
   assert.match(undone, /Taken back, all that the request drew: move, add room/);
   assert.match(undone, /Removed: room #7/);
-  const [, stays] = undone.split('Its answers stay:\n');
+  const [, stays] = undone.split("The request's answers stay:\n");
   assert.deepEqual(
     stays.split('\n').map((line) => line.trim()),
     [stays.match(/defects #\d+/)[0], 'reference: none → A1', 'checked: none → 2']

@@ -187,9 +187,11 @@ export class AIManager {
       return false;
     }
     if (!(await this.schema.leave())) return false;
+    const hadRecord = this.fill.isOpen();
     await this.dispose();
     this.shell.setAIMode(false);
-    console.log(colors.success('Exited AI authoring mode.'));
+    const closed = hadRecord && !this.fill.isOpen() ? ' The record is closed.' : '';
+    console.log(colors.success(`Left the AI mode.${closed}`));
     return true;
   }
 
