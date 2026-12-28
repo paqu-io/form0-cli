@@ -220,7 +220,10 @@ test('a field that something reads is not removed, and nothing is asked', async 
     t,
     [
       ...fields(),
-      field('TextField', 'why', shownWith('inner')),
+      field('TextField', 'why', {
+        ...shownWith('inner'),
+        required_conditions: shownWith('inner').visible_conditions,
+      }),
       field('CalculatedField', 'total', { calculate: '$second * 2' }),
       ...withPlan({
         rooms: { extra_elements: [field('TextField', 'hint', shownWith('second'))] },
@@ -241,7 +244,7 @@ test('a field that something reads is not removed, and nothing is asked', async 
     await run(`remove ${id('part')}`),
     [
       '❌ "part" is not removed. It, or a field in it, is still read by:',
-      '  • why (visible_conditions)',
+      '  • why (required_conditions, visible_conditions)',
     ].join('\n')
   );
   assert.deepEqual(asked, []);
