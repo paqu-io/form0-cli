@@ -172,7 +172,9 @@ test('Pi executes only form0 tools, keeps drafts transient, and resumes the conv
   });
   let requests = 0;
   // Fake only the provider stream; the SDK agent loop and tool execution remain real.
-  adapter.session.agent.streamFunction = () => {
+  let lastSent;
+  adapter.session.agent.streamFunction = (_model, context) => {
+    lastSent = context.messages.at(-1);
     const content =
       requests++ === 0
         ? [
@@ -214,6 +216,8 @@ test('Pi executes only form0 tools, keeps drafts transient, and resumes the conv
   };
 
   assert.equal(await adapter.prompt('Rename the form'), 'Draft staged; approval required.');
+  // Its own proposal is the last it hears of: anything after it would read as another request.
+  assert.equal(lastSent.role, 'toolResult');
   assert.equal(executions.find((event) => event.toolCallId === 'context').isError, false);
   assert.equal(executions.find((event) => event.toolCallId === 'proposal').isError, false);
   assert.equal(executions.find((event) => event.toolCallId === 'forbidden').isError, true);

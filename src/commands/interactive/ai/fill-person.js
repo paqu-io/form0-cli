@@ -30,6 +30,24 @@ export function createFormPerson(manager, form, note) {
     }
   }
 
+  /** A row to remove, with what goes with it: its answers, and the rows of the lists inside it. */
+  async function describeRow({ id, list }) {
+    const { commands, ids } = form;
+    // Read as the commands give it: what is only looked at here gets no short id.
+    const rowsOf = async (name) =>
+      (await commands.run({ command: 'inspect', name })).rows?.rows ?? [];
+    const rowId = ids.long(id);
+    const row = (await rowsOf(list)).find((entry) => entry.id === rowId);
+    const inside = [];
+    for (const name of [...commands.form.lists.keys(), ...(commands.plan?.lists.keys() ?? [])]) {
+      const rows = await rowsOf(name);
+      const count = rows.filter(({ within = [] }) => within.includes(rowId)).length;
+      if (count > 0) inside.push(`${name} (${count})`);
+    }
+    const answers = Object.values(row?.answers ?? {}).map(valueText);
+    return { answers: answers.join(', '), inside: inside.join(', ') };
+  }
+
   return {
     show({ line, text, full }) {
       note(full);
@@ -58,14 +76,11 @@ export function createFormPerson(manager, form, note) {
     },
 
     async confirm({ id, list }, signal) {
-      const { answer } = await form.give({ command: 'inspect', name: list });
-      const row = answer.rows?.rows.find((entry) => entry.id === id);
-      const told = Object.values(row?.answers ?? {})
-        .map(valueText)
-        .join(', ');
-      const about = told ? ` (${told})` : '';
+      const { answers, inside } = await describeRow({ id, list });
+      const about = answers ? ` (${answers})` : '';
+      const more = inside ? ` With all that is in it: ${inside}.` : '';
       return isYes(
-        await put(`Remove ${list} ${id}${about}? Nothing brings it back. (y/N)`, signal)
+        await put(`Remove ${list} ${id}${about}?${more} Nothing brings it back. (y/N)`, signal)
       );
     },
   };

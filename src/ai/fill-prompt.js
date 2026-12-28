@@ -4,8 +4,11 @@ const PLAN_GUIDANCE = `
 The building plan:
 - Lengths are metres, or a text with its unit. x goes right and y goes down.
 - Add a floor first, then its rooms, then what is on their walls or inside them.
-- A room's rectangle is its inside, without walls. For a room beside another, give the place next to it
-  and attach: true, and the wall between them is shared.
+- A room's rectangle is its inside, without walls. For a room beside another, start it where the other
+  ends and give attach: true: a room 5 m wide at x 0 has the next one at x 5. The plan makes space for
+  the wall between them, which they share.
+- A floor needs its required fields. Rooms, walls and what is on them get theirs from the plan as they are
+  drawn: set one afterwards, and only if the person said it.
 - After drawing, read the problems (inspect with what: "problems") and put right what you can.`;
 
 /**
@@ -41,11 +44,13 @@ Rows and ids:
 - Rows and elements of the plan have short ids, such as #3. Use them as the answers give them.
 - A new row of a list of the form is open until save_row. Save each row you add once it is complete;
   if something is missing, leave it open and say what.
+- A list with a list of its own is in that one's rows: open the row, then add_row without element. element
+  is only for the plan's lists.
 
 What is the person's:
 - A question of the form or the plan goes to the person. You get steps: your command's answer, then the
   person's reply and what it did.
-- The person is asked before a row is removed.
+- The person is asked before a row is removed. If they keep it, leave it.
 - You can't save, undo or answer questions. The person saves with /save, and takes back what you drew
   with /undo. Never say that something is saved.
 - You can't change what the form asks. For that the person goes to the schema with /schema.

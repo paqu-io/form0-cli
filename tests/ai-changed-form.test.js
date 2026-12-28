@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import fs from 'fs-extra';
+import { describeChangedForm } from '../src/commands/interactive/ai/changed-form.js';
 import { openTypedForm } from '../src/form-fill/typed-form.js';
 import { changedOnOpening, leftBehind } from '../src/form-fill/left-behind.js';
 import { setLocale } from '../src/utils/i18n.js';
@@ -147,6 +149,8 @@ test('/apply has the open record go on with the changed form', async (t) => {
     'No longer in it, with their questions:',
     '  checked: 2',
     `${row} was open, and is in the form as it was.`,
+    'Worked out again:',
+    '  all_beds: 0 → 1',
     '/undo starts over: what was drawn until now stays.',
     'The conversation about it starts over.',
   ]);
@@ -178,6 +182,21 @@ test('/apply has the open record go on with the changed form', async (t) => {
   assert.match(await type('/status'), /Visit[\s\S]*no unsaved changes/);
   await type('/set reference B2', '/save --draft');
   assert.equal((await fs.readJson(record)).form_values.reference, 'B2');
+});
+
+test('what the form works out anew is told, with what it was', async () => {
+  const schema = surveyWithDefects();
+  const before = await filled(schema);
+  const next = structuredClone(schema);
+  next.form.elements.find(({ data_name: name }) => name === 'doubled').calculate = '$checked * 3';
+  const after = await openTypedForm(next, { from: before });
+  await after.start();
+  assert.deepEqual((await describeChangedForm(before, after)).map(stripVTControlCharacters), [
+    'The open record goes on with the changed form.',
+    'Worked out again:',
+    '  doubled: 4 → 6',
+    '/undo starts over: what was drawn until now stays.',
+  ]);
 });
 
 test('a record stays on the form as it was when the changed one cannot be opened', async (t) => {

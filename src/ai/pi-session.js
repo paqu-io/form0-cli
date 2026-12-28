@@ -76,10 +76,8 @@ export class Form0PiSession extends PiConversation {
         execute: async (_id, params) => {
           try {
             const result = this.workspace.stage(params);
-            if (result.valid) {
-              await this.workspace.publishCurrent();
-              await this.refreshStoredContext();
-            }
+            // The result has the changed schema. A message with it would be answered as a request.
+            if (result.valid) await this.workspace.publishCurrent();
             return textResult(result, !result.valid);
           } catch (error) {
             return textResult({ valid: false, error: error.message }, true);

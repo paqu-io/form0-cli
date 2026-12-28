@@ -3,7 +3,12 @@
  * they are first shown. The commands only know the real ones. A door as one of its rooms sees it has
  * its wall's id before its own, and `#3:#9` here.
  */
-const LONG = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+const ONE = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const LONG = new RegExp(ONE, 'g');
+const ALL_LONG = new RegExp(`^${ONE}(?::${ONE})*$`);
+
+/** Whether a text is an id of a row or an element, and not a name given in the place of one. */
+export const isLongId = (text) => ALL_LONG.test(text);
 
 /**
  * @param {Map<string, object>} [planLists] `readFormPlan`'s `lists`: their rows are elements of it

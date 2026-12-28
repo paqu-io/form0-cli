@@ -138,6 +138,39 @@ test('a row the AI removes is asked about, with what it says', async (t) => {
   assert.match(await type('/inspect rooms'), /no rows/i);
 });
 
+test('the rows that go with a row are named, of the form and of the plan', async (t) => {
+  const { shell, ai, asked, answers, type, select } = await shellIn(t, surveyWithDefects());
+  await type('ai');
+  await select();
+  answers.push('y');
+  await type('/fill');
+  await type('/add row rooms room=Hall', '/add row cracks width=2', '/save row');
+  await type('/add row cracks width=3', '/save row', '/save row');
+  const { form } = shell.fillManager;
+  const add = async (command) => (await form.give(command)).answer.id;
+  await add({ command: 'add_floor', values: FLOOR });
+  const element = await add({
+    command: 'add_room',
+    rectangle: { x: 0, y: 0, width: 5, height: 4 },
+  });
+  const values = { defect_note: 'damp' };
+  const defect = await add({ command: 'add_row', list: 'defects', element, values });
+  await type(`/add row shots ${defect} shot_note=near`);
+  await scriptModel(ai.agent, [
+    [
+      { command: 'remove_row', row: '#1' },
+      { command: 'remove', element: defect },
+    ],
+    'Both kept.',
+  ]);
+  answers.push('n', 'n');
+  await type('Remove the hall and the damp');
+  assert.deepEqual(asked.slice(-2), [
+    'Remove rooms #1 (Hall, 1)? With all that is in it: cracks (2). Nothing brings it back. (y/N):',
+    `Remove defects ${defect} (damp)? With all that is in it: shots (1). Nothing brings it back. (y/N):`,
+  ]);
+});
+
 test('ai typed while filling goes on with the record, and /exit gives it back', async (t) => {
   const { ai, answers, prompt, type } = await shellIn(t, surveySchema());
   await type('fill');

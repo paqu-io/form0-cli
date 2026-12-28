@@ -1,3 +1,5 @@
+import { isLongId } from './short-ids.js';
+
 /** What every answer of `createFormCommands` has, mostly with nothing in it. */
 const STANDING = new Set([
   'command',
@@ -42,15 +44,18 @@ const ANSWERED = new Set(['answers', 'value', 'values', 'from', 'to']);
  * @param {object} ids `createShortIds`'
  */
 export function withShortIds(answer, ids) {
-  const shorten = (value, name) => {
+  // An issue has what the command gave in the place of an id, which can be any word.
+  const isId = (value, inIssue) => !inIssue || ids.has(value) || isLongId(value);
+  const shorten = (value, name, inIssue = false) => {
     if (ANSWERED.has(name) || value == null) return value;
-    if (Array.isArray(value)) return value.map((entry) => shorten(entry, name));
+    if (Array.isArray(value))
+      return value.map((entry) => shorten(entry, name, inIssue || name === 'issues'));
     if (typeof value === 'object')
       return Object.fromEntries(
-        Object.entries(value).map(([key, part]) => [key, shorten(part, key)])
+        Object.entries(value).map(([key, part]) => [key, shorten(part, key, inIssue)])
       );
     if (typeof value === 'string' && ['message', 'reason'].includes(name)) return ids.inText(value);
-    return HAS_ID.has(name) ? ids.short(value) : value;
+    return HAS_ID.has(name) && isId(value, inIssue) ? ids.short(value) : value;
   };
   const { question, ...rest } = answer;
   if (!question) return shorten(answer);

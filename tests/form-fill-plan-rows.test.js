@@ -107,7 +107,7 @@ test('a row of a room is added, answered, read, removed and saved in the termina
     says('open #7', 'This row is in the building plan');
     says('add row defects', 'This command needs element.');
     // One of the form's own lists is on no element.
-    says('add row rooms #2 room=Hall', "! This command doesn't take element.");
+    says('add row rooms #2 room=Hall', '! rooms is a list of the form: leave out #2.');
     says(`save ${record}`, 'Saved to');
     assert.match(await readFile(record, 'utf8'), /Crack in the wall/);
   } finally {

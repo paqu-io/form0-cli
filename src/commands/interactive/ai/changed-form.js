@@ -1,4 +1,8 @@
-import { changedOnOpening, leftBehind } from '../../../form-fill/left-behind.js';
+import {
+  changedCalculations,
+  changedOnOpening,
+  leftBehind,
+} from '../../../form-fill/left-behind.js';
 import { shownValue } from '../../../form-fill/print-values.js';
 
 const inRows = (count) => `${count} row${count === 1 ? '' : 's'}`;
@@ -13,13 +17,19 @@ export async function describeChangedForm(before, after) {
     if (rows) lines.push(`  ${name}: ${inRows(rows)}`);
     else lines.push(`  ${name}: ${count ? `answered in ${inRows(count)}` : shownValue(value)}`);
   }
-  const changed = changedOnOpening(commands, after.commands);
-  if (changed.length > 0) lines.push("Changed by the form's own code as it opened:");
-  for (const { name, from, to } of changed)
-    lines.push(`  ${name}: ${shownValue(from)} → ${shownValue(to)}`);
+  const tellChanges = (said, changed) => {
+    if (changed.length > 0) lines.push(said);
+    for (const { name, from, to } of changed)
+      lines.push(`  ${name}: ${shownValue(from)} → ${shownValue(to)}`);
+  };
+  tellChanges(
+    "Changed by the form's own code as it opened:",
+    changedOnOpening(commands, after.commands)
+  );
   for (const { list, id } of commands.now().open)
     if (after.commands.now().rows.some((row) => row.id === id))
       lines.push(`${list} ${ids.short(id)} was open, and is in the form as it was.`);
+  tellChanges('Worked out again:', changedCalculations(commands, after.commands));
   if (commands.question()) lines.push('The question that was open is dropped, without an answer.');
   if ((await commands.undoSteps()) > 0)
     lines.push('/undo starts over: what was drawn until now stays.');

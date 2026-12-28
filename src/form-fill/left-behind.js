@@ -63,17 +63,24 @@ export function leftBehind(before, after) {
   return [...found.values()];
 }
 
+/** The form's own fields, of those `isAbout` takes, that have another value now. */
+function changedValues(before, after, isAbout) {
+  const then = before.now().state.values;
+  const now = after.now().state.values;
+  return [...before.form.fields.values()]
+    .filter(({ name, list, field }) => list === null && isAbout(field) && name in now)
+    .map(({ name }) => ({ name, from: then[name], to: now[name] }))
+    .filter(({ from, to }) => JSON.stringify(from ?? null) !== JSON.stringify(to ?? null));
+}
+
+const isCalculated = ({ type }) => type === 'CalculatedField';
+
 /**
  * The form's answers that opening it again changed: its own code can, as it opens a record.
  * @returns {{ name: string, from: *, to: * }[]}
  */
-export function changedOnOpening(before, after) {
-  const then = before.now().state.values;
-  const now = after.now().state.values;
-  return [...before.form.fields.values()]
-    .filter(
-      ({ name, list, field }) => list === null && field.type !== 'CalculatedField' && name in now
-    )
-    .map(({ name }) => ({ name, from: then[name], to: now[name] }))
-    .filter(({ from, to }) => JSON.stringify(from ?? null) !== JSON.stringify(to ?? null));
-}
+export const changedOnOpening = (before, after) =>
+  changedValues(before, after, (field) => !isCalculated(field));
+
+/** What the form works out that comes to something else now: its calculation or its answers changed. */
+export const changedCalculations = (before, after) => changedValues(before, after, isCalculated);

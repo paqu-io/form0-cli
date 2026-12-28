@@ -60,6 +60,16 @@ test('a command is carried out, answered in short and shown as if typed', async 
   form.dispose();
 });
 
+test('a name in the place of an id gets no number', async () => {
+  const { form, call } = await toolOn(surveyWithDefects());
+  await call({ command: 'add_floor', values: FLOOR });
+  const wrong = await call({ command: 'set', element: 'findings', values: { room_name: 'hall' } });
+  assert.equal(wrong.isError, true);
+  assert.doesNotMatch(JSON.stringify(wrong), /#\d/);
+  assert.equal(form.ids.has('findings'), false);
+  form.dispose();
+});
+
 test('saving, answering, undo and redo are refused, whatever the model sends', async () => {
   const { form, tool, call } = await toolOn(surveySchema());
   await call({ command: 'set', values: { reference: 'A1' } });

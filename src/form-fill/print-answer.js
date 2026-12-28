@@ -95,6 +95,15 @@ const rowLines = ({ list, label, rows }, ids) => [
   }),
 ];
 
+/** The choices a field takes, and whether another can be written in. */
+const choicesTaken = ({ choices, other }) =>
+  choices || other
+    ? choiceLines([
+        ...(choices ?? []),
+        ...(other ? [{ value: 'other:…', label: say('other') }] : []),
+      ])
+    : [];
+
 function fieldLines({
   field,
   label,
@@ -120,8 +129,7 @@ function fieldLines({
     `  ${shownValue(value)}`,
     ...(description ? [`  ${colors.textMuted(description)}`] : []),
     ...(limits.length ? [`  ${limits.join(', ')}`] : []),
-    ...(choices ? choiceLines(choices) : []),
-    ...(other ? choiceLines([{ value: 'other:…', label: say('other') }]) : []),
+    ...choicesTaken({ choices, other }),
   ];
 }
 
@@ -151,7 +159,7 @@ const issueLine = (ids, drawing) => (issue) => {
   const place = about.length ? `  ${colors.textMuted(about.join('  '))}` : '';
   return [
     `  ${colors.warning('!')} ${said}${place}`,
-    ...(expected?.choices ? choiceLines(expected.choices) : []),
+    ...choicesTaken(expected ?? {}),
     ...(instead?.length ? [`      ${colors.textMuted(instead.join(', '))}`] : []),
   ].join('\n');
 };
