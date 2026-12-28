@@ -84,7 +84,7 @@ test('the model has one tool, the questions of the form and no answer it did not
   const declared = sent[0].messages.flatMap(({ toolsAdded = [] }) => toolsAdded);
   assert.deepEqual(
     declared.map(({ name }) => name),
-    ['form0_form_command']
+    ['form0_record_execute']
   );
   const first = JSON.stringify(sent[0]);
   assert.match(first, /follow_up/);

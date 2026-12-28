@@ -1,9 +1,5 @@
-import {
-  createFormCommands,
-  createFormSession,
-  expandBuildingPlanSchema,
-  validateSchema,
-} from 'form0-core';
+import { createFormSession, expandBuildingPlanSchema, validateSchema } from 'form0-core';
+import { requireCommandCore } from '../utils/command-contract.js';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { getLocale } from '../utils/i18n.js';
 import { createRecordFiles, readRecordFile } from './record-file.js';
@@ -15,11 +11,12 @@ import { createRecordFiles, readRecordFile } from './record-file.js';
  * @param {string | null} [options.recordPath] a saved record or draft to go on with
  * @param {{ session: object, commands: object, store: object }} [options.from] the form opened before
  *   its schema was changed: its answers go on in this one, and nothing is saved meanwhile
- * @param {object} [options.picture] `createFormCommands`'
+ * @param {object} [options.picture] `createRecordCommands`'
  * @returns {Promise<{ session: object, commands: object, store: object }>}
  * @throws when the form or the record can't be opened; a refusal has its `issues`
  */
 export async function openForm(authored, { recordPath = null, from, picture } = {}) {
+  const { createRecordCommands } = requireCommandCore();
   ensureChoiceValuesForSchema(authored.form.elements || []);
   validateSchema(authored.form);
   const { schema } = expandBuildingPlanSchema(authored);
@@ -33,6 +30,6 @@ export async function openForm(authored, { recordPath = null, from, picture } = 
     locale,
   });
   const hasUnsaved = from?.commands.hasUnsavedChanges();
-  const commands = createFormCommands({ schema, session, store, locale, picture, hasUnsaved });
+  const commands = createRecordCommands({ schema, session, store, locale, picture, hasUnsaved });
   return { session, commands, store };
 }

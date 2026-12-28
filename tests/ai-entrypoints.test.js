@@ -61,13 +61,13 @@ test('AI replies follow the language of the latest request', () => {
 });
 
 test('the operations the schema AI is told to use on a building plan are the installed ones', () => {
-  const { mutationOperationCatalog: catalog } = getFormAuthoringContext({
+  const { commands: catalog } = getFormAuthoringContext({
     schema: { form: { name: 'Any', description: null, elements: [] } },
   });
-  assert.match(FORM0_AI_SYSTEM_PROMPT, /planNode/);
-  assert.ok(catalog.some(({ parameters }) => parameters.planNode));
-  assert.match(FORM0_AI_SYSTEM_PROMPT, /updatePlanNode/);
-  assert.ok(catalog.some(({ op }) => op === 'updatePlanNode'));
+  assert.match(FORM0_AI_SYSTEM_PROMPT, /plan_node/);
+  assert.ok(catalog.some(({ parameters }) => parameters.plan_node));
+  assert.match(FORM0_AI_SYSTEM_PROMPT, /update_plan_node/);
+  assert.ok(catalog.some(({ name }) => name === 'update_plan_node'));
 });
 
 test('authentication prompts do not duplicate trailing punctuation', () => {
@@ -404,8 +404,8 @@ test('what a proposed new name changes elsewhere is said before it is applied', 
     prompt: async () => {
       // In two steps: what the first one did is still in the proposal.
       for (const operation of [
-        { op: 'updateField', fieldKey: 'rooms', changes: { data_name: 'spaces' } },
-        { op: 'updateForm', changes: { name: 'Spaces' } },
+        { command: 'update_field', field_key: 'rooms', changes: { data_name: 'spaces' } },
+        { command: 'update_form', changes: { name: 'Spaces' } },
       ])
         manager.workspace.stage({
           baseRevision: manager.workspace.getRevision(),

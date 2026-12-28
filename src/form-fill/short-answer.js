@@ -1,6 +1,6 @@
 import { isLongId } from './short-ids.js';
 
-/** What every answer of `createFormCommands` has, mostly with nothing in it. */
+/** What every answer of `createRecordCommands` has, mostly with nothing in it. */
 const STANDING = new Set([
   'command',
   'created',

@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline';
-import { describeFormCommands } from 'form0-core';
+import { requireCommandCore } from '../utils/command-contract.js';
 import { formIssue } from './refusals.js';
 import { shortAnswer } from './short-answer.js';
 
@@ -36,7 +36,7 @@ export const jsonLine = (answer) => `${JSON.stringify(shortAnswer(answer))}\n`;
  * The commands for a script (`--jsonl`, 2026-12-26): one on each line as JSON, with one line back
  * for each, in order. The first line back is the form as it opens; the last one, after `exit` or the
  * end of the input, says whether changes are lost. Ids are the record's own, lengths metres.
- * @param {object} commands `createFormCommands`'
+ * @param {object} commands `createRecordCommands`'
  * @param {{ input: NodeJS.ReadableStream, output: NodeJS.WritableStream }} streams
  * @returns {Promise<boolean>} whether all that was changed is saved
  */
@@ -48,7 +48,8 @@ export async function answerJsonLines(commands, { input, output }) {
   function help(command) {
     const { name } = command;
     const asked = name == null ? all : all.filter((definition) => definition.name === name);
-    if (asked.length) return tell(command, 'unchanged', describeFormCommands(asked));
+    if (asked.length)
+      return tell(command, 'unchanged', requireCommandCore().describeRecordCommands(asked));
     const more = { commands: all.map((definition) => definition.name) };
     return tell(command, 'refused', {
       issues: [formIssue('unknown_command', { command: name }, more)],

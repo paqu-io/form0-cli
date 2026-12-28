@@ -61,7 +61,7 @@ test('AI commands reject false-success proposals and preserve preview/apply/undo
             {
               type: 'toolCall',
               id: 'proposal',
-              name: 'form0_propose_mutations',
+              name: 'form0_schema_propose',
               arguments: {
                 baseRevision: manager.workspace.getRevision(),
                 summary: 'Rename the form',
@@ -99,8 +99,8 @@ test('AI commands reject false-success proposals and preserve preview/apply/undo
   }
 
   for (const operation of [
-    { op: 'updateForm', patch: { name: 'Ignored rename' } },
-    { op: 'updateForm', changes: { name: 'Manual baseline' } },
+    { command: 'update_form', patch: { name: 'Ignored rename' } },
+    { command: 'update_form', changes: { name: 'Manual baseline' } },
   ]) {
     await propose([operation]);
     assert.equal(executions.at(-1).isError, true);
@@ -115,7 +115,7 @@ test('AI commands reject false-success proposals and preserve preview/apply/undo
     assert.deepEqual(await fs.readJson(schemaPath), baseline);
   }
 
-  await propose([{ op: 'updateForm', changes: { name: 'Proposed rename' } }]);
+  await propose([{ command: 'update_form', changes: { name: 'Proposed rename' } }]);
   assert.equal(executions.at(-1).isError, false);
   assert.ok(output.some((line) => line.startsWith('Proposal ready:')));
   await manager.handleCommand('/preview');
@@ -132,8 +132,8 @@ test('AI commands reject false-success proposals and preserve preview/apply/undo
   await manager.handleCommand('/apply');
   assert.deepEqual(await fs.readJson(schemaPath), baseline);
 
-  await propose([{ op: 'updateForm', changes: { name: 'Transient draft' } }]);
-  await propose([{ op: 'updateForm', changes: { name: 'Manual baseline' } }]);
+  await propose([{ command: 'update_form', changes: { name: 'Transient draft' } }]);
+  await propose([{ command: 'update_form', changes: { name: 'Manual baseline' } }]);
   assert.equal(executions.at(-1).isError, false);
   assert.ok(output.includes('No pending schema changes. Nothing to apply.'));
   await assert.rejects(manager.handleCommand('/apply'), /no pending AI proposal/);

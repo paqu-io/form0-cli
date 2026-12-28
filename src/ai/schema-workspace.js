@@ -1,14 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
-import * as form0Core from 'form0-core';
-
-function requireCoreAuthoring() {
-  if (!form0Core.applyFormMutationBatch || !form0Core.getFormSchemaRevision) {
-    throw new Error('This AI preview requires a form0-core release with authoring APIs');
-  }
-  return form0Core;
-}
+import { COMMAND_CONTRACT_VERSION, requireCommandCore } from '../utils/command-contract.js';
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -37,7 +30,11 @@ export function createEmptyFormSchema() {
 
 export function schemaSessionKey(schemaPath) {
   const identity = schemaPath ? path.resolve(schemaPath) : `unsaved:${crypto.randomUUID()}`;
-  return crypto.createHash('sha256').update(identity).digest('hex').slice(0, 24);
+  return crypto
+    .createHash('sha256')
+    .update(`schema-commands-v${COMMAND_CONTRACT_VERSION}:${identity}`)
+    .digest('hex')
+    .slice(0, 24);
 }
 
 export class AISchemaWorkspace {
@@ -45,7 +42,7 @@ export class AISchemaWorkspace {
     this.schemaPath = schemaPath ? path.resolve(schemaPath) : null;
     this.baseline = clone(schema || createEmptyFormSchema());
     this.committed = clone(this.baseline);
-    this.committedRevision = requireCoreAuthoring().getFormSchemaRevision(this.committed);
+    this.committedRevision = requireCommandCore().getFormSchemaRevision(this.committed);
     this.pending = null;
     this.undoSnapshot = null;
     this.onPreview = onPreview;
@@ -81,7 +78,7 @@ export class AISchemaWorkspace {
   }
 
   validateCurrent() {
-    const core = requireCoreAuthoring();
+    const core = requireCommandCore();
     if (!core.validateFormAuthoringSchema) {
       throw new Error('This AI validation requires a newer form0-core authoring contract');
     }
@@ -105,7 +102,7 @@ export class AISchemaWorkspace {
       baseRevision: this.committedRevision,
     };
     const all = [...(this.pending?.operations ?? []), ...clone(operations)];
-    const { semanticDiff, diagnostics } = requireCoreAuthoring().applyFormMutationBatch({
+    const { semanticDiff, diagnostics } = requireCommandCore().applySchemaCommandBatch({
       ...start,
       operations: all,
     });
@@ -114,7 +111,7 @@ export class AISchemaWorkspace {
 
   stage({ baseRevision, operations, summary = '' }) {
     const base = this.pending?.schema || this.committed;
-    const result = requireCoreAuthoring().applyFormMutationBatch({
+    const result = requireCommandCore().applySchemaCommandBatch({
       schema: base,
       baseRevision,
       operations,
@@ -176,7 +173,7 @@ export class AISchemaWorkspace {
 
   async readDiskRevision() {
     if (!this.schemaPath || !(await fs.pathExists(this.schemaPath))) return this.committedRevision;
-    return requireCoreAuthoring().getFormSchemaRevision(await fs.readJson(this.schemaPath));
+    return requireCommandCore().getFormSchemaRevision(await fs.readJson(this.schemaPath));
   }
 
   async apply({ schemaPath = this.schemaPath } = {}) {
@@ -220,7 +217,7 @@ export class AISchemaWorkspace {
       revision: restored.revision,
       baseCommittedRevision: this.committedRevision,
       semanticDiff: [
-        { op: 'undo', summary: 'Restore the schema before the last applied AI batch' },
+        { command: 'undo', summary: 'Restore the schema before the last applied AI batch' },
       ],
       jsonDiff: createJsonDiff(this.committed, restored.schema),
       diagnostics: [],

@@ -2,7 +2,7 @@ import { Type } from 'typebox';
 import { formIssue } from '../form-fill/refusals.js';
 import { shortAnswer, withShortIds } from '../form-fill/short-answer.js';
 
-export const FORM_TOOL_NAME = 'form0_form_command';
+export const FORM_TOOL_NAME = 'form0_record_execute';
 
 /**
  * The commands that aren't the AI's (agreed 2026-12-27): saving is the person's, a question goes to

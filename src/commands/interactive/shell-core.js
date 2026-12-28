@@ -156,6 +156,8 @@ export class ShellCore {
       await this.commandHandler.handleCommand(trimmed);
     }
     if (!this.promptHeld) {
+      // Commands can open or close rows without changing modes: draw the state after this line.
+      this.refreshPrompt(false);
       // An AI request ends while the next line is being typed: the cursor stays where it is.
       this.rl.prompt(true);
     }

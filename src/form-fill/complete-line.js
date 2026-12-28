@@ -9,7 +9,7 @@ const more = (name) => `${name} `;
  * What the Tab key offers: the commands, then a command's own words, the fields and lists that can
  * be answered now, the rows and, after a field, its choices. What more follows ends with a space.
  * @param {string} line
- * @param {object} commands `createFormCommands`'
+ * @param {object} commands `createRecordCommands`'
  * @param {object} ids `createShortIds`'
  * @returns {[string[], string]} as `node:readline` takes them
  */

@@ -1051,7 +1051,11 @@
         }
       },
       "scale": "un carattere è largo {across}, una riga alta {down}",
-      "noRoom": "Non c'è spazio per indicare: {elements}. Disegna la loro stanza per vederli più grandi."
+      "noRoom": "Non c'è spazio per indicare: {elements}. Disegna la loro stanza per vederli più grandi.",
+      "sharedWall": "Parete condivisa {wall}: {rooms}; {thickness}",
+      "wallSides": "Facce verso le stanze: {sides}.",
+      "becameInterior": "la parete è diventata interna; usa lo spessore interno predefinito del piano",
+      "becameExterior": "la parete è diventata esterna; usa lo spessore esterno predefinito del piano"
     },
     "withPlan": {
       "inspect": {

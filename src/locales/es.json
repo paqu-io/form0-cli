@@ -1051,7 +1051,11 @@
         }
       },
       "scale": "un carácter mide {across} de ancho, una línea {down} de alto",
-      "noRoom": "No hay sitio para marcar: {elements}. Dibuja su habitación para verlos más grandes."
+      "noRoom": "No hay sitio para marcar: {elements}. Dibuja su habitación para verlos más grandes.",
+      "sharedWall": "Muro compartido {wall}: {rooms}; {thickness}",
+      "wallSides": "Caras hacia las habitaciones: {sides}.",
+      "becameInterior": "el muro pasó a ser interior; usa el grosor interior predeterminado de la planta",
+      "becameExterior": "el muro pasó a ser exterior; usa el grosor exterior predeterminado de la planta"
     },
     "withPlan": {
       "inspect": {

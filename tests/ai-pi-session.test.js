@@ -183,11 +183,11 @@ test('Pi executes only form0 tools, keeps drafts transient, and resumes the conv
             {
               type: 'toolCall',
               id: 'proposal',
-              name: 'form0_propose_mutations',
+              name: 'form0_schema_propose',
               arguments: {
                 baseRevision: workspace.getRevision(),
                 summary: 'Rename the form for the SDK compatibility check',
-                operations: [{ op: 'updateForm', changes: { name: 'Draft from SDK' } }],
+                operations: [{ command: 'update_form', changes: { name: 'Draft from SDK' } }],
               },
             },
             { type: 'toolCall', id: 'forbidden', name: 'read', arguments: { path: schemaPath } },
@@ -244,7 +244,7 @@ test('Pi executes only form0 tools, keeps drafts transient, and resumes the conv
   );
   assert.deepEqual(resumed.session.getActiveToolNames(), [
     'form0_authoring_context',
-    'form0_propose_mutations',
+    'form0_schema_propose',
     'form0_docs',
   ]);
 });
@@ -457,7 +457,7 @@ test('Pi session storage is private and only form0 tools are enabled', async () 
   assert.equal((await fs.stat(storageRoot)).mode & 0o777, 0o700);
   assert.deepEqual(adapter.session.getActiveToolNames(), [
     'form0_authoring_context',
-    'form0_propose_mutations',
+    'form0_schema_propose',
     'form0_docs',
   ]);
   assert.equal((await fs.stat(path.join(storageRoot, 'auth.json'))).mode & 0o777, 0o600);
@@ -503,7 +503,7 @@ test('Pi adapter supplies the complete current schema on every request', async (
   const stateIn = (prompt) => prompt.match(/<proposal-state>(.*)<\/proposal-state>/)[1];
   assert.match(stateIn(prompts[0]), /^None is pending/);
   const { valid, diagnostics } = stage(
-    [{ op: 'updateForm', changes: { name: 'Renamed' } }],
+    [{ command: 'update_form', changes: { name: 'Renamed' } }],
     'A new name'
   );
   assert.equal(valid, true, JSON.stringify(diagnostics));

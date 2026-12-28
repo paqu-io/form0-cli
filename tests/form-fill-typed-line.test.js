@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FORM_COMMANDS } from 'form0-core';
+import { RECORD_COMMANDS } from 'form0-core';
 import { createRecordFiles } from '../src/form-fill/record-file.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
 import { typedDefinitions } from '../src/form-fill/typed-definitions.js';
@@ -15,7 +15,7 @@ import { formByCommands, surveyWithRooms } from './helpers/form-fill.js';
 
 setLocale('en');
 const [TO] = createRecordFiles().takes;
-const COMMANDS = FORM_COMMANDS.map((definition) =>
+const COMMANDS = RECORD_COMMANDS.map((definition) =>
   definition.name === 'save'
     ? { ...definition, arguments: [TO, ...definition.arguments] }
     : definition

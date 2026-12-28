@@ -1,4 +1,4 @@
-import { applyFormMutationBatch, getFormSchemaRevision } from 'form0-core';
+import { requireCommandCore } from '../utils/command-contract.js';
 import { renamingsIn } from './renaming-lines.js';
 
 // The typed schema editor's commands as form0-core's operations. A node is one of
@@ -19,29 +19,29 @@ function planElementOf(node) {
 /** The same as core asks for it; nothing for the form's own fields. */
 function planNodeOf(node) {
   const { plan, nodeKey } = planElementOf(node) ?? {};
-  return plan ? { planNode: { planKey: plan.key, node: nodeKey } } : {};
+  return plan ? { plan_node: { plan_key: plan.key, node: nodeKey } } : {};
 }
 
 /** Where `before`, `after` or `inside` a node is. */
 export function placeAt(node, position) {
   const parent = position === 'inside' ? node : node.parent;
   const place = planNodeOf(parent);
-  if (parent && !parent.virtual) place.parentKey = parent.element.key;
-  if (position !== 'inside') place.position = { [`${position}Key`]: node.element.key };
+  if (parent && !parent.virtual) place.parent_key = parent.element.key;
+  if (position !== 'inside') place.position = { [`${position}_key`]: node.element.key };
   return place;
 }
 
-export const addField = (field, place) => ({ op: 'addField', field, ...place });
+export const addField = (field, place) => ({ command: 'add_field', field, ...place });
 export const removeField = (node) => ({
-  op: 'removeField',
-  fieldKey: node.element.key,
+  command: 'remove_field',
+  field_key: node.element.key,
   ...planNodeOf(node.parent),
 });
 
 /** @returns {object | null} null when it would leave its element of the plan, or the form's fields */
 export function moveField(node, place) {
-  if (!isSame(planNodeOf(node.parent).planNode, place.planNode)) return null;
-  return { op: 'moveField', fieldKey: node.element.key, ...place };
+  if (!isSame(planNodeOf(node.parent).plan_node, place.plan_node)) return null;
+  return { command: 'move_field', field_key: node.element.key, ...place };
 }
 
 /** What of a field, or of a setting, is a person's to edit. */
@@ -93,8 +93,8 @@ export function editNode(node, edited) {
     const remove = Object.keys(withoutGone(before, after));
     if (!Object.keys(changes).length && !remove.length) return null;
     return {
-      op: 'updateField',
-      fieldKey: element.key,
+      command: 'update_field',
+      field_key: element.key,
       ...(Object.keys(changes).length ? { changes } : {}),
       ...(remove.length ? { remove } : {}),
       ...planNodeOf(node.parent),
@@ -107,7 +107,7 @@ export function editNode(node, edited) {
     ? { [setting]: { [virtual.property]: entry } }
     : settingsChanges(before, edited);
   if (isSame(before, edited) || !Object.keys(changes).length) return null;
-  return { op: 'updatePlanNode', ...planNodeOf(node).planNode, changes };
+  return { command: 'update_plan_node', ...planNodeOf(node).plan_node, changes };
 }
 
 /**
@@ -119,7 +119,8 @@ export function editNode(node, edited) {
  *   `renamingsIn`
  */
 export function applyOperation(schema, operation) {
-  const { valid, diagnostics, ...result } = applyFormMutationBatch({
+  const { applySchemaCommandBatch, getFormSchemaRevision } = requireCommandCore();
+  const { valid, diagnostics, ...result } = applySchemaCommandBatch({
     schema,
     baseRevision: getFormSchemaRevision(schema),
     operations: [operation],

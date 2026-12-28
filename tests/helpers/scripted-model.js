@@ -50,7 +50,7 @@ export async function scriptModel(conversation, turns) {
       : turn.map((command, index) => ({
           type: 'toolCall',
           id: `call-${sent.length}-${index}`,
-          name: 'form0_form_command',
+          name: 'form0_record_execute',
           arguments: command,
         }));
     const stopReason = isText ? 'stop' : 'toolUse';

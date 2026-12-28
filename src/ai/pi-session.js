@@ -10,7 +10,7 @@ import { discoverOllamaModels, ollamaModelsConfig } from './ollama-models.js';
 import { PiConversation, textResult } from './pi-conversation.js';
 import { schemaSessionKey } from './schema-workspace.js';
 
-const TOOL_NAMES = ['form0_authoring_context', 'form0_propose_mutations', 'form0_docs'];
+const TOOL_NAMES = ['form0_authoring_context', 'form0_schema_propose', 'form0_docs'];
 
 /** The conversation about a form's schema, kept on disk by the schema's path. */
 export class Form0PiSession extends PiConversation {
@@ -65,9 +65,9 @@ export class Form0PiSession extends PiConversation {
       },
       {
         name: TOOL_NAMES[1],
-        label: 'Propose form0 mutations',
+        label: 'Propose schema commands',
         description:
-          'Validate and stage one coherent semantic mutation batch using the installed core mutationOperationCatalog parameter formats. Unchanged batches are rejected. Never writes a file.',
+          'Validate and stage one coherent schema command batch using the installed core commands catalog parameter formats. Unchanged batches are rejected. Never writes a file.',
         parameters: Type.Object({
           summary: Type.String(),
           baseRevision: Type.String(),

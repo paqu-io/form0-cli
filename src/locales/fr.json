@@ -1051,7 +1051,11 @@
         }
       },
       "scale": "un caractère fait {across} de large, une ligne {down} de haut",
-      "noRoom": "Pas de place pour marquer : {elements}. Dessinez leur pièce pour les voir en plus grand."
+      "noRoom": "Pas de place pour marquer : {elements}. Dessinez leur pièce pour les voir en plus grand.",
+      "sharedWall": "Mur partagé {wall} : {rooms} ; {thickness}",
+      "wallSides": "Faces côté pièce : {sides}.",
+      "becameInterior": "le mur est devenu intérieur ; utilise l’épaisseur intérieure par défaut de l’étage",
+      "becameExterior": "le mur est devenu extérieur ; utilise l’épaisseur extérieure par défaut de l’étage"
     },
     "withPlan": {
       "inspect": {

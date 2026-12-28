@@ -42,7 +42,7 @@ const PLAN_KINDS = ['floor', 'room', 'wall', 'door', 'window', 'column', 'beam',
 /**
  * All that a form can ask, hidden fields too, with what each takes and never an answer: what an AI
  * is told once, before it fills the form in (2026-12-27).
- * @param {object} commands `createFormCommands`'
+ * @param {object} commands `createRecordCommands`'
  */
 export async function formQuestions({ form, plan, run }) {
   const fields = [];

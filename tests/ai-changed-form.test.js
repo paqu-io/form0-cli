@@ -139,8 +139,8 @@ test('/apply has the open record go on with the changed form', async (t) => {
   };
   await type('/schema');
   await propose(
-    { op: 'removeField', fieldKey: 'doubled' },
-    { op: 'removeField', fieldKey: 'checked' }
+    { command: 'remove_field', field_key: 'doubled' },
+    { command: 'remove_field', field_key: 'checked' }
   );
   const applied = await type(`/apply ${target}`);
   const [, said] = applied.split(/Applied AI proposal to .*\n/);
@@ -173,7 +173,7 @@ test('/apply has the open record go on with the changed form', async (t) => {
 
   // It is still saved in its file, and nothing is said when nothing goes.
   await type('/schema');
-  await propose({ op: 'updateForm', changes: { name: 'Visit' } });
+  await propose({ command: 'update_form', changes: { name: 'Visit' } });
   assert.match(
     await type('/apply'),
     /goes on with the changed form\.\nThe conversation about it starts over\.$/

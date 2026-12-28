@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { stripVTControlCharacters } from 'node:util';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { setLocale } from '../src/utils/i18n.js';
@@ -326,4 +327,26 @@ test('/undo takes back all that a request drew, and lists the answers that stay'
   // The AI is told that something changed, not what.
   await type('What now?');
   assert.match(JSON.stringify(sent.at(-1).messages.at(-1)), /The person used: set, undo, redo\./);
+});
+
+// Use ShellCore.handleLine: calling the command handler alone never checks what readline draws.
+test('the rendered prompt follows the open row immediately after typed AI fill commands', async (t) => {
+  const { shell, answers, type, select } = await shellIn(t, surveyWithRooms());
+  await type('ai');
+  await select();
+  answers.push('n');
+  await type('/fill');
+  let assigned = '';
+  const shown = [];
+  shell.rl = {
+    setPrompt: (value) => {
+      assigned = stripVTControlCharacters(value);
+    },
+    prompt: () => shown.push(assigned),
+  };
+  await shell.handleLine('/add row rooms room=Hall');
+  assert.equal(shell.fillManager.openRows(), 'rooms #1');
+  await shell.handleLine('/save row');
+  assert.equal(shell.fillManager.openRows(), '');
+  assert.deepEqual(shown, ['form0(fill,ai) rooms #1> ', 'form0(fill,ai)> ']);
 });

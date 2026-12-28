@@ -17,7 +17,7 @@ test('unchanged proposals cannot be staged, saved, or recorded as undo history',
   const workspace = new AISchemaWorkspace({ schema, schemaPath });
   const result = workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Before' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Before' } }],
   });
   assert.equal(result.valid, false);
   assert.equal(result.diagnostics[0].code, 'no_schema_changes');
@@ -40,7 +40,7 @@ test('AI workspace previews without writing and applies atomically after approva
   const staged = workspace.stage({
     baseRevision: workspace.getRevision(),
     summary: 'Rename the form',
-    operations: [{ op: 'updateForm', changes: { name: 'After' } }],
+    operations: [{ command: 'update_form', changes: { name: 'After' } }],
   });
   assert.equal(staged.valid, true);
   assert.equal(workspace.validateCurrent().valid, true);
@@ -61,19 +61,19 @@ test('a no-op revision preserves an existing draft, while reverting it leaves no
   const workspace = new AISchemaWorkspace({ schema, schemaPath });
   workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Draft' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Draft' } }],
   });
   const previous = workspace.getPendingProposal();
   const unchanged = workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Draft' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Draft' } }],
   });
   assert.equal(unchanged.valid, false);
   assert.deepEqual(workspace.getPendingProposal(), previous);
 
   const reverted = workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Before' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Before' } }],
   });
   assert.equal(reverted.valid, true);
   assert.equal(reverted.staged, false);
@@ -91,7 +91,7 @@ test('AI workspace rejects apply after an external edit and supports discard and
   const workspace = new AISchemaWorkspace({ schema, schemaPath });
   workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Draft' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Draft' } }],
   });
   await fs.writeJson(schemaPath, { form: { ...schema.form, name: 'External' } });
   await assert.rejects(() => workspace.apply(), /changed after this proposal/);
@@ -107,7 +107,7 @@ test('AI workspace keeps cumulative history across applies and isolates pending 
 
   workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { name: 'Applied once' } }],
+    operations: [{ command: 'update_form', changes: { name: 'Applied once' } }],
   });
   assert.equal(workspace.getCumulativeDiff().length, 1);
   await workspace.apply();
@@ -116,7 +116,7 @@ test('AI workspace keeps cumulative history across applies and isolates pending 
 
   workspace.stage({
     baseRevision: workspace.getRevision(),
-    operations: [{ op: 'updateForm', changes: { description: 'Pending second change' } }],
+    operations: [{ command: 'update_form', changes: { description: 'Pending second change' } }],
   });
   assert.equal(workspace.getPendingDiff().length, 1);
   assert.equal(workspace.getCumulativeDiff().length, 2);
@@ -143,19 +143,19 @@ test('a question of a building plan is proposed by itself, and what would break 
   });
   const stage = (...operations) =>
     workspace.stage({ baseRevision: workspace.getRevision(), operations });
-  const planNode = { planKey: 'drawing', node: 'rooms' };
+  const plan_node = { plan_key: 'drawing', node: 'rooms' };
   const { key: _key, ...volume } = field('CalculatedField', 'volume', {
     calculate: '$room_area * $height',
   });
 
-  // By parentKey the form was called valid, and no longer opened.
-  const wrong = stage({ op: 'addField', field: volume, parentKey: 'drawing' });
+  // By parent_key the form was called valid, and no longer opened.
+  const wrong = stage({ command: 'add_field', field: volume, parent_key: 'drawing' });
   assert.equal(wrong.valid, false);
-  assert.match(wrong.diagnostics[0].message, /give planNode/);
+  assert.match(wrong.diagnostics[0].message, /give plan_node/);
 
-  assert.equal(stage({ op: 'addField', field: volume, planNode }).valid, true);
+  assert.equal(stage({ command: 'add_field', field: volume, plan_node }).valid, true);
   assert.equal(workspace.getPendingDiff().length, 1);
-  const removal = stage({ op: 'removeField', fieldKey: 'height' });
+  const removal = stage({ command: 'remove_field', field_key: 'height' });
   assert.equal(removal.valid, false);
   assert.deepEqual(removal.diagnostics[0].references, ['CalculatedField:drawing.rooms.volume']);
   // What was proposed before still stands.

@@ -23,7 +23,7 @@ const TYPED = {
   move_corner: { by: { bare: true } },
 };
 
-/** @param {object[]} definitions `createFormCommands`' */
+/** @param {object[]} definitions `createRecordCommands`' */
 export const typedDefinitions = (definitions) =>
   definitions.map((definition) => ({
     ...definition,

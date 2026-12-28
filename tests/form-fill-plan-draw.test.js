@@ -104,3 +104,35 @@ test('Tab offers what can be drawn', async () => {
   assert.deepEqual(offered('draw wall '), ['#3 ']);
   session.dispose();
 });
+
+test('the terminal explains the shared wall and its inherited thickness, in all four languages', async () => {
+  const expectations = {
+    en: [
+      'Shared wall W2:',
+      'Room-facing sides:',
+      "wall became internal; uses the floor's interior thickness default",
+    ],
+    es: ['Muro compartido W2:', 'Caras hacia las habitaciones:', 'el muro pasó a ser interior'],
+    fr: ['Mur partagé W2 :', 'Faces côté pièce :', 'le mur est devenu intérieur'],
+    it: ['Parete condivisa W2:', 'Facce verso le stanze:', 'la parete è diventata interna'],
+  };
+  for (const [locale, [shared, sides, reason]] of Object.entries(expectations)) {
+    await setLocale(locale);
+    try {
+      const text = await printed([
+        'add floor floor_name=ground_floor floor_elevation="0 m" floor_structural_clear_height="3 m" floor_interior_wall_thickness="0.2 m" floor_exterior_wall_thickness="0.3 m"',
+        'add room --rect 0 0 5 4 room_name=kitchen',
+        'add room --rect 5 0 3 4 --attach room_name=other:store',
+        'draw',
+        'inspect last',
+      ]);
+      assert.ok(text.includes(reason), text);
+      assert.equal(text.split(shared).length - 1, 1, text);
+      assert.ok(text.includes(sides), text);
+      assert.match(text, /#2 ↔ store #7\s*; 200 mm/);
+      assert.match(text, /#4, #11/);
+    } finally {
+      await setLocale('en');
+    }
+  }
+});

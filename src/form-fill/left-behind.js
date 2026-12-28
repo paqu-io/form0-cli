@@ -19,7 +19,7 @@ function* goneFromPlan(plan, isGone, record) {
 /**
  * What was answered to questions that a form no longer has, or has in another place, since it was
  * changed (2026-12-27). It is told from the two forms: a row keeps such an answer until it is saved.
- * @param {object} before the commands (`createFormCommands`) on the form as it was
+ * @param {object} before the commands (`createRecordCommands`) on the form as it was
  * @param {object} after those on the changed one
  * @returns {{ name: string, value?: *, count?: number, rows?: number }[]} `value`: the form's own
  *   answer; `count`: how many rows answered it; `rows`: how many a list had, with all that is in them

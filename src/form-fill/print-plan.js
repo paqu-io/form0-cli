@@ -149,20 +149,32 @@ export function createPlanPrinter(plan, ids) {
   const title = (element, kind) => `${colors.header(kindName(kind))} ${line(element, kind)}`;
 
   /** A drawing of core's, with what its characters are and how large it is. */
-  function pictureLines({ of, text, scale, symbols, unmarked = [] }) {
+  function pictureLines({ of, text, scale, symbols, unmarked = [], sharedWalls = [] }) {
     const [across, down] = [scale.across, scale.down].map((one) => size([one], 'length'));
     const signs = Object.entries(symbols).map(([kind, sign]) => `${sign} ${kindName(kind, 2)}`);
     return [
       `${colors.header(kindName(of.kind))} ${named(of, of.kind)}`,
       text.replace(/#\d+/g, (id) => colors.code(id)),
       colors.textMuted([...signs, word('scale', { across, down })].join(', ')),
+      ...sharedWalls.flatMap((wall) => [
+        word('sharedWall', {
+          wall: colors.label(wall.name),
+          rooms: wall.rooms
+            .map(({ id, name }) => `${name} ${colors.code(ids.short(id, 'room'))}`)
+            .join(' ↔ '),
+          thickness: size([wall.thickness], 'thickness', 'wall') || shownValue(null),
+        }),
+        colors.textMuted(
+          word('wallSides', { sides: wall.sides.map(({ id }) => ids.short(id, 'wall')).join(', ') })
+        ),
+      ]),
       ...(unmarked.length
         ? [colors.textMuted(word('noRoom', { elements: elements(unmarked) }))]
         : []),
     ];
   }
 
-  function difference({ field, wall, count, ...values }, kind) {
+  function difference({ field, wall, count, reason, ...values }, kind) {
     // The rooms it is shared with, or seen from: `inspect` tells them better.
     const isAboutRooms = ['sharedWith', 'sides'].includes(field);
     const name = isAboutRooms ? word(field) : colors.label(plan.fieldShown(field, kind));
@@ -170,7 +182,11 @@ export function createPlanPrinter(plan, ids) {
     const many = count ? ` (${count})` : '';
     if (!('to' in values) || isAboutRooms) return `${name}${where}${many}`;
     const [from, to] = [values.from, values.to].map((value) => measure(value, field, kind));
-    return `${name}${where}${many}: ${from} → ${to}`;
+    const key = { wall_became_interior: 'becameInterior', wall_became_exterior: 'becameExterior' }[
+      reason?.code
+    ];
+    const why = key ? ` (${word(key)})` : '';
+    return `${name}${where}${many}: ${from} → ${to}${why}`;
   }
 
   function fieldLine({ field, label, value, inherited, choices = [], other }, width) {
