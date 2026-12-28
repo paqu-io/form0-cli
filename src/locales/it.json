@@ -560,6 +560,7 @@
     "schemaKeysCommand": "    schema keys          Genera le chiavi mancanti dei campi",
     "reloadCommand": "    reload, rld          Ricarica il file schema corrente",
     "runCommand": "    run [options], r     Esegui il motore del modulo, con valori di test facoltativi",
+    "fillCommand": "    fill [record]        Compila il modulo, o riprendi un record salvato",
     "runOptions": "      opzioni: --values <input>",
     "schemaManagement": "  Gestione degli schemi:",
     "serveCommand": "    serve [--app]        Avvia il server di sviluppo",
@@ -627,6 +628,7 @@
       "helpMove": "    move <id> before|after <id>    Sposta un campo/sezione",
       "helpMoveInside": "    move <id> inside <id>          Sposta in una sezione vuota",
       "helpRemove": "    remove <id>                    Rimuovi un campo/sezione (con conferma)",
+      "helpAi": "    ai                             Lavora sullo schema con l'IA",
       "helpExit": "    q                              Esci dalla modalità di modifica dello schema",
       "usageAdd": "❌ Utilizzo: add <type> before|after <id> (oppure add <type> inside <section-id>)",
       "usageMove": "❌ Utilizzo: move <id> before|after <id> (oppure move <id> inside <section-id>)",
@@ -654,6 +656,10 @@
       "unknownCommand": "❌ Comando di modifica schema sconosciuto: {command}",
       "keysGenerated": "✅ Chiavi mancanti generate: {count}.",
       "noKeysNeeded": "✅ Tutti i campi hanno già una chiave."
+    },
+    "fill": {
+      "entered": "✏️ Compilazione di {form}.",
+      "exited": "✅ Uscito dal modulo."
     },
     "foundButFailedToLoad": "⚠️ Trovato {path}, ma il caricamento non è riuscito: {message}",
     "schemaPickerTitle": "📄 Trovati più schemi. Seleziona quello da caricare:",

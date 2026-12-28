@@ -235,6 +235,10 @@ export class SchemaEditor {
         await this.handleMove(args);
         return;
 
+      case 'ai':
+        await this.shellCore.aiManager.enter();
+        return;
+
       case 'exit':
       case 'quit':
       case 'q':
@@ -258,6 +262,7 @@ export class SchemaEditor {
     console.log(colors.text(t('interactive.schemaEdit.helpMove')));
     console.log(colors.text(t('interactive.schemaEdit.helpMoveInside')));
     console.log(colors.text(t('interactive.schemaEdit.helpRemove')));
+    console.log(colors.text(t('interactive.schemaEdit.helpAi')));
     console.log(colors.text(t('interactive.schemaEdit.helpExit')));
     console.log();
   }

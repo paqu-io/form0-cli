@@ -19,9 +19,9 @@ test('shell prompt composes server and AI state', () => {
   const shell = new ShellCore({}, {}, { cleanup() {} });
   shell.serverManager = { isServerRunning: () => true };
   shell.aiMode = true;
-  assert.equal(plain(shell.getPromptString()), 'form0(server,ai)> ');
+  assert.equal(plain(shell.getPromptString()), 'form0(server,schema,ai)> ');
   shell.aiBusy = true;
-  assert.equal(plain(shell.getPromptString()), 'form0(server,ai,busy)> ');
+  assert.equal(plain(shell.getPromptString()), 'form0(server,schema,ai,busy)> ');
 });
 
 test('AI entry is allowed with a running server and routes requests to AI mode', async () => {

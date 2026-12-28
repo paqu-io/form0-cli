@@ -433,6 +433,7 @@
       "helpMove": "    move <id> before|after <id>    Move a field/section",
       "helpMoveInside": "    move <id> inside <id>          Move into an empty section",
       "helpRemove": "    remove <id>                    Remove a field/section (with confirmation)",
+      "helpAi": "    ai                             Work on the schema with AI",
       "helpExit": "    q                              Exit schema edit mode",
       "usageAdd": "❌ Usage: add <type> before|after <id> (or add <type> inside <section-id>)",
       "usageMove": "❌ Usage: move <id> before|after <id> (or move <id> inside <section-id>)",
@@ -460,6 +461,10 @@
       "unknownCommand": "❌ Unknown schema edit command: {command}",
       "keysGenerated": "✅ Generated {count} missing key(s).",
       "noKeysNeeded": "✅ All fields already have keys."
+    },
+    "fill": {
+      "entered": "✏️ Filling in {form}.",
+      "exited": "✅ Left the form."
     },
     "usingPreviousValues": "Using previous values for engine execution.",
     "autoLoadedValues": "✅ Auto-loaded test values from: {filename}",
@@ -526,6 +531,7 @@
     "schemaKeysCommand": "    schema keys                   Generate missing field keys",
     "engineOperations": "  Engine Operations:",
     "runCommand": "    run [options], r     Run the form engine, optionally with test values",
+    "fillCommand": "    fill [record]                 Fill in the form, or go on with a saved record",
     "runOptions": "      options: --values <input>",
     "testCommand": "    test [dir], t        Run test.js in a directory (default: current directory)",
     "watchCommand": "    watch [options], w   Watch the schema file for changes",

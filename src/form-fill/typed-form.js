@@ -44,6 +44,7 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
   };
   const drawing = plan && createPlanPrinter(plan, ids);
   const print = (answer) => printedAnswer(answer, ids, drawing);
+  let isTold = false;
 
   async function asked(line) {
     try {
@@ -63,6 +64,7 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
     start: () => quietly(async () => print(await commands.open())),
     /** Runs a line: a command, `help` or `preview`. @returns {Promise<string>} */
     async run(typed) {
+      isTold = false;
       const line = typed.trim();
       if (/^help(\s|$)/.test(line)) return helpText(definitions, line.slice(4), plan);
       if (/^p(review)?$/.test(line)) return formatSchemaPreviewLines(authored).join('\n');
@@ -73,6 +75,11 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
       now()
         .open.map(({ list, id }) => `${list} ${ids.short(id)}`)
         .join(' / '),
+    /** Whether to tell, before leaving, that changes aren't saved: once, until another line is run. */
+    tellsUnsaved() {
+      isTold = !isTold && commands.hasUnsavedChanges();
+      return isTold;
+    },
     /** For Tab, as readline's `completer`. */
     complete: (line) => completeLine(line, { ...commands, definitions }, ids),
     dispose: () => session.dispose(),

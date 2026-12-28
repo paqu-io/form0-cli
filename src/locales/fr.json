@@ -560,6 +560,7 @@
     "schemaKeysCommand": "    schema keys          Générer les clés de champ manquantes",
     "reloadCommand": "    reload, rld          Recharger le fichier de schéma courant",
     "runCommand": "    run [options], r     Exécuter le moteur du formulaire, avec des valeurs de test facultatives",
+    "fillCommand": "    fill [record]        Remplir le formulaire, ou reprendre un enregistrement",
     "runOptions": "      options : --values <input>",
     "schemaManagement": "  Gestion des schémas :",
     "serveCommand": "    serve [--app]        Démarrer le serveur de développement",
@@ -627,6 +628,7 @@
       "helpMove": "    move <id> before|after <id>    Déplacer un champ/une section",
       "helpMoveInside": "    move <id> inside <id>          Déplacer dans une section vide",
       "helpRemove": "    remove <id>                    Supprimer un champ/une section (avec confirmation)",
+      "helpAi": "    ai                             Travailler sur le schéma avec l'IA",
       "helpExit": "    q                              Quitter le mode édition du schéma",
       "usageAdd": "❌ Utilisation : add <type> before|after <id> (ou add <type> inside <section-id>)",
       "usageMove": "❌ Utilisation : move <id> before|after <id> (ou move <id> inside <section-id>)",
@@ -654,6 +656,10 @@
       "unknownCommand": "❌ Commande d'édition inconnue : {command}",
       "keysGenerated": "✅ {count} clé(s) manquante(s) générée(s).",
       "noKeysNeeded": "✅ Tous les champs ont déjà des clés."
+    },
+    "fill": {
+      "entered": "✏️ Remplissage de {form}.",
+      "exited": "✅ Sortie du formulaire."
     },
     "foundButFailedToLoad": "⚠️ {path} trouvé, mais son chargement a échoué : {message}",
     "schemaPickerTitle": "📄 Plusieurs schémas trouvés. Sélectionnez-en un à charger :",

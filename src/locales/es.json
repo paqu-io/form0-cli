@@ -560,6 +560,7 @@
     "schemaKeysCommand": "    schema keys          Generar las claves de campo que faltan",
     "reloadCommand": "    reload, rld          Recargar el archivo de esquema actual",
     "runCommand": "    run [options], r     Ejecutar el motor del formulario, con valores de prueba opcionales",
+    "fillCommand": "    fill [record]        Rellenar el formulario, o seguir con un registro guardado",
     "runOptions": "      opciones: --values <input>",
     "schemaManagement": "  Gestión de esquemas:",
     "serveCommand": "    serve [--app]        Iniciar el servidor de desarrollo",
@@ -627,6 +628,7 @@
       "helpMove": "    move <id> before|after <id>    Mover un campo/sección",
       "helpMoveInside": "    move <id> inside <id>          Mover dentro de una sección vacía",
       "helpRemove": "    remove <id>                    Eliminar un campo/sección (con confirmación)",
+      "helpAi": "    ai                             Trabajar en el esquema con IA",
       "helpExit": "    q                              Salir del modo de edición de esquemas",
       "usageAdd": "❌ Uso: add <type> before|after <id> (o add <type> inside <section-id>)",
       "usageMove": "❌ Uso: move <id> before|after <id> (o move <id> inside <section-id>)",
@@ -654,6 +656,10 @@
       "unknownCommand": "❌ Comando de edición de esquema desconocido: {command}",
       "keysGenerated": "✅ Claves faltantes generadas: {count}.",
       "noKeysNeeded": "✅ Todos los campos ya tienen claves."
+    },
+    "fill": {
+      "entered": "✏️ Rellenando {form}.",
+      "exited": "✅ Saliste del formulario."
     },
     "foundButFailedToLoad": "⚠️ Se encontró {path} pero no se pudo cargar: {message}",
     "schemaPickerTitle": "📄 Se encontraron varios esquemas. Selecciona uno para cargar:",

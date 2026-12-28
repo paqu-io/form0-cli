@@ -29,6 +29,7 @@ const COMMAND_CATALOG = Object.freeze([
     serverHelpKeys: ['help.validateCommand'],
     completions: ['--no-diagnostics'],
   },
+  { name: 'fill', aliases: [], server: true, serverHelpKeys: ['help.fillCommand'] },
   { name: 'test', aliases: ['t'], server: false },
   { name: 'status', aliases: ['s'], server: true, serverHelpKeys: ['help.statusCommand'] },
   { name: 'values', aliases: [], server: false },

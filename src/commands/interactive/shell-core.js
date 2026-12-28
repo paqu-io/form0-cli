@@ -9,6 +9,7 @@ import { ServerManager } from './managers/server-manager.js';
 import { CommandHandler } from './command-handler.js';
 import { resolveProjectConfig } from '../../utils/project-config.js';
 import { SchemaEditor } from './managers/schema-editor.js';
+import { FillManager } from './managers/fill-manager.js';
 import { hasConfiguredAppDevServer } from '../../utils/app-dev-server.js';
 
 /**
@@ -23,6 +24,7 @@ export class ShellCore {
     this.serverManager = null;
     this.commandHandler = null;
     this.schemaEditor = null;
+    this.fillManager = null;
     this.schemaMode = false;
     this.aiMode = false;
     this.aiBusy = false;
@@ -38,7 +40,7 @@ export class ShellCore {
       input: process.stdin,
       output: process.stdout,
       prompt: colors.brand('form0> '),
-      completer: completer, // Enable tab completion
+      completer: (line) => this.complete(line), // Enable tab completion
       history: [], // Enable command history (↑/↓ arrows)
       historySize: READLINE_CONFIG.historySize,
     });
@@ -53,6 +55,7 @@ export class ShellCore {
       this.rl,
       this
     );
+    this.fillManager = new FillManager(this.schemaManager, this);
     const { AIManager } = await import('./managers/ai-manager.js');
     this.aiManager = new AIManager(
       this.schemaManager,
@@ -71,7 +74,8 @@ export class ShellCore {
       this.rl,
       this, // Pass shell reference for readline coordination
       this.schemaEditor,
-      this.aiManager
+      this.aiManager,
+      this.fillManager
     );
 
     // Set circular dependency for file watcher to access server manager
@@ -83,6 +87,7 @@ export class ShellCore {
         // This should not happen since we override it in server mode
         return;
       }
+      if (this.staysForUnsaved()) return;
       this.cleanup();
       console.log(colors.brandBold('\n' + t('interactive.goodbye')));
       process.exit(0);
@@ -176,6 +181,18 @@ export class ShellCore {
     }
   }
 
+  /** Tab: the fill mode has commands of its own. */
+  complete(line) {
+    return this.fillManager?.isActive() ? this.fillManager.complete(line) : completer(line);
+  }
+
+  /** Whether Ctrl+C is taken as a first try to leave: a record has changes that aren't saved. */
+  staysForUnsaved() {
+    if (!this.fillManager?.isActive() || !this.fillManager.staysForUnsaved('\n')) return false;
+    this.rl.prompt();
+    return true;
+  }
+
   setSchemaMode(enabled) {
     this.schemaMode = Boolean(enabled);
     this.refreshPrompt(false);
@@ -201,7 +218,10 @@ export class ShellCore {
     if (this.serverManager && this.serverManager.isServerRunning()) {
       parts.push('server');
     }
-    if (this.schemaMode) {
+    // What one works on, then who does it.
+    if (this.fillManager?.isActive()) {
+      parts.push('fill');
+    } else if (this.schemaMode || this.aiMode) {
       parts.push('schema');
     }
     if (this.aiMode) {
@@ -215,8 +235,11 @@ export class ShellCore {
       return colors.brand('form0> ');
     }
 
+    const rows = this.fillManager?.openRows();
     return (
-      colors.brand('form0') + colors.textSecondary(`(${parts.join(',')})`) + colors.brand('> ')
+      colors.brand('form0') +
+      colors.textSecondary(`(${parts.join(',')})${rows ? ` ${rows}` : ''}`) +
+      colors.brand('> ')
     );
   }
 
@@ -239,6 +262,7 @@ export class ShellCore {
     }
 
     void this.aiManager?.dispose?.();
+    this.fillManager?.end();
 
     this.fileWatcher.cleanup();
     if (this.rl) {

@@ -30,7 +30,8 @@ export class CommandHandler {
     readline,
     shell = null,
     schemaEditor = null,
-    aiManager = null
+    aiManager = null,
+    fillManager = null
   ) {
     this.schemaManager = schemaManager;
     this.engineRunner = engineRunner;
@@ -40,6 +41,7 @@ export class CommandHandler {
     this.shell = shell; // Reference to shell for readline coordination
     this.schemaEditor = schemaEditor;
     this.aiManager = aiManager;
+    this.fillManager = fillManager;
   }
 
   /**
@@ -72,6 +74,11 @@ export class CommandHandler {
     try {
       if (this.aiManager && this.aiManager.isActive()) {
         await this.aiManager.handleCommand(input);
+        return;
+      }
+
+      if (this.fillManager?.isActive()) {
+        await this.fillManager.handleCommand(input);
         return;
       }
 
@@ -113,6 +120,10 @@ export class CommandHandler {
         case 'run':
         case 'r':
           await this.engineRunner.runEngine(args);
+          break;
+
+        case 'fill':
+          await this.fillManager.enter(args);
           break;
 
         case 'validate':

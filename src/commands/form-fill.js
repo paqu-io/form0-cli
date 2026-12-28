@@ -55,13 +55,15 @@ async function converse(form, { input, output }) {
   /** Says which row is open: `rooms #1 / cracks #4> `. */
   const promptNow = () => `${form.openRows() || t('formFill.prompt')}> `;
 
-  let isWarned = false;
   /** Whether to leave. A person with unsaved changes is told once; piped lines have just ended. */
   const leaves = () => {
-    if (isWarned || !hasUnsavedChanges()) return true;
-    say(colors.warning(t(`formFill.${input.isTTY ? 'unsaved' : 'notSaved'}`)));
-    isWarned = input.isTTY === true;
-    return !isWarned;
+    if (input.isTTY) {
+      const isTold = form.tellsUnsaved();
+      if (isTold) say(colors.warning(t('formFill.unsaved')));
+      return !isTold;
+    }
+    if (hasUnsavedChanges()) say(colors.warning(t('formFill.notSaved')));
+    return true;
   };
 
   let terminal = null;
@@ -88,7 +90,6 @@ async function converse(form, { input, output }) {
       const line = typed.trim();
       if (line === 'exit' && leaves()) return;
       if (line && line !== 'exit') {
-        isWarned = false;
         if (!input.isTTY) say(`${promptNow()}${line}`);
         say(await form.run(typed));
       }

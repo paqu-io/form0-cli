@@ -392,6 +392,7 @@ export class ServerManager {
     // Re-enable readline's SIGINT handling
     if (this.readline) {
       this.readline.on('SIGINT', () => {
+        if (this.shellCore?.staysForUnsaved?.()) return;
         console.log(colors.brandBold('\n' + t('interactive.goodbye')));
         process.exit(0);
       });
