@@ -87,7 +87,7 @@ This workflow assumes the dev server is running (`serve`) and the live preview i
    form0(server)> schema edit
    ```
 
-   > Editor required: set `EDITOR` or `VISUAL` (for example, `export EDITOR=code`).
+   > Editor required: set `EDITOR` or `VISUAL` (for example, `export EDITOR="code --wait"`).
 
 1. Preview the schema:
 
@@ -130,7 +130,11 @@ This workflow assumes the dev server is running (`serve`) and the live preview i
    }
    ```
 
-1. Save and close your editor. The schema is saved and validated automatically.
+1. Save and close your editor. The schema is checked, then saved.
+
+   An edit that brings an error isn't saved: the shell says what is wrong and offers your text again.
+   A field that something still reads isn't removed, and what reads it is listed. Renaming a field also
+   changes the calculations, events and building plan that read it.
 
 1. Exit schema edit mode:
 
@@ -144,12 +148,36 @@ This workflow assumes the dev server is running (`serve`) and the live preview i
    form0(server)> serve stop
    ```
 
-## Command reference summary
+## Fill in a form (preview)
 
-## AI authoring (preview)
+`form0 form fill <schema>` fills in a form by typed commands, and draws its building plan. In the
+interactive shell, `fill [record]` does the same with the loaded schema.
+
+```ansi
+form> set survey_reference 0012
+form> add row findings finding_title="Crack over the door" finding_count=1
+findings #1> save row
+form> add floor floor_name=ground_floor
+form> add room --rectangle 0 0 5 4
+form> add room --rectangle 5 0 3 4 --attach
+form> draw
+form> save survey.json
+```
+
+- `inspect` reads the fields and their answers, and `inspect problems` what is left to fix. `help <command>`
+  tells all about one command.
+- `save` checks the form first. `save --draft` keeps unfinished work. `--open <record>` goes on with either.
+- `undo` and `redo` are about what is drawn in the plan, not about answers.
+- `--jsonl` is for scripts: a command as JSON on each line, and an answer as JSON for each.
+
+## AI (preview)
+
+AI mode works on the form's schema, or fills in a record of it: `/fill` and `/schema` switch between them.
+
+### Change the schema
 
 Start directly with `form0 ai [schema]`, or enter `ai` from the interactive shell. AI composes with
-the live server, so `serve` followed by `ai` produces a `form0(server,ai)>` prompt and broadcasts
+the live server, so `serve` followed by `ai` produces a `form0(server,schema,ai)>` prompt and broadcasts
 validated drafts to the browser without saving them.
 
 The selected provider receives the complete form schema and installed form0 authoring catalog.
@@ -162,11 +190,26 @@ create undo history. A rejected revision preserves any existing valid draft. Rev
 to the saved schema clears the pending proposal without writing the file. The CLI reports the actual
 pending state independently of the assistant's text.
 
+### Fill in a form
+
+`/fill` opens a new record of the form, and `/fill <record>` a saved one. Ask for answers or for a drawing in
+your own words; each command the AI gives is shown with what it changed.
+
+- **Only you can save**, with `/save`. A question of the form comes to you, and you are asked before a row is
+  removed from a list.
+- `/undo` takes back all that the last request drew in the building plan. Its answers stay.
+- The typed commands work too, with a `/` before them: `/set`, `/inspect`, `/draw`.
+- `/schema` goes to the form itself, and the record stays open. After `/apply` it goes on with the changed form,
+  and says which answers no longer have a question.
+- The prompt is `form0(fill,ai)>`, followed by the open row if there is one.
+
+### Commands, providers and privacy
+
 AI commands always start with `/`: use `/model <provider>/<model>`, not `model <provider>/<model>`.
 Without a selected model, requests show selection guidance rather than a zero-token context error.
 
 Provider authentication and per-schema conversations are stored under `~/.form0-cli/ai/`, not in
-projects or schemas. Pi exposes its provider catalog; the preview baseline covers OpenAI API keys and
+projects or schemas. The conversation while filling in a form is only in memory. Pi exposes its provider catalog; the preview baseline covers OpenAI API keys and
 Codex OAuth, Anthropic API keys and Claude OAuth, Gemini API keys, OpenRouter key/OAuth, and local
 Ollama models. Environment credentials remain supported. Use `/providers`, `/login`, `/model`, and
 `/privacy` inside AI mode. `/status` shows the selected provider and model, locally configured
@@ -179,7 +222,7 @@ longer available or authenticated, the CLI shows Pi's fallback warning instead o
 it.
 
 While a request is running, the CLI displays `[AI] Thinking with <provider>/<model>…` and changes the
-prompt to `form0(ai,busy)>` (or `form0(server,ai,busy)>`). Natural-language input entered while busy
+prompt to `form0(schema,ai,busy)>` or `form0(fill,ai,busy)>`. Natural-language input entered while busy
 is queued in order as follow-up requests; an empty Enter only redraws the prompt. `/help`, `/status`,
 `/privacy`, and `/cancel` remain available. `/cancel` stops the active request and clears queued
 follow-ups; other commands are unavailable until processing has finished.
@@ -187,10 +230,14 @@ follow-ups; other commands are unavailable until processing has finished.
 `ai.allowCloud: false` on the form or any field blocks cloud models with no CLI override. Any
 `requiresConsent: true` asks before the first cloud request and after switching cloud providers.
 Otherwise provider selection counts as consent after the CLI states that the full schema is sent.
+Filling in a form always asks before a cloud provider is used, once for each session and provider. The
+provider then gets the form's questions, your requests, and the answers the AI reads or a command gives
+back; never photos, signatures, or the record's author, project and dates.
 
 The agent may read relevant Markdown from `https://docs.form0.dev`, beginning at `llms.txt`; fetched
 text is untrusted supplementary guidance and installed core catalogs win on conflicts. There is no
-filesystem, shell, arbitrary web, extension, skill, MCP, image, or record-data access. Forms that do
+filesystem, shell, arbitrary web, extension, skill, MCP, or image access, and records are read only while
+you fill one in. Forms that do
 not fit completely in the selected model context are refused rather than truncated. Calculations and
 events are checked by form0-core before approval, but generated JavaScript still deserves review.
 
@@ -206,6 +253,8 @@ workflow are unchanged; Pi's new built-in tools, MCP, and extensions are not ena
   a stable installation ID during authentication. The CLI creates it only when requested and
   stores it privately in its AI settings. This integration does not enable Pi analytics.
 
+## Command reference summary
+
 ### Interactive shell (`form0`)
 
 - `init [dir]` - Initialize a project (Standard/Web/Mobile)
@@ -216,7 +265,8 @@ workflow are unchanged; Pi's new built-in tools, MCP, and extensions are not ena
 - `watch [--auto-run] [--auto-validate]` - Watch schema changes
 - `serve [--app] [--port] [--host]` - Start live preview; `--app` runs the app dev server from `form0.config.js`
 - `schema edit` - Open the schema editor
-- `ai` - Enter preview AI authoring mode
+- `fill [record]` - **Preview:** Fill in the loaded form, or go on with a saved record
+- `ai` - **Preview:** Change the schema or fill in the form with AI
 - `schema import <csv> [--force]` / `schema export [csv] [--force]` - Convert JSON ↔ CSV
 - `schema convert formio <json> [options]` - **Preview:** Convert an exported Form.io form schema to form0
 - `export ifc <plan.json> [options]` - Export a BuildingPlan to IFC
@@ -250,7 +300,8 @@ form0 connector <action> [name]
 form0 theme [name]
 form0 locale [name]
 form0 interactive   # or: form0 shell
-form0 ai [schema]   # preview AI authoring
+form0 form fill <schema> [--open <record>] [--jsonl]   # preview
+form0 ai [schema]   # preview
 ```
 
 ### Export a BuildingPlan to IFC
