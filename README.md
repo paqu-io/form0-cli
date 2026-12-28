@@ -134,7 +134,8 @@ This workflow assumes the dev server is running (`serve`) and the live preview i
 
    An edit that brings an error isn't saved: the shell says what is wrong and offers your text again.
    A field that something still reads isn't removed, and what reads it is listed. Renaming a field also
-   changes the calculations, events and building plan that read it.
+   changes the calculations, events and building plan that read it: they are listed, and you are asked
+   before it is saved. The field's key stays, so records saved before keep their answers.
 
 1. Exit schema edit mode:
 
@@ -181,7 +182,7 @@ the live server, so `serve` followed by `ai` produces a `form0(server,schema,ai)
 validated drafts to the browser without saving them.
 
 The selected provider receives the complete form schema and installed form0 authoring catalog.
-Every change is a transient semantic mutation batch: inspect it with `/preview` or `/diff`, then use
+Every change is a transient semantic mutation batch: inspect it with `/preview` (or `/p`) or `/diff`, then use
 `/apply` or `/discard`. Writes require explicit approval, are atomic, and are rejected if the schema
 changed on disk. `/undo` stages the last saved version for approval.
 

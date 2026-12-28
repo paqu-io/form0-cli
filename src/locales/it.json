@@ -664,7 +664,10 @@
       "protectedAdd": "❌ Aggiungi i tuoi campi dentro un nodo predefinito o una tua sezione; la struttura di sistema è protetta.",
       "protectedEdit": "❌ La struttura di sistema è protetta. Modifica i tuoi campi o le voci di instradamento e posizionamento.",
       "protectedRemove": "❌ I nodi predefiniti e i controlli generati non si possono rimuovere.",
-      "protectedMove": "❌ Sposta i tuoi campi dentro le tue sezioni. Per posizionare un controllo generato, usa la sua voce di posizionamento ereditato."
+      "protectedMove": "❌ Sposta i tuoi campi dentro le tue sezioni. Per posizionare un controllo generato, usa la sua voce di posizionamento ereditato.",
+      "renameChanges": "Rinominando \"{from}\" in \"{to}\" cambia anche ciò che lo legge:",
+      "renameOldName": "⚠️ Gli eventi del modulo hanno ancora \"{from}\" come testo. Se è questo campo, cambialo anche lì.",
+      "confirmRename": "Salvare? (y/N): "
     },
     "fill": {
       "entered": "✏️ Compilazione di {form}.",

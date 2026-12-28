@@ -1,4 +1,5 @@
 import { applyFormMutationBatch, getFormSchemaRevision } from 'form0-core';
+import { renamingsIn } from './renaming-lines.js';
 
 // The typed schema editor's commands as form0-core's operations. A node is one of
 // `buildSchemaAuthoringIndex`: a field by the id a person sees, or a part of a building plan.
@@ -112,8 +113,10 @@ export function editNode(node, edited) {
 /**
  * Does one operation on a form. What was wrong with the form already doesn't stop it, so that a form
  * with several errors can be put right one at a time.
- * @returns {{ schema: object | null, wrong: object[], left: object[] }} `wrong`: what stopped it, with
- *   no `schema`; `left`: what is still to put right, or to look at, in the new form
+ * @returns {{ schema: object | null, wrong: object[], left: object[], renaming: object | null }}
+ *   `wrong`: what stopped it, with no `schema`; `left`: what is still to put right, or to look at, in
+ *   the new form; `renaming`: what a new data name changed elsewhere, one of
+ *   `renamingsIn`
  */
 export function applyOperation(schema, operation) {
   const { valid, diagnostics, ...result } = applyFormMutationBatch({
@@ -123,9 +126,11 @@ export function applyOperation(schema, operation) {
     allowKnownErrors: true,
   });
   const isWrong = ({ severity, known }) => severity === 'error' && !known;
+  const [renaming = null] = renamingsIn({ ...result, diagnostics });
   return {
     schema: valid ? result.schema : null,
     wrong: diagnostics.filter(isWrong),
-    left: diagnostics.filter((entry) => !isWrong(entry)),
+    left: diagnostics.filter((entry) => !isWrong(entry) && entry !== renaming?.oldName),
+    renaming,
   };
 }

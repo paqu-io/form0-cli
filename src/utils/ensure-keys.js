@@ -1,4 +1,4 @@
-import { generateKey } from 'form0-core';
+import { ensureMissingKeysForSchema } from './ensure-missing-keys.js';
 
 /**
  * Recursively ensures that every field (including sections) with a `data_name`
@@ -6,12 +6,12 @@ import { generateKey } from 'form0-core';
  * Does NOT touch the root-level key or data_name.
  */
 export function ensureKeysForSchema(elements) {
+  ensureMissingKeysForSchema(elements);
   // First pass: build data_name → key map
   const dataNameToKey = {};
   function collectKeys(fields) {
     fields.forEach((field) => {
       if (field.data_name) {
-        if (!field.key) field.key = generateKey(field.data_name);
         dataNameToKey[field.data_name] = field.key;
       }
       if (

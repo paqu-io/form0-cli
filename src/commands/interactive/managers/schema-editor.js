@@ -7,6 +7,7 @@ import { createFieldTemplate } from '../../../utils/field-template.js';
 import { buildSchemaAuthoringIndex } from '../../../utils/schema-authoring-tree.js';
 import { diagnosticLines, readerLines } from '../../../schema-edit/diagnostic-lines.js';
 import { editJson } from '../../../schema-edit/external-editor.js';
+import { renamingLines } from '../../../schema-edit/renaming-lines.js';
 import {
   addField,
   applyOperation,
@@ -133,10 +134,11 @@ export class SchemaEditor {
     const [target] = this.findNodes(idInput) ?? [];
     const position = target && this.readPosition(positionInput, target, 'usageAdd', 'protectedAdd');
     if (!position) return;
-    const template = createFieldTemplate(type);
+    const taken = this.dataNames();
+    const template = createFieldTemplate(type, { taken });
     // A section can't be empty, so it is offered with a first field.
     if (FIELD_SPECS[type].attributes.elements?.required)
-      template.elements = [createFieldTemplate('TextField')];
+      template.elements = [createFieldTemplate('TextField', { taken })];
     await this.edit(template, (field) => {
       if (field.type !== type) return void refuse('typeLocked');
       // The key comes from the name, which the template leaves to the person.
@@ -200,6 +202,14 @@ export class SchemaEditor {
     return false;
   }
 
+  /** Every data name of the form, those of its plans' questions too. */
+  dataNames() {
+    const { nodes } = buildSchemaAuthoringIndex(
+      this.schemaManager.getCurrentSchema().form.elements || []
+    );
+    return new Set(nodes.map(({ element }) => element.data_name));
+  }
+
   /** What the ids of the preview stand for, or nothing once it is said which one is wrong. */
   findNodes(...inputs) {
     if (!this.hasSchema()) return null;
@@ -231,10 +241,18 @@ export class SchemaEditor {
     return editJson(initial, { readline: this.readline, confirm, accept });
   }
 
-  /** Does an operation and writes the form, unless that brings an error to it. */
+  /**
+   * Does an operation and writes the form, unless that brings an error to it, or the person doesn't
+   * want what a new name changes elsewhere.
+   */
   async apply(operation, done, label) {
-    const result = applyOperation(this.schemaManager.getCurrentSchema(), operation);
+    const schema = this.schemaManager.getCurrentSchema();
+    const result = applyOperation(schema, operation);
     if (!result.schema) return this.printRefusal(result);
+    if (result.renaming) {
+      console.log(renamingLines(schema, result.renaming).join('\n'));
+      if (!(await this.confirm(say('confirmRename')))) return false;
+    }
     await this.save(result, done, label);
     return true;
   }

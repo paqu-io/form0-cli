@@ -469,7 +469,10 @@
       "protectedAdd": "❌ Add custom fields inside a predefined node or authored container; system structure is protected.",
       "protectedEdit": "❌ System structure is protected. Edit custom fields or routing/placement entries.",
       "protectedRemove": "❌ Predefined nodes and generated controls cannot be removed.",
-      "protectedMove": "❌ Move custom fields within authored containers. Use an inherited placement entry to place a generated control."
+      "protectedMove": "❌ Move custom fields within authored containers. Use an inherited placement entry to place a generated control.",
+      "renameChanges": "Renaming \"{from}\" to \"{to}\" also changes what reads it:",
+      "renameOldName": "⚠️ The form's events still have \"{from}\" as a text. If it is this field, change it there too.",
+      "confirmRename": "Save it? (y/N): "
     },
     "fill": {
       "entered": "✏️ Filling in {form}.",

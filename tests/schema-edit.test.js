@@ -51,7 +51,7 @@ test('a field is added before, after or inside another, by its id, and written a
 });
 
 test('a field is edited as JSON: what is set, what is taken out, and its name', async (t) => {
-  const { run, id, saved, opened } = await editing(t, [
+  const { run, id, saved, opened, asked } = await editing(t, [
     ...fields(),
     field('TextField', 'why', shownWith('second')),
   ]);
@@ -65,7 +65,9 @@ test('a field is edited as JSON: what is set, what is taken out, and its name', 
   const { elements } = await saved();
   const [, amount] = elements;
   assert.equal(amount.data_name, 'amount');
-  assert.notEqual(amount.key, 'second');
+  // Records are stored by the key. The condition goes by it too, so there is nothing to ask.
+  assert.equal(amount.key, 'second');
+  assert.deepEqual(asked, []);
   assert.equal(amount.max, null);
   assert.ok(!('ai' in amount));
   assert.equal(elements[3].visible_conditions.field_id, amount.key);
@@ -251,8 +253,8 @@ test('a field that something reads is not removed, and nothing is asked', async 
   assert.equal(await isUnchanged(), true);
 });
 
-test('renaming a field changes the calculations and events that read it', async (t) => {
-  const { run, id, saved } = await editing(
+test('renaming a field changes the calculations and events that read it, once they are seen', async (t) => {
+  const { run, id, saved, asked, isUnchanged } = await editing(
     t,
     [
       ...fields(),
@@ -264,8 +266,20 @@ test('renaming a field changes the calculations and events that read it', async 
     ],
     { events: { code: "ON('change', 'second', function () { ALERT('Second', $second); });" } }
   );
-  await run(`edit ${id('second')}`, { edits: [{ set: { data_name: 'amount' } }] });
+  const edits = [{ set: { data_name: 'amount' } }];
+  const seen = [
+    'Renaming "second" to "amount" also changes what reads it:',
+    '  • drawing.rooms.double (calculate)',
+    "  • the form's events",
+  ].join('\n');
+  assert.equal(await run(`edit ${id('second')}`, { edits, reply: ['n', 'n'] }), seen);
+  assert.equal(await isUnchanged(), true);
+  assert.deepEqual(asked, ['Save it? (y/N): ', 'Re-open editor? (y/N): ']);
+  const printed = await run(`edit ${id('second')}`, { edits, reply: ['y'] });
+  assert.equal(printed, `${seen}\n✅ Updated: second`);
+  // Nothing reads this one.
   await run(`edit ${id('double', 'rooms')}`, { edits: [{ set: { data_name: 'twice' } }] });
+  assert.equal(asked.length, 3);
   const form = await saved();
   assert.match(form.events.code, /'amount'.*\$amount/);
   const [twice] = planOf(form).node_overrides.rooms.extra_elements;
@@ -335,4 +349,32 @@ test('a plan that does not open is edited as a whole, to put it right', async (t
   assert.match(await run(`edit ${id('drawing')}`, { edits }), /Updated: drawing/);
   assert.equal(planOf(await saved()).node_overrides.rooms.extra_elements.length, 1);
   assert.ok(id('note', 'rooms'));
+});
+
+test('an old name that the events keep as a text is said before it is saved, and once', async (t) => {
+  const { run, id, saved } = await editing(t, fields(), {
+    events: {
+      code: "ON('change', 'first', function () { const to = 'second'; SETVALUE(to, 1); });",
+    },
+  });
+  const edits = [{ set: { data_name: 'amount' } }];
+  const printed = await run(`edit ${id('second')}`, { edits, reply: ['y'] });
+  assert.match(printed, /events still have "second" as a text.*\n.*Updated: second$/);
+  assert.equal((await saved()).elements[1].data_name, 'amount');
+});
+
+test('a new field is offered with a name that is free', async (t) => {
+  const { run, id, saved, opened } = await editing(t, [
+    ...fields(),
+    ...withPlan({ rooms: { extra_elements: [field('TextField', 'new_text_2')] } }).slice(1),
+  ]);
+  const offered = [];
+  for (const type of ['TextField', 'TextField', 'Section']) {
+    await run(`add ${type} after ${id('first')}`, { edits: [{}] });
+    offered.push(JSON.parse((await opened())[0]).data_name);
+  }
+  assert.deepEqual(offered, ['new_text', 'new_text_3', 'new_section']);
+  const { elements } = await saved();
+  assert.deepEqual(names(elements.slice(0, 4)), ['first', 'new_section', 'new_text_3', 'new_text']);
+  assert.deepEqual(names(elements[1].elements), ['new_text_4']);
 });

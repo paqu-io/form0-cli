@@ -1,6 +1,6 @@
 import fs from 'fs-extra';
 import path from 'path';
-import { FIELD_SPECS, validateSchema, generateKey } from 'form0-core';
+import { FIELD_SPECS, validateSchema } from 'form0-core';
 import { parseCsv, rowsToObjects, stringifyCsv } from './csv.js';
 import { ensureKeysForSchema } from './ensure-keys.js';
 
@@ -541,19 +541,6 @@ function ensureGeneratedKeys(form) {
   if (form.title_field && !form.title_field.key) {
     form.title_field.key = '@title';
   }
-
-  const populateKeys = (fields) => {
-    fields.forEach((field) => {
-      if (!field.key && field.data_name) {
-        field.key = generateKey(field.data_name);
-      }
-      if (CONTAINER_TYPES.has(field.type) && Array.isArray(field.elements)) {
-        populateKeys(field.elements);
-      }
-    });
-  };
-
-  populateKeys(form.elements || []);
 }
 
 export async function importSchemaFromCsvFile(csvPath, { outputPath } = {}) {

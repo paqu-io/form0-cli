@@ -16,7 +16,7 @@ function readerAt(schema, reference) {
   return name ? [name, attribute] : [reference];
 }
 
-/** What still reads a field, a line for each reader. */
+/** What reads a field, a line for each reader. */
 export function readerLines(schema, references) {
   const readers = new Map();
   for (const reference of references) {

@@ -1,8 +1,16 @@
 import { FIELD_SPECS, generateValueFromLabel } from 'form0-core';
 
+/** The name, or the next one that isn't taken: `new_text`, `new_text_2`. */
+export function freeDataName(name, taken) {
+  let free = name;
+  for (let count = 2; taken.has(free); count += 1) free = `${name}_${count}`;
+  return free;
+}
+
 /**
  * Build a complete, valid-by-shape field template from form0-core's field registry.
- * Callers may override the generated values after construction.
+ * Callers may override the generated values after construction. `options.taken`: the data names that
+ * are in the form already.
  */
 export function createFieldTemplate(type, options = {}) {
   const spec = FIELD_SPECS[type];
@@ -12,7 +20,9 @@ export function createFieldTemplate(type, options = {}) {
 
   const labelDefault = type.replace(/Field|Section/g, '').trim() || type;
   const label = options.label || `New ${labelDefault}`;
-  const dataName = options.dataName || generateValueFromLabel(label) || 'new_field';
+  const dataName =
+    options.dataName ||
+    freeDataName(generateValueFromLabel(label) || 'new_field', options.taken ?? new Set());
   const template = { type };
 
   for (const [attrName, attrDef] of Object.entries(spec.attributes)) {

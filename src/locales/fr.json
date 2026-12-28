@@ -664,7 +664,10 @@
       "protectedAdd": "❌ Ajoutez vos champs dans un nœud prédéfini ou dans une de vos sections ; la structure du système est protégée.",
       "protectedEdit": "❌ La structure du système est protégée. Modifiez vos champs ou les entrées de routage et de placement.",
       "protectedRemove": "❌ Les nœuds prédéfinis et les contrôles générés ne peuvent pas être supprimés.",
-      "protectedMove": "❌ Déplacez vos champs dans vos propres sections. Pour placer un contrôle généré, utilisez son entrée de placement hérité."
+      "protectedMove": "❌ Déplacez vos champs dans vos propres sections. Pour placer un contrôle généré, utilisez son entrée de placement hérité.",
+      "renameChanges": "Renommer \"{from}\" en \"{to}\" modifie aussi ce qui le lit :",
+      "renameOldName": "⚠️ Les événements du formulaire contiennent encore \"{from}\" comme texte. Si c'est ce champ, modifiez-le là aussi.",
+      "confirmRename": "Enregistrer ? (y/N) : "
     },
     "fill": {
       "entered": "✏️ Remplissage de {form}.",

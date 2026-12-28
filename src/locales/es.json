@@ -664,7 +664,10 @@
       "protectedAdd": "❌ Añade campos propios dentro de un nodo predefinido o de una sección tuya; la estructura del sistema está protegida.",
       "protectedEdit": "❌ La estructura del sistema está protegida. Edita los campos propios o las entradas de enrutamiento y ubicación.",
       "protectedRemove": "❌ Los nodos predefinidos y los controles generados no se pueden eliminar.",
-      "protectedMove": "❌ Mueve los campos propios dentro de tus secciones. Para colocar un control generado, usa su entrada de ubicación heredada."
+      "protectedMove": "❌ Mueve los campos propios dentro de tus secciones. Para colocar un control generado, usa su entrada de ubicación heredada.",
+      "renameChanges": "Al cambiar el nombre de \"{from}\" a \"{to}\" cambia también lo que lo lee:",
+      "renameOldName": "⚠️ Los eventos del formulario todavía tienen \"{from}\" como texto. Si es este campo, cámbialo también allí.",
+      "confirmRename": "¿Guardar? (y/N): "
     },
     "fill": {
       "entered": "✏️ Rellenando {form}.",
