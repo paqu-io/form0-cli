@@ -1,131 +1,34 @@
 import path from 'node:path';
-import os from 'node:os';
 import fs from 'fs-extra';
 import { Type } from 'typebox';
-import {
-  createAgentSession,
-  DefaultResourceLoader,
-  ModelRuntime,
-  SessionManager,
-  SettingsManager,
-} from '@earendil-works/pi-coding-agent';
+import { SessionManager } from '@earendil-works/pi-coding-agent';
 import * as form0Core from 'form0-core';
 import { FORM0_AI_SYSTEM_PROMPT } from './system-prompt.js';
 import { Form0DocsClient } from './docs-client.js';
+import { LOCAL_PROVIDERS } from './model-access.js';
+import { discoverOllamaModels, ollamaModelsConfig } from './ollama-models.js';
+import { isSelectedModel, PiConversation, textResult } from './pi-conversation.js';
 import { schemaSessionKey } from './schema-workspace.js';
 
-const LOCAL_PROVIDERS = new Set(['ollama', 'llama.cpp', 'llamacpp']);
 const TOOL_NAMES = ['form0_authoring_context', 'form0_propose_mutations', 'form0_docs'];
 
-function isSelectedModel(model) {
-  return Boolean(
-    model?.provider && model.id && model.provider !== 'unknown' && model.id !== 'unknown'
-  );
-}
-
-function textResult(value, isError = false) {
-  return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }], isError };
-}
-
-function assistantResponse(messages) {
-  const message = [...messages].reverse().find((candidate) => candidate.role === 'assistant');
-  if (!message) return '';
-  if (message.stopReason === 'error') {
-    throw new Error(message.errorMessage || 'The selected provider could not complete the request');
-  }
-  if (!Array.isArray(message.content)) return '';
-  return message.content
-    .filter((part) => part.type === 'text')
-    .map((part) => part.text)
-    .join('');
-}
-
-async function discoverOllamaModels(fetchImpl = globalThis.fetch) {
-  if (typeof fetchImpl !== 'function') return [];
-  try {
-    const response = await fetchImpl('http://127.0.0.1:11434/api/tags', {
-      signal: AbortSignal.timeout(750),
-    });
-    if (!response.ok) return [];
-    const body = await response.json();
-    return (Array.isArray(body.models) ? body.models : [])
-      .map((model) => model?.name)
-      .filter((name) => typeof name === 'string' && name.length > 0);
-  } catch {
-    return [];
-  }
-}
-
-function ollamaModelsConfig(modelIds) {
-  return {
-    providers: {
-      ollama: {
-        name: 'Ollama (local)',
-        baseUrl: 'http://127.0.0.1:11434/v1',
-        api: 'openai-completions',
-        apiKey: 'ollama',
-        models: modelIds.map((id) => ({ id })),
-      },
-    },
-  };
-}
-
-export class Form0PiSession {
+/** The conversation about a form's schema, kept on disk by the schema's path. */
+export class Form0PiSession extends PiConversation {
   constructor({ workspace, docsClient = new Form0DocsClient(), storageRoot, modelRuntime } = {}) {
     if (!workspace) throw new Error('An AI schema workspace is required');
+    super({ storageRoot, modelRuntime });
     this.workspace = workspace;
     this.docsClient = docsClient;
-    this.storageRoot = storageRoot || path.join(os.homedir(), '.form0-cli', 'ai');
-    this.modelRuntime = modelRuntime;
-    this.session = null;
-    this.model = null;
-    this.modelFallbackMessage = null;
     this.sessionKey = schemaSessionKey(workspace.schemaPath);
     this.startFresh = false;
-    this.settingsManager = null;
   }
 
   async initialize() {
-    await fs.ensureDir(this.storageRoot, 0o700);
-    await fs.chmod(this.storageRoot, 0o700);
+    await this.models.open();
     const sessionsRoot = path.join(this.storageRoot, 'sessions', this.sessionKey);
     await fs.ensureDir(sessionsRoot, 0o700);
     await fs.chmod(path.join(this.storageRoot, 'sessions'), 0o700);
     await fs.chmod(sessionsRoot, 0o700);
-    const modelsPath = path.join(this.storageRoot, 'models.json');
-    if (!(await fs.pathExists(modelsPath))) {
-      const ollamaModels = await discoverOllamaModels();
-      if (ollamaModels.length > 0) {
-        await fs.writeJson(modelsPath, ollamaModelsConfig(ollamaModels), {
-          spaces: 2,
-          mode: 0o600,
-        });
-      }
-    }
-    this.modelRuntime ||= await ModelRuntime.create({
-      authPath: path.join(this.storageRoot, 'auth.json'),
-      modelsPath,
-      modelsStorePath: path.join(this.storageRoot, 'models-cache.json'),
-    });
-    const settingsManager = SettingsManager.create(process.cwd(), this.storageRoot, {
-      projectTrusted: false,
-    });
-    if (!settingsManager.getGlobalSettings().compaction) {
-      settingsManager.setCompactionEnabled(true);
-    }
-    this.settingsManager = settingsManager;
-    const resourceLoader = new DefaultResourceLoader({
-      cwd: process.cwd(),
-      agentDir: this.storageRoot,
-      settingsManager,
-      noExtensions: true,
-      noSkills: true,
-      noPromptTemplates: true,
-      noThemes: true,
-      noContextFiles: true,
-      systemPrompt: FORM0_AI_SYSTEM_PROMPT,
-    });
-    await resourceLoader.reload();
     const startingFresh = this.startFresh;
     const sessionManager = startingFresh
       ? SessionManager.create(process.cwd(), sessionsRoot)
@@ -137,21 +40,11 @@ export class Form0PiSession {
       sessionManager.setSessionFile(sessionFile);
     }
     this.startFresh = false;
-    const result = await createAgentSession({
-      cwd: process.cwd(),
-      agentDir: this.storageRoot,
-      modelRuntime: this.modelRuntime,
-      model: this.model,
-      noTools: 'builtin',
-      tools: TOOL_NAMES,
-      customTools: this.createTools(),
-      resourceLoader,
+    await this.start({
+      systemPrompt: FORM0_AI_SYSTEM_PROMPT,
+      tools: this.createTools(),
       sessionManager,
-      settingsManager,
     });
-    this.session = result.session;
-    this.model = isSelectedModel(result.session.model) ? result.session.model : null;
-    this.modelFallbackMessage = result.modelFallbackMessage?.split('\n')[0] || null;
     if (startingFresh && this.model) await this.session.setModel(this.model);
     await this.refreshStoredContext();
     await this.hardenFiles();
@@ -210,134 +103,24 @@ export class Form0PiSession {
     ];
   }
 
-  async hardenFiles() {
-    for (const name of ['auth.json', 'models.json', 'models-cache.json', 'settings.json']) {
-      const file = path.join(this.storageRoot, name);
-      if (await fs.pathExists(file)) await fs.chmod(file, 0o600);
-    }
-    const sessionFile = this.session?.sessionFile;
-    if (sessionFile && (await fs.pathExists(sessionFile))) await fs.chmod(sessionFile, 0o600);
-  }
-
   getCloudPolicy() {
     return form0Core.getFormAICloudPolicy(this.workspace.getCurrentSchema());
-  }
-
-  isCloudProvider(provider = this.model?.provider) {
-    return provider ? !LOCAL_PROVIDERS.has(provider.toLowerCase()) : true;
-  }
-
-  async listProviders() {
-    return this.modelRuntime.getProviders().map((provider) => ({
-      id: provider.id,
-      name: provider.name || provider.id,
-      authTypes: Object.keys(provider.auth),
-      auth: this.modelRuntime.getProviderAuthStatus(provider.id),
-      models: this.modelRuntime.getModels(provider.id).map((model) => model.id),
-    }));
-  }
-
-  async refreshModels(providers) {
-    try {
-      const result = await this.modelRuntime.refresh({
-        ...(providers ? { providers } : {}),
-        allowNetwork: true,
-      });
-      return {
-        aborted: result.aborted,
-        errors: [...result.errors].map(([provider, error]) => ({
-          provider,
-          message: error instanceof Error ? error.message : String(error),
-        })),
-      };
-    } catch (error) {
-      return {
-        aborted: false,
-        errors: [
-          {
-            provider: providers?.length === 1 ? providers[0] : 'provider',
-            message: error instanceof Error ? error.message : String(error),
-          },
-        ],
-      };
-    } finally {
-      await this.hardenFiles();
-    }
-  }
-
-  getSavedModelReference() {
-    const provider = this.settingsManager?.getDefaultProvider();
-    const model = this.settingsManager?.getDefaultModel();
-    return provider && model ? `${provider}/${model}` : null;
   }
 
   getStatus() {
     const policy = this.getCloudPolicy();
     const proposal = this.workspace.getPendingProposal();
-    const authentications = this.modelRuntime
-      .getProviders()
-      .map((provider) => {
-        const status = this.modelRuntime.getProviderAuthStatus(provider.id);
-        if (!status.configured) return null;
-        return {
-          provider: provider.id,
-          type: this.modelRuntime.isUsingOAuth(provider.id) ? 'oauth' : 'api_key',
-          source: status.source || 'configured',
-          label: status.label || null,
-          subscription: this.modelRuntime.isUsingSubscription(provider.id),
-        };
-      })
-      .filter(Boolean);
-
     return {
       schemaPath: this.workspace.schemaPath,
       draft: proposal ? { operationCount: proposal.operations.length } : null,
       selectedModel: this.model ? { provider: this.model.provider, id: this.model.id } : null,
-      authentications,
+      authentications: this.models.authentications(),
       cloudPolicy: {
         allowCloud: policy.allowCloud,
         requiresConsent: policy.requiresConsent,
       },
       conversation: this.session?.sessionFile ? 'persisted' : 'in-memory',
     };
-  }
-
-  takeModelFallbackMessage() {
-    const message = this.modelFallbackMessage;
-    this.modelFallbackMessage = null;
-    return message;
-  }
-
-  async login(provider, type, interaction) {
-    try {
-      return await this.modelRuntime.login(provider, type, interaction, {
-        getDeviceId: () => this.settingsManager.getOrCreateDeviceId(),
-      });
-    } finally {
-      await this.settingsManager?.flush();
-      await this.hardenFiles();
-    }
-  }
-
-  async selectModel(reference) {
-    const separator = reference.indexOf('/');
-    if (separator < 1) throw new Error('Use <provider>/<model>');
-    const provider = reference.slice(0, separator);
-    const modelId = reference.slice(separator + 1);
-    if (this.isCloudProvider(provider) && !this.getCloudPolicy().allowCloud) {
-      throw new Error('Cloud AI is disabled by this form schema');
-    }
-    let model = this.modelRuntime.getModel(provider, modelId);
-    if (!model) {
-      await this.refreshModels([provider]);
-      model = this.modelRuntime.getModel(provider, modelId);
-    }
-    if (!model) throw new Error(`Unknown model: ${reference}`);
-    await this.session.setModel(model, { persist: true });
-    await this.settingsManager?.flush();
-    await this.hardenFiles();
-    this.model = model;
-    return model;
   }
 
   buildPrompt(request) {
@@ -381,15 +164,7 @@ export class Form0PiSession {
   }
 
   async prompt(request) {
-    const firstResponseIndex = this.session.messages.length;
-    await this.session.prompt(this.preflight(request));
-    await this.session.waitForIdle();
-    await this.hardenFiles();
-    return assistantResponse(this.session.messages.slice(firstResponseIndex));
-  }
-
-  async abort() {
-    await this.session?.abort();
+    return this.send(this.preflight(request));
   }
 
   async newConversation({ clearStored = false } = {}) {
@@ -415,12 +190,6 @@ export class Form0PiSession {
     this.sessionKey = nextKey;
     this.startFresh = false;
     await this.initialize();
-  }
-
-  async dispose() {
-    if (this.session?.isStreaming) await this.session.abort();
-    this.session?.dispose();
-    await this.hardenFiles();
   }
 }
 
