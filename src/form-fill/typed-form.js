@@ -18,10 +18,13 @@ import { changeIds, longIds, writeTypedLine } from './write-line.js';
  * show. Whoever reads the lines and shows the text is the host: `form0 form fill`, the shell, or its
  * AI mode.
  * @param {object} authored the schema as its author wrote it
- * @param {{ recordPath?: string | null, columns?: () => number | undefined }} [options] `columns`:
- *   how many characters fit in a line now
+ * @param {object} [options]
+ * @param {string | null} [options.recordPath] a saved record or draft to go on with
+ * @param {object} [options.from] this same form as it was opened before its schema was changed: its
+ *   answers go on, with the short ids
+ * @param {() => number | undefined} [options.columns] how many characters fit in a line now
  */
-export async function openTypedForm(authored, { recordPath = null, columns } = {}) {
+export async function openTypedForm(authored, { recordPath = null, from, columns } = {}) {
   let ids = null;
   const picture = {
     get columns() {
@@ -29,10 +32,13 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
     },
     markOf: ({ kind, id }) => ids.short(id, kind),
   };
-  const { session, commands } = await quietly(() => openForm(authored, { recordPath, picture }));
+  const opened = await quietly(() =>
+    openForm(authored, { recordPath, from: from?.opened, picture })
+  );
+  const { session, commands } = opened;
   const { form, plan, now } = commands;
   const definitions = typedDefinitions(commands.definitions);
-  ids = createShortIds(plan?.lists);
+  ids = from ? from.ids.on(plan?.lists) : createShortIds(plan?.lists);
 
   const rowOf = (short) => now().rows.find(({ id }) => id === ids.long(short));
   const reading = {
@@ -67,12 +73,23 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
   };
 
   return {
+    /** `openForm`'s, for the one that goes on with it. */
+    opened,
     commands,
     ids,
     /** An answer of the commands, as it is shown. */
     print,
-    /** The form as it opens. @returns {Promise<string>} */
-    start: () => quietly(async () => print(await commands.open())),
+    /**
+     * The form as it opens.
+     * @param {{ isKnown?: boolean }} [options] `isKnown`: only what its own code says or asks
+     * @returns {Promise<string>}
+     */
+    start: ({ isKnown = false } = {}) =>
+      quietly(async () => {
+        const { overview, ...said } = await commands.open();
+        if (!isKnown) return print({ overview, ...said });
+        return said.notices.length || said.issues.length || said.question ? print(said) : '';
+      }),
     /** Runs a line: a command, `help` or `preview`. @returns {Promise<string>} */
     async run(typed) {
       isTold = false;

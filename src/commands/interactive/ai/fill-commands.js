@@ -86,7 +86,25 @@ export function createFillCommands(manager) {
     );
   }
 
+  /** The form was changed: the open record goes on with it, and a new conversation about it. */
+  async function follow() {
+    if (!isOpen() || !records().isBehind()) return;
+    const hadConversation = agent !== null;
+    try {
+      manager.writeLines(await records().follow());
+    } catch (error) {
+      manager.write(
+        `The open record stays on the form as it was, since it can't go on with the changed one: ${error.message}`,
+        'warning'
+      );
+      return;
+    }
+    await letAgentGo();
+    if (hadConversation) manager.write('The conversation about it starts over.', 'muted');
+  }
+
   async function start() {
+    await follow();
     const next = await conversation();
     await manager.workOn('fill', next);
     manager.write('[PREVIEW] Filling in the form with AI', 'header');
@@ -145,6 +163,7 @@ export function createFillCommands(manager) {
     carryOut,
     isOpen,
     mayClose,
+    follow,
     /** `ai` typed in the shell's `fill` goes on with its record. */
     async enter() {
       isShells = isOpen();

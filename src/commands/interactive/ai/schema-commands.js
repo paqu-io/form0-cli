@@ -32,6 +32,7 @@ export function createSchemaCommands(manager) {
     await workspace.apply({ schemaPath: target });
     if (wasUnsaved) await manager.agent.adoptSchemaPath();
     manager.write(`Applied AI proposal to ${target}`, 'success');
+    await manager.fill.follow();
   }
 
   function validate() {

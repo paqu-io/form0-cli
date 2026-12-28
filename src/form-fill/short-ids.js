@@ -5,10 +5,14 @@
  */
 const LONG = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 
-/** @param {Map<string, object>} [planLists] `readFormPlan`'s `lists`: their rows are elements of it */
-export function createShortIds(planLists = new Map()) {
-  const ids = [];
-  const kinds = new Map();
+/**
+ * @param {Map<string, object>} [planLists] `readFormPlan`'s `lists`: their rows are elements of it
+ * @param {{ ids: (string | number)[], kinds: Map<string, string> }} [shown] what has a number already
+ */
+export function createShortIds(
+  planLists = new Map(),
+  { ids, kinds } = { ids: [], kinds: new Map() }
+) {
   const one = (id) => {
     if (!ids.includes(id)) ids.push(id);
     return `#${ids.indexOf(id) + 1}`;
@@ -43,6 +47,8 @@ export function createShortIds(planLists = new Map()) {
     /** The elements shown so far, of these kinds, or of any. */
     ofKinds: (wanted) =>
       [...kinds].filter(([, kind]) => !wanted || wanted.includes(kind)).map(([id]) => short(id)),
+    /** The same numbers, on the form as it was changed. */
+    on: (lists) => createShortIds(lists, { ids, kinds }),
     kindOf: (typed) => kinds.get(longOf(typed.split(':').at(-1))),
   };
 }

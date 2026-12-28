@@ -1,8 +1,10 @@
+import { describeChangedForm } from '../ai/changed-form.js';
 import { openTypedForm } from '../../../form-fill/typed-form.js';
 import { t } from '../../../utils/i18n.js';
 import { colors } from '../../../utils/theme.js';
 
 const LEAVES = new Set(['exit', 'quit', 'q']);
+const columns = () => process.stdout.columns;
 
 /**
  * The shell's `fill [record]` (2026-12-27): the form that is loaded, filled in by the commands of
@@ -20,6 +22,7 @@ export class FillManager {
     this.form = null;
     /** The schema that the open form was made from, as its author wrote it. */
     this.authored = null;
+    this.loaded = null;
     this.running = Promise.resolve();
   }
 
@@ -53,12 +56,37 @@ export class FillManager {
     const schema = this.schemaManager.getCurrentSchema();
     if (!schema) throw new Error(t('interactive.fill.noForm'));
     const authored = structuredClone(schema);
-    const columns = () => process.stdout.columns;
     const form = await openTypedForm(authored, { recordPath, columns });
     const opened = await form.start();
+    this.keep(form, authored, schema);
+    return `${colors.accent1(t('interactive.fill.entered', { form: schema.form.name }))}\n${opened}`;
+  }
+
+  keep(form, authored, schema) {
     this.form?.dispose();
-    Object.assign(this, { form, authored, active: true });
-    return `${colors.accent1(t('interactive.fill.entered', { form: authored.form.name }))}\n${opened}`;
+    Object.assign(this, { form, authored, loaded: JSON.stringify(schema), active: true });
+  }
+
+  /** Whether the form was changed since the record was opened on it. */
+  isBehind() {
+    if (!this.form) return false;
+    return JSON.stringify(this.schemaManager.getCurrentSchema()) !== this.loaded;
+  }
+
+  /**
+   * Has the open record go on with the form as it was changed; it stays as it is if it can't.
+   * @returns {Promise<string[]>} what to say of it
+   */
+  follow() {
+    return this.inTurn(async () => {
+      const schema = this.schemaManager.getCurrentSchema();
+      const authored = structuredClone(schema);
+      const form = await openTypedForm(authored, { from: this.form, columns });
+      const said = await form.start({ isKnown: true });
+      const lines = await describeChangedForm(this.form, form);
+      this.keep(form, authored, schema);
+      return said ? [...lines, said] : lines;
+    });
   }
 
   /** Runs a line on the open form. @returns {Promise<string>} its answer */
@@ -128,6 +156,7 @@ export class FillManager {
     this.form?.dispose();
     this.form = null;
     this.authored = null;
+    this.loaded = null;
     this.active = false;
   }
 }

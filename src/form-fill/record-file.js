@@ -37,15 +37,19 @@ const isDraft = ({ draft, form_values: answers }) => draft === true || !answers;
 
 /**
  * Where a session's record goes: to the file it was opened from or last saved to, or to a new one.
- * No other file is ever written over, nor a finished record by a draft. The commands' `store`.
+ * No other file is ever written over, nor a finished record by a draft. The commands' `store`, which
+ * also goes on when the form is changed.
  * @param {string | null} [opened] the file the record came from
  * @param {object | null} [record] what was in it
  */
 export function createRecordFiles(opened = null, record = null) {
   let own = opened && path.resolve(opened);
+  let kept = record;
   let isFinished = record !== null && !isDraft(record);
   return {
     takes: [TO],
+    /** What is in the file, if there is one. */
+    record: () => kept,
     /** @throws a refusal: no file is known, or what is in it would be lost */
     async place({ to, draft = false } = {}) {
       const isNamed = to != null && to !== '';
@@ -60,8 +64,8 @@ export function createRecordFiles(opened = null, record = null) {
         throw refusal(formIssue('finished_record', { file: to || path.basename(file) }, { file }));
       return file;
     },
-    async write(record, file) {
-      const text = `${JSON.stringify(record, null, 2)}\n`;
+    async write(written, file) {
+      const text = `${JSON.stringify(written, null, 2)}\n`;
       const beside = `${file}.${randomUUID()}.tmp`;
       try {
         if (file !== own) await writeFile(file, text, { flag: 'wx' });
@@ -75,7 +79,8 @@ export function createRecordFiles(opened = null, record = null) {
         throw refusal(formIssue('cannot_write', { file, reason: error.message }, { file }));
       }
       own = file;
-      isFinished = !isDraft(record);
+      kept = written;
+      isFinished = !isDraft(written);
     },
   };
 }

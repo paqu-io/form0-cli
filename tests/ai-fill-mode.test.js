@@ -1,73 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { Form0PiSession } from '../src/ai/pi-session.js';
-import { AIManager } from '../src/commands/interactive/managers/ai-manager.js';
 import { setLocale } from '../src/utils/i18n.js';
+import { shellIn } from './helpers/ai-shell.js';
 import { FLOOR, surveySchema, surveyWithDefects, surveyWithRooms } from './helpers/form-fill.js';
-import { scriptModel, writeModelFiles } from './helpers/scripted-model.js';
-import { shellWith, typed } from './helpers/shell.js';
+import { scriptModel } from './helpers/scripted-model.js';
 
 // Filling in a form in the shell's AI mode (2026-12-27): the real shell and Pi, a script for the model.
 
 setLocale('en');
-
-/** A shell in a folder of its own; `answers`: what the person types when asked, in order. */
-async function shellIn(t, schema) {
-  const storageRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'form0-ai-mode-'));
-  await writeModelFiles(storageRoot);
-  const asked = [];
-  const answers = [];
-  const presentation = {
-    write: (text) => console.log(text),
-    writeLines: (lines) => lines.forEach((line) => console.log(line)),
-    prompt: async ({ message }) => {
-      asked.push(message.trim());
-      assert.ok(answers.length > 0, `Nothing to answer: ${message}`);
-      return answers.shift();
-    },
-  };
-  const opened = shellWith(
-    schema,
-    (shell, schemaManager) =>
-      new AIManager(
-        schemaManager,
-        { resetEngine() {} },
-        { updateDevServerSchema() {}, previewSchema() {} },
-        null,
-        shell,
-        {
-          presentation,
-          sessionFactory: (input) => new Form0PiSession({ ...input, storageRoot }),
-        }
-      )
-  );
-  const { shell } = opened;
-  const ai = shell.aiManager;
-  t.after(async () => {
-    await ai.dispose();
-    shell.fillManager.close();
-    await fs.remove(storageRoot);
-  });
-  return {
-    ...opened,
-    ai,
-    asked,
-    answers,
-    folder: storageRoot,
-    type: (...lines) => typed(shell, ...lines),
-    /** Selects a cloud model, before anything is filled in. */
-    async select() {
-      const model = ai.agent.modelRuntime
-        .getModels('openai')
-        .find(({ contextWindow }) => contextWindow >= 100_000);
-      await ai.agent.selectModel(`openai/${model.id}`);
-      return model;
-    },
-  };
-}
 
 test('/fill opens a record beside the schema, with consent asked once for a provider', async (t) => {
   const { ai, asked, answers, prompt, type, select } = await shellIn(t, surveySchema());

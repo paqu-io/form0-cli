@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from 'node:util';
+import fs from 'fs-extra';
 import { CommandHandler } from '../../src/commands/interactive/command-handler.js';
 import { FillManager } from '../../src/commands/interactive/managers/fill-manager.js';
 import { SchemaEditor } from '../../src/commands/interactive/managers/schema-editor.js';
@@ -21,6 +22,7 @@ export function shellWith(schema, aiMode = switchOnly) {
     schema,
     getCurrentSchema: () => schemaManager.schema,
     getCurrentSchemaPath: () => null,
+    loadSchema: async (file) => void (schemaManager.schema = await fs.readJson(file)),
   };
   const shell = new ShellCore(schemaManager, {}, { cleanup() {} });
   shell.serverManager = { isServerRunning: () => false };
