@@ -151,7 +151,8 @@ export class ShellCore {
       await this.commandHandler.handleCommand(trimmed);
     }
     if (!this.promptHeld) {
-      this.rl.prompt();
+      // An AI request ends while the next line is being typed: the cursor stays where it is.
+      this.rl.prompt(true);
     }
   }
 
@@ -183,6 +184,7 @@ export class ShellCore {
 
   /** Tab: the fill mode has commands of its own. */
   complete(line) {
+    if (this.aiMode) return this.aiManager?.complete?.(line) ?? completer(line);
     return this.fillManager?.isActive() ? this.fillManager.complete(line) : completer(line);
   }
 
@@ -219,7 +221,10 @@ export class ShellCore {
       parts.push('server');
     }
     // What one works on, then who does it.
-    if (this.fillManager?.isActive()) {
+    const isFilling = this.aiMode
+      ? this.aiManager?.working === 'fill'
+      : this.fillManager?.isActive() === true;
+    if (isFilling) {
       parts.push('fill');
     } else if (this.schemaMode || this.aiMode) {
       parts.push('schema');
@@ -235,7 +240,7 @@ export class ShellCore {
       return colors.brand('form0> ');
     }
 
-    const rows = this.fillManager?.openRows();
+    const rows = isFilling ? this.fillManager.openRows() : '';
     return (
       colors.brand('form0') +
       colors.textSecondary(`(${parts.join(',')})${rows ? ` ${rows}` : ''}`) +

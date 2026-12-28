@@ -1,7 +1,9 @@
 import test from 'node:test';
+import { createInterface } from 'node:readline';
+import { PassThrough } from 'node:stream';
 import assert from 'node:assert/strict';
 import { AIManager } from '../src/commands/interactive/managers/ai-manager.js';
-import { formatPromptMessage } from '../src/ai/console.js';
+import { formatPromptMessage, PlainAIConsole } from '../src/ai/console.js';
 
 test('plain prompts do not duplicate punctuation', () => {
   assert.equal(
@@ -174,4 +176,22 @@ test('preview and diff commands render working, cumulative, and pending state', 
     presentation.events.output.some((line) => line.includes('Pending changes')),
     true
   );
+});
+
+test('what is being typed when a question comes is no answer to it, and comes back', async () => {
+  const input = new PassThrough();
+  const readline = createInterface({ input, output: new PassThrough(), terminal: true });
+  try {
+    const presentation = new PlainAIConsole({ readline });
+    readline.prompt();
+    input.write('half a foll');
+    await new Promise((resolve) => setImmediate(resolve));
+    const asked = presentation.prompt({ message: 'Where?' });
+    assert.equal(readline.line, '');
+    input.write('site\r');
+    assert.equal(await asked, 'site');
+    assert.equal(readline.line, 'half a foll');
+  } finally {
+    readline.close();
+  }
 });

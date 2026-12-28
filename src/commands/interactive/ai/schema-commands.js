@@ -64,14 +64,21 @@ export function createSchemaCommands(manager) {
         return false;
       }
     }
+    if (!(await manager.fill.mayClose())) {
+      manager.write('Load cancelled; the record stays open.', 'muted');
+      return false;
+    }
     const schema = await schemaManager.prepareSchema(target.path);
     const workspace = manager.createWorkspace(schema, target.path);
     const agent = await manager.createAgent(workspace);
     const previousAgent = manager.agent;
 
     schemaManager.adoptSchema(schema, target.path);
+    // A record is of the form it was opened on.
+    await manager.fill.close({ always: true });
     manager.workspace = workspace;
     manager.agent = agent;
+    manager.schemaAgent = agent;
     manager.models.forgetConsent();
     engineRunner.resetEngine();
     serverManager.updateDevServerSchema();

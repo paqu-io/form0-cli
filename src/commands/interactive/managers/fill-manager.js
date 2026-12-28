@@ -18,6 +18,8 @@ export class FillManager {
     this.shell = shell;
     this.active = false;
     this.form = null;
+    /** The schema that the open form was made from, as its author wrote it. */
+    this.authored = null;
     this.running = Promise.resolve();
   }
 
@@ -42,21 +44,38 @@ export class FillManager {
     return done;
   }
 
+  /**
+   * Opens the form that is loaded, in place of the one that is open; that one stays if it can't be.
+   * @param {string | null} [recordPath] a saved record or draft to go on with
+   * @returns {Promise<string>} the form as it opens
+   */
+  async open(recordPath = null) {
+    const schema = this.schemaManager.getCurrentSchema();
+    if (!schema) throw new Error(t('interactive.fill.noForm'));
+    const authored = structuredClone(schema);
+    const columns = () => process.stdout.columns;
+    const form = await openTypedForm(authored, { recordPath, columns });
+    const opened = await form.start();
+    this.form?.dispose();
+    Object.assign(this, { form, authored, active: true });
+    return `${colors.accent1(t('interactive.fill.entered', { form: authored.form.name }))}\n${opened}`;
+  }
+
+  /** Runs a line on the open form. @returns {Promise<string>} its answer */
+  run(line) {
+    return this.inTurn(() => this.form.run(line));
+  }
+
   /** @param {string[]} args the file of a saved record or draft to go on with, if any */
   async enter([recordPath] = []) {
-    const schema = this.schemaManager.getCurrentSchema();
-    if (!schema) {
+    if (!this.schemaManager.getCurrentSchema()) {
       console.log(colors.error(t('common.noSchemaLoaded')));
       return;
     }
     this.active = true;
     await this.inTurn(async () => {
       try {
-        const columns = () => process.stdout.columns;
-        this.form = await openTypedForm(structuredClone(schema), { recordPath, columns });
-        const opened = await this.form.start();
-        console.log(colors.accent1(t('interactive.fill.entered', { form: schema.form.name })));
-        console.log(opened);
+        console.log(await this.open(recordPath));
         console.log(colors.textMuted(t('formFill.hint')));
       } catch (error) {
         this.close();
@@ -69,10 +88,13 @@ export class FillManager {
   async handleCommand(line) {
     const isTaken = await this.inTurn(async () => {
       if (!this.form) return false;
+      if (line.trim() === 'ai') return true;
       if (LEAVES.has(line.trim())) this.exit();
       else console.log(await this.form.run(line));
       return true;
     });
+    // On this record; what was typed before is done.
+    if (isTaken && line.trim() === 'ai') await this.shell.aiManager.enter();
     // The form didn't open, or a line before this one left it: it is the shell's again.
     if (!isTaken) await this.shell.commandHandler.handleCommand(line);
     this.shell.refreshPrompt(false);
@@ -105,6 +127,7 @@ export class FillManager {
   close() {
     this.form?.dispose();
     this.form = null;
+    this.authored = null;
     this.active = false;
   }
 }

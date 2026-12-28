@@ -659,7 +659,8 @@
     },
     "fill": {
       "entered": "✏️ Rellenando {form}.",
-      "exited": "✅ Saliste del formulario."
+      "exited": "✅ Saliste del formulario.",
+      "noForm": "Todavía no hay ningún formulario que rellenar. Carga uno, o guarda el que estás haciendo."
     },
     "foundButFailedToLoad": "⚠️ Se encontró {path} pero no se pudo cargar: {message}",
     "schemaPickerTitle": "📄 Se encontraron varios esquemas. Selecciona uno para cargar:",

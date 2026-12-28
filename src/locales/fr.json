@@ -659,7 +659,8 @@
     },
     "fill": {
       "entered": "✏️ Remplissage de {form}.",
-      "exited": "✅ Sortie du formulaire."
+      "exited": "✅ Sortie du formulaire.",
+      "noForm": "Il n'y a pas encore de formulaire à remplir. Chargez-en un, ou enregistrez celui que vous créez."
     },
     "foundButFailedToLoad": "⚠️ {path} trouvé, mais son chargement a échoué : {message}",
     "schemaPickerTitle": "📄 Plusieurs schémas trouvés. Sélectionnez-en un à charger :",

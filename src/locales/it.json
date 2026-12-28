@@ -659,7 +659,8 @@
     },
     "fill": {
       "entered": "✏️ Compilazione di {form}.",
-      "exited": "✅ Uscito dal modulo."
+      "exited": "✅ Uscito dal modulo.",
+      "noForm": "Non c'è ancora un modulo da compilare. Caricane uno, o salva quello che stai creando."
     },
     "foundButFailedToLoad": "⚠️ Trovato {path}, ma il caricamento non è riuscito: {message}",
     "schemaPickerTitle": "📄 Trovati più schemi. Seleziona quello da caricare:",

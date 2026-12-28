@@ -100,6 +100,8 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
         const text = print(full);
         return { answer: withShortIds(shortAnswer(full), ids), text };
       }),
+    /** A typed line as its command. @throws a refusal */
+    read: (line) => readTypedLine(line, reading),
     /** Such a command, as it would be typed. */
     lineOf: (command) =>
       writeTypedLine(command, {

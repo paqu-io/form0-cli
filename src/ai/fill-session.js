@@ -15,29 +15,46 @@ export class FormFillSession extends PiConversation {
    * @param {object} options.authored the schema as its author wrote it
    * @param {object} options.form `openTypedForm`'s
    * @param {Function} options.ask `createFormTool`'s, as `confirm` and `show`
+   * @param {object} [options.models] and the others of `PiConversation`
    */
-  constructor({ authored, form, ask, confirm, show, storageRoot, modelRuntime }) {
-    super({ storageRoot, modelRuntime });
+  constructor({ authored, form, ask, confirm, show, ...access }) {
+    super(access);
     this.authored = authored;
     this.form = form;
     this.tool = createFormTool({ form, ask, confirm, show });
   }
 
   async initialize() {
-    await this.models.open();
+    if (!this.models.settings) await this.models.open();
     const { commands } = this.form;
     this.instructions = fillPrompt({
       form: this.authored.form,
       definitions: commandsForAI(commands.definitions),
       questions: await formQuestions(commands),
     });
+    await this.newConversation();
+    return this;
+  }
+
+  /** Starts it, or starts over: the form stays as it is. */
+  async newConversation() {
+    this.session?.dispose();
     await this.start({
       systemPrompt: this.instructions,
       tools: [this.tool],
       sessionManager: SessionManager.inMemory(process.cwd()),
     });
     await this.hardenFiles();
-    return this;
+  }
+
+  getStatus() {
+    const { model } = this;
+    return {
+      selectedModel: model ? { provider: model.provider, id: model.id } : null,
+      authentications: this.models.authentications(),
+      cloudPolicy: { allowCloud: this.getCloudPolicy().allowCloud, requiresConsent: true },
+      conversation: 'only in memory',
+    };
   }
 
   getCloudPolicy() {

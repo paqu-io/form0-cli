@@ -57,6 +57,8 @@ export function createFormTool({ form, ask, confirm, show = () => {} }) {
           ...reply,
         });
         show({ line: null, text });
+        // Mistyped: it is asked again, and is nothing to the AI.
+        if (answer.status === 'refused') continue;
         const { title, message } = question;
         steps.push({ asked: { title, message }, reply, ...answer });
       }

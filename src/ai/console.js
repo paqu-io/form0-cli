@@ -71,19 +71,35 @@ export class PlainAIConsole {
     }
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(abortError(signal));
+      const giveBack = this.setTypedAside();
       const onAbort = () => {
         this.readline.output?.write('\n');
+        giveBack();
         reject(abortError(signal));
       };
       signal?.addEventListener('abort', onAbort, { once: true });
       const callback = (answer) => {
         signal?.removeEventListener('abort', onAbort);
+        giveBack();
         resolve(answer);
       };
       const question = formatPromptMessage(message);
       if (signal) this.readline.question(question, { signal }, callback);
       else this.readline.question(question, callback);
     });
+  }
+
+  /**
+   * A question can come while something else is being typed: that is no answer to it, and comes back
+   * after it.
+   * @returns {() => void} gives it back
+   */
+  setTypedAside() {
+    const typed = this.readline.terminal ? this.readline.line : '';
+    if (!typed) return () => {};
+    this.readline.write(null, { ctrl: true, name: 'e' });
+    this.readline.write(null, { ctrl: true, name: 'u' });
+    return () => this.readline.write(typed);
   }
 
   async promptSecret(message, signal) {

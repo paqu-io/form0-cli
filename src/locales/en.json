@@ -464,7 +464,8 @@
     },
     "fill": {
       "entered": "✏️ Filling in {form}.",
-      "exited": "✅ Left the form."
+      "exited": "✅ Left the form.",
+      "noForm": "There is no form to fill in yet. Load one, or save the one you are making."
     },
     "usingPreviousValues": "Using previous values for engine execution.",
     "autoLoadedValues": "✅ Auto-loaded test values from: {filename}",

@@ -30,9 +30,14 @@ function assistantResponse(messages) {
  * with a request, and `getCloudPolicy`.
  */
 export class PiConversation {
-  /** @param {{ storageRoot?: string, modelRuntime?: object }} [options] */
-  constructor({ storageRoot, modelRuntime } = {}) {
-    this.models = new AIModelAccess({ storageRoot, runtime: modelRuntime });
+  /**
+   * @param {object} [options]
+   * @param {string} [options.storageRoot]
+   * @param {object} [options.modelRuntime]
+   * @param {AIModelAccess} [options.models] another conversation's, to share its model
+   */
+  constructor({ storageRoot, modelRuntime, models } = {}) {
+    this.models = models ?? new AIModelAccess({ storageRoot, runtime: modelRuntime });
     this.session = null;
     this.modelFallbackMessage = null;
   }
@@ -117,6 +122,12 @@ export class PiConversation {
 
   async login(provider, type, interaction) {
     return this.models.login(provider, type, interaction);
+  }
+
+  /** Takes up the model that was selected in another conversation meanwhile. */
+  async takeUpModel() {
+    if (this.model && this.session && this.session.model !== this.model)
+      await this.session.setModel(this.model);
   }
 
   async selectModel(reference) {

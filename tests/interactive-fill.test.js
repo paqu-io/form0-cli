@@ -3,57 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
-import { CommandHandler } from '../src/commands/interactive/command-handler.js';
-import { FillManager } from '../src/commands/interactive/managers/fill-manager.js';
-import { SchemaEditor } from '../src/commands/interactive/managers/schema-editor.js';
-import { ShellCore } from '../src/commands/interactive/shell-core.js';
 import { setLocale } from '../src/utils/i18n.js';
 import { surveySchema, surveyWithRooms } from './helpers/form-fill.js';
+import { shellWith, typed } from './helpers/shell.js';
 
 // `fill [record]` in the shell, and the prompts that say what one works on (2026-12-27).
 
 setLocale('en');
-
-/** A shell with a form loaded, and all it prints. */
-function shellWith(schema) {
-  const schemaManager = { getCurrentSchema: () => schema };
-  const shell = new ShellCore(schemaManager, {}, { cleanup() {} });
-  shell.serverManager = { isServerRunning: () => false };
-  shell.fillManager = new FillManager(schemaManager, shell);
-  shell.schemaEditor = new SchemaEditor(schemaManager, {}, {}, {}, shell);
-  shell.aiManager = {
-    isActive: () => shell.aiMode,
-    enter: async () => shell.setAIMode(true),
-    handleCommand: async () => shell.setAIMode(false),
-  };
-  shell.commandHandler = new CommandHandler(
-    schemaManager,
-    {},
-    {},
-    shell.serverManager,
-    {},
-    shell,
-    shell.schemaEditor,
-    shell.aiManager,
-    shell.fillManager
-  );
-  const prompt = () => stripVTControlCharacters(shell.getPromptString());
-  return { shell, prompt };
-}
-
-/** What the shell prints while these lines are given, each without waiting for the one before. */
-async function typed(shell, ...lines) {
-  const printed = [];
-  const { log } = console;
-  console.log = (line = '') => printed.push(stripVTControlCharacters(String(line)));
-  try {
-    await Promise.all(lines.map((line) => shell.commandHandler.handleCommand(line)));
-  } finally {
-    console.log = log;
-  }
-  return printed.join('\n');
-}
 
 test('the prompt says what one works on, then that the AI does', () => {
   const { shell, prompt } = shellWith(surveySchema());

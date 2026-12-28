@@ -8,6 +8,8 @@ import { isYes } from './ai-texts.js';
 export function createModelCommands(manager) {
   // The cloud provider that the user agreed to, for as long as it stays the selected one.
   let consentedProvider = null;
+  // Those that may be sent what a record says, until the AI is left or another form is loaded.
+  const fillProviders = new Set();
 
   async function refreshCatalogs(providers) {
     if (typeof manager.agent?.refreshModels !== 'function') return;
@@ -127,12 +129,19 @@ export function createModelCommands(manager) {
     const policy = manager.agent.getCloudPolicy();
     if (!policy.allowCloud) throw new Error('Cloud AI is disabled by this form schema');
     const provider = manager.agent.model?.provider;
-    if (!policy.requiresConsent || consentedProvider === provider) return true;
-    const answer = await manager.ask(
-      `Send the complete schema to ${provider} for this session? (y/N)`
-    );
+    // A schema is its author's; a record can be about others, so it is always asked.
+    const isFilling = manager.working === 'fill';
+    const isAgreed = isFilling
+      ? !provider || fillProviders.has(provider)
+      : !policy.requiresConsent || consentedProvider === provider;
+    if (isAgreed) return true;
+    const what = isFilling
+      ? "the form's questions, and the answers the AI reads or is given,"
+      : 'the complete schema';
+    const answer = await manager.ask(`Send ${what} to ${provider} for this session? (y/N)`);
     if (!isYes(answer)) return false;
-    consentedProvider = provider;
+    if (isFilling) fillProviders.add(provider);
+    else consentedProvider = provider;
     return true;
   }
 
@@ -161,7 +170,12 @@ export function createModelCommands(manager) {
     authInteraction,
     ensureCloudConsent,
     /** Consent is asked for again: the AI works on another form. */
-    forgetConsent: () => (consentedProvider = null),
+    forgetConsent() {
+      consentedProvider = null;
+      fillProviders.clear();
+    },
+    /** The same for records only. */
+    forgetFillConsent: () => fillProviders.clear(),
     commands: {
       providers: showProviders,
       models: ([provider]) => showModels(provider),

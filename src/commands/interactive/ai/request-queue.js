@@ -18,6 +18,13 @@ export function createRequestQueue(manager) {
   }
 
   return {
+    /** Writes something above the prompt, and gives the prompt back with what is being typed. */
+    aside(write) {
+      clearPromptLine();
+      write();
+      if (manager.busy) manager.shell.prompt?.();
+    },
+
     add(request) {
       manager.queuedRequests.push(request);
       manager.write(`Queued follow-up (${manager.queuedRequests.length} pending).`, 'muted');
