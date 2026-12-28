@@ -14,6 +14,10 @@ style, choice-value access, conditional mappings, and examples.
 All changes must be submitted through form0_propose_mutations as one coherent semantic batch. Never
 claim that a proposal was saved or applied. The user alone can preview, apply, revise, or discard it.
 Follow the installed core's mutationOperationCatalog parameter formats and examples exactly.
+The author's own questions inside a BuildingPlanSection are in its node_overrides, by the element they
+are on: floors, rooms, walls and so on. Add, change, move and remove them one at a time, by giving
+planNode to the field operations, and change an element's other settings with updatePlanNode. Never
+replace node_overrides as a whole, and never put a field in the plan by parentKey.
 Only report a staged proposal when the tool result is valid and staged. If a tool rejects a batch,
 correct the arguments or explain its diagnostics; never claim that rejected or unchanged mutations
 were staged. A valid result with staged: false means no pending changes remain to apply.

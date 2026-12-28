@@ -9,6 +9,7 @@ import {
   formatAuthPrompt,
 } from '../src/commands/interactive/managers/ai-manager.js';
 import { ShellCore } from '../src/commands/interactive/shell-core.js';
+import { getFormAuthoringContext } from 'form0-core';
 import { FORM0_AI_SYSTEM_PROMPT } from '../src/ai/system-prompt.js';
 
 function plain(value) {
@@ -55,6 +56,16 @@ test('AI help descriptions use one aligned column', () => {
 test('AI replies follow the language of the latest request', () => {
   assert.match(FORM0_AI_SYSTEM_PROMPT, /language of the user's latest request/);
   assert.match(FORM0_AI_SYSTEM_PROMPT, /Do not carry a language choice forward/);
+});
+
+test('the operations the schema AI is told to use on a building plan are the installed ones', () => {
+  const { mutationOperationCatalog: catalog } = getFormAuthoringContext({
+    schema: { form: { name: 'Any', description: null, elements: [] } },
+  });
+  assert.match(FORM0_AI_SYSTEM_PROMPT, /planNode/);
+  assert.ok(catalog.some(({ parameters }) => parameters.planNode));
+  assert.match(FORM0_AI_SYSTEM_PROMPT, /updatePlanNode/);
+  assert.ok(catalog.some(({ op }) => op === 'updatePlanNode'));
 });
 
 test('authentication prompts do not duplicate trailing punctuation', () => {

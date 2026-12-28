@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { AISchemaWorkspace } from '../src/ai/schema-workspace.js';
+import { field } from './helpers/schema-editing.js';
 
 const schema = { form: { name: 'Before', description: null, elements: [] } };
 
@@ -125,4 +126,38 @@ test('AI workspace keeps cumulative history across applies and isolates pending 
 
   await workspace.undo();
   assert.equal(workspace.getPendingDiff()[0].after, 'Before');
+});
+
+test('a question of a building plan is proposed by itself, and what would break the plan is refused', () => {
+  const workspace = new AISchemaWorkspace({
+    schema: {
+      form: {
+        name: 'Survey',
+        description: null,
+        elements: [
+          field('NumericField', 'height'),
+          field('BuildingPlanSection', 'drawing', { node_overrides: null }),
+        ],
+      },
+    },
+  });
+  const stage = (...operations) =>
+    workspace.stage({ baseRevision: workspace.getRevision(), operations });
+  const planNode = { planKey: 'drawing', node: 'rooms' };
+  const { key: _key, ...volume } = field('CalculatedField', 'volume', {
+    calculate: '$room_area * $height',
+  });
+
+  // By parentKey the form was called valid, and no longer opened.
+  const wrong = stage({ op: 'addField', field: volume, parentKey: 'drawing' });
+  assert.equal(wrong.valid, false);
+  assert.match(wrong.diagnostics[0].message, /give planNode/);
+
+  assert.equal(stage({ op: 'addField', field: volume, planNode }).valid, true);
+  assert.equal(workspace.getPendingDiff().length, 1);
+  const removal = stage({ op: 'removeField', fieldKey: 'height' });
+  assert.equal(removal.valid, false);
+  assert.deepEqual(removal.diagnostics[0].references, ['CalculatedField:drawing.rooms.volume']);
+  // What was proposed before still stands.
+  assert.equal(workspace.getPendingDiff().length, 1);
 });
