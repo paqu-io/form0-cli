@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline';
 import { describeFormCommands } from 'form0-core';
 import { formIssue } from './refusals.js';
+import { shortAnswer } from './short-answer.js';
 
 /** The commands about the conversation, beside those of the form. */
 const HELP = {
@@ -14,35 +15,6 @@ const EXIT = {
     'Ends the session, as the end of the input does. The last line says in unsavedChanges whether changes are lost.',
   arguments: [],
 };
-
-/** What every answer of `createFormCommands` has, mostly with nothing in it. */
-const STANDING = new Set([
-  'command',
-  'created',
-  'changed',
-  'removed',
-  'shown',
-  'hidden',
-  'notices',
-  'issues',
-  'question',
-  'row',
-]);
-const isNothing = (value) => value === null || (Array.isArray(value) && value.length === 0);
-
-/** An answer without its empty parts; what `inspect` was asked for stays, empty or not. */
-function shortAnswer({ command, status, problems, last, ...rest }) {
-  const parts = {
-    command,
-    status,
-    problems,
-    ...rest,
-    ...(last === undefined ? {} : { last: last && shortAnswer(last) }),
-  };
-  return Object.fromEntries(
-    Object.entries(parts).filter(([name, value]) => !(STANDING.has(name) && isNothing(value)))
-  );
-}
 
 /** A line as the command it is, or the issue with it. */
 function readLine(line) {

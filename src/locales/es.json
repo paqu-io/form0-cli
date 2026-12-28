@@ -972,7 +972,9 @@
       "not_a_record": "{file} no es un formulario guardado.",
       "other_form": "{file} se guardó desde otro formulario.",
       "unknown_id": "No se ha mostrado nada como {id}.",
-      "other_kind": "{id} es otra cosa: {kind}."
+      "other_kind": "{id} es otra cosa: {kind}.",
+      "persons_only": "Solo la persona que rellena el formulario puede usar {command}.",
+      "person_keeps": "La persona ha preferido conservarlo."
     },
     "plan": {
       "noFloors": "Aún no hay plantas: add floor",

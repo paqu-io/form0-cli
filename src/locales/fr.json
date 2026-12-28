@@ -972,7 +972,9 @@
       "not_a_record": "{file} n'est pas un formulaire enregistré.",
       "other_form": "{file} a été enregistré depuis un autre formulaire.",
       "unknown_id": "Rien n'a été affiché comme {id}.",
-      "other_kind": "{id} est autre chose : {kind}."
+      "other_kind": "{id} est autre chose : {kind}.",
+      "persons_only": "Seule la personne qui remplit le formulaire peut utiliser {command}.",
+      "person_keeps": "La personne a préféré le garder."
     },
     "plan": {
       "noFloors": "Pas encore d'étage : add floor",

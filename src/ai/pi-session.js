@@ -7,7 +7,7 @@ import { FORM0_AI_SYSTEM_PROMPT } from './system-prompt.js';
 import { Form0DocsClient } from './docs-client.js';
 import { LOCAL_PROVIDERS } from './model-access.js';
 import { discoverOllamaModels, ollamaModelsConfig } from './ollama-models.js';
-import { isSelectedModel, PiConversation, textResult } from './pi-conversation.js';
+import { PiConversation, textResult } from './pi-conversation.js';
 import { schemaSessionKey } from './schema-workspace.js';
 
 const TOOL_NAMES = ['form0_authoring_context', 'form0_propose_mutations', 'form0_docs'];
@@ -146,20 +146,8 @@ export class Form0PiSession extends PiConversation {
   }
 
   preflight(request) {
-    if (!isSelectedModel(this.model))
-      throw new Error(
-        'No model is selected. Use /model <provider>/<model>; AI commands start with /. Use /providers and /login first if needed.'
-      );
     const prompt = this.buildPrompt(request);
-    const estimatedTokens = Math.ceil(prompt.length / 4) + 8192;
-    if (estimatedTokens > this.model.contextWindow) {
-      throw new Error(
-        `The complete form requires about ${estimatedTokens} tokens, above this model's ${this.model.contextWindow}-token context window`
-      );
-    }
-    if (this.isCloudProvider() && !this.getCloudPolicy().allowCloud) {
-      throw new Error('Cloud AI is disabled by this form schema; select a local model');
-    }
+    this.checkRequest(prompt);
     return prompt;
   }
 

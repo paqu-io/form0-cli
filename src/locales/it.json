@@ -972,7 +972,9 @@
       "not_a_record": "{file} non è un modulo salvato.",
       "other_form": "{file} è stato salvato da un altro modulo.",
       "unknown_id": "Nulla è stato mostrato come {id}.",
-      "other_kind": "{id} è un’altra cosa: {kind}."
+      "other_kind": "{id} è un’altra cosa: {kind}.",
+      "persons_only": "Solo la persona che compila il modulo può usare {command}.",
+      "person_keeps": "La persona ha preferito tenerlo."
     },
     "plan": {
       "noFloors": "Ancora nessun piano: add floor",

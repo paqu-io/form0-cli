@@ -5,10 +5,13 @@ import { openForm } from './open-form.js';
 import { printedAnswer } from './print-answer.js';
 import { createPlanPrinter } from './print-plan.js';
 import { quietly } from './quiet.js';
+import { formIssue, refusal } from './refusals.js';
+import { shortAnswer, withShortIds } from './short-answer.js';
 import { createShortIds } from './short-ids.js';
 import { typedDefinitions } from './typed-definitions.js';
 import { readTypedLine } from './typed-line.js';
 import { createPlanReader } from './typed-plan.js';
+import { changeIds, longIds, writeTypedLine } from './write-line.js';
 
 /**
  * A form being filled in by typed lines (2026-12-27): each is run, and answered with the text to
@@ -46,14 +49,22 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
   const print = (answer) => printedAnswer(answer, ids, drawing);
   let isTold = false;
 
+  const refused = (error) => {
+    if (!error.issues) throw error;
+    return { status: 'refused', ...error };
+  };
   async function asked(line) {
     try {
       return await commands.run(readTypedLine(line, reading));
     } catch (error) {
-      if (!error.issues) throw error;
-      return { status: 'refused', ...error };
+      return refused(error);
     }
   }
+  const shortOf = (id) =>
+    now().rows.some((row) => row.id === id) || ids.has(id) ? ids.short(id) : id;
+  const unknownId = (id) => {
+    throw refusal(formIssue('unknown_id', { id }));
+  };
 
   return {
     commands,
@@ -70,6 +81,32 @@ export async function openTypedForm(authored, { recordPath = null, columns } = {
       if (/^p(review)?$/.test(line)) return formatSchemaPreviewLines(authored).join('\n');
       return quietly(async () => print(await asked(typed)));
     },
+    /**
+     * Runs a command given as data, with the short ids of what it names.
+     * @param {object} command
+     * @returns {Promise<{ answer: object, text: string }>} `answer`: as data, with short ids and
+     *   without its empty parts; `text`: as it is shown
+     */
+    give: (command) =>
+      quietly(async () => {
+        let full;
+        try {
+          full = await commands.run(longIds(command, definitions, ids, unknownId));
+        } catch (error) {
+          const { issues } = refused(error);
+          full = await commands.tell(command, 'refused', { issues });
+        }
+        // Shown first: that is what numbers the ids.
+        const text = print(full);
+        return { answer: withShortIds(shortAnswer(full), ids), text };
+      }),
+    /** Such a command, as it would be typed. */
+    lineOf: (command) =>
+      writeTypedLine(command, {
+        definitions,
+        plan,
+        read: (line) => changeIds(readTypedLine(line, reading), definitions, shortOf),
+      }),
     /** Which rows are open, outermost first: `rooms #1 / cracks #4`. */
     openRows: () =>
       now()

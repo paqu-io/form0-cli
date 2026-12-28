@@ -2,7 +2,7 @@ import fs from 'fs-extra';
 import { createAgentSession, DefaultResourceLoader } from '@earendil-works/pi-coding-agent';
 import { AIModelAccess } from './model-access.js';
 
-export const isSelectedModel = (model) =>
+const isSelectedModel = (model) =>
   Boolean(model?.provider && model.id && model.provider !== 'unknown' && model.id !== 'unknown');
 
 /** A tool's answer, as the model reads it. */
@@ -129,6 +129,23 @@ export class PiConversation {
     await this.hardenFiles();
     this.model = model;
     return model;
+  }
+
+  /** @param {string} sent all that goes with a request @throws when it can't be sent, saying why */
+  checkRequest(sent) {
+    if (!isSelectedModel(this.model))
+      throw new Error(
+        'No model is selected. Use /model <provider>/<model>; AI commands start with /. Use /providers and /login first if needed.'
+      );
+    const estimatedTokens = Math.ceil(sent.length / 4) + 8192;
+    if (estimatedTokens > this.model.contextWindow) {
+      throw new Error(
+        `The complete form requires about ${estimatedTokens} tokens, above this model's ${this.model.contextWindow}-token context window`
+      );
+    }
+    if (this.isCloudProvider() && !this.getCloudPolicy().allowCloud) {
+      throw new Error('Cloud AI is disabled by this form schema; select a local model');
+    }
   }
 
   /** Sends a request, waits for all that follows from it, and gives the text it ends with. */

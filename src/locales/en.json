@@ -972,7 +972,9 @@
       "not_a_record": "{file} isn't a saved form.",
       "other_form": "{file} was saved from another form.",
       "unknown_id": "Nothing has been shown as {id}.",
-      "other_kind": "{id} is something else: {kind}."
+      "other_kind": "{id} is something else: {kind}.",
+      "persons_only": "Only the person filling in the form can use {command}.",
+      "person_keeps": "The person chose to keep it."
     },
     "plan": {
       "noFloors": "No floors yet: add floor",

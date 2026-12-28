@@ -33,6 +33,11 @@ export function createShortIds(planLists = new Map()) {
       const parts = typed.split(':').map(longOf);
       return parts.includes(undefined) ? undefined : parts.join(':');
     },
+    /** Whether it has been shown. */
+    has: (id) =>
+      String(id)
+        .split(':')
+        .every((part) => ids.includes(part)) || ids.includes(id),
     /** A sentence of core's, which names elements by their real ids. */
     inText: (text) => text.replace(LONG, (id) => (ids.includes(id) ? one(id) : id)),
     /** The elements shown so far, of these kinds, or of any. */
