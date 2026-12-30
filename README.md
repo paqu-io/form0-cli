@@ -368,6 +368,7 @@ The next CLI release reports structured calculation diagnostics separately from 
 errors. Diagnostic details go to stderr; evaluated state remains on stdout.
 
 - Standalone `validate` exits 1 for structural failures or calculation-analyzer errors.
+  Both cover the fields added to a building plan.
 - Standalone `run` prints evaluated state and exits 1 if the runtime snapshot contains an error.
   Errors from intermediate calculation passes remain part of that evaluation.
 - Warnings alone exit 0. Watch, serve, and interactive sessions remain available for recovery.

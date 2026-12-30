@@ -1,8 +1,8 @@
 import fs from 'fs-extra';
-import { validateSchema } from 'form0-core';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { t } from '../utils/i18n.js';
 import { collectCalculationIssues } from '../utils/calculation-checks.js';
+import { validateFormSchema } from '../utils/validate-form-schema.js';
 import {
   createTerminalDiagnosticReporter,
   printCalculationStatus,
@@ -17,7 +17,7 @@ export async function validateCommand(file, options = {}) {
     ensureChoiceValuesForSchema(data.form.elements || []);
 
     // Validate form schema with form0-core
-    validateSchema(data.form);
+    validateFormSchema(data);
 
     const issues = collectCalculationIssues(data);
     printSchemaStructureStatus();

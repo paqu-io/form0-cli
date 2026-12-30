@@ -1,10 +1,24 @@
-import { analyzeCalculationExpression, flattenFields } from 'form0-core';
+import {
+  analyzeCalculationExpression,
+  flattenFields,
+  validateFormAuthoringSchema,
+} from 'form0-core';
 import { createTerminalDiagnosticReporter } from './calculation-reporting.js';
 
 const analysisCache = new Map();
+const CALCULATION = 'calculation:';
+
+/** The issues of the calculations inside building plans, each named by its place: plan.rooms.area. */
+function planCalculationIssues(schema) {
+  return validateFormAuthoringSchema({ schema })
+    .diagnostics.filter(({ source }) => source?.startsWith(CALCULATION))
+    .map((issue) => ({ ...issue, dataName: issue.source.slice(CALCULATION.length) }))
+    .filter(({ dataName }) => dataName.includes('.'));
+}
 
 /**
- * Run the form0-core calculation analyzer on every CalculatedField in a schema.
+ * Run the form0-core calculation analyzer on every CalculatedField in a schema, those its author
+ * added to a building plan too.
  * These are the same checks the reform calculation editor shows while typing.
  * @param {{ form: { elements?: Array<Object> } }} schema
  * @returns {Array<{ dataName: string, severity: string, code: string, message: string }>}
@@ -32,6 +46,12 @@ export function collectCalculationIssues(schema) {
         code: issue.code,
         message: issue.message,
       });
+    }
+  }
+
+  if (fields.some((field) => field.type === 'BuildingPlanSection')) {
+    for (const { dataName, severity, code, message } of planCalculationIssues(schema)) {
+      issues.push({ dataName, severity, code, message });
     }
   }
 

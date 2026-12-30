@@ -3,7 +3,6 @@ import chokidar from 'chokidar';
 import { createServer } from 'http';
 import path from 'path';
 import { colors } from '../utils/theme.js';
-import { validateSchema } from 'form0-core';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { t } from '../utils/i18n.js';
 import { createApp } from '../server/express-server.js';
@@ -16,6 +15,7 @@ import {
   waitForPort,
 } from '../utils/app-dev-server.js';
 import { collectCalculationIssues } from '../utils/calculation-checks.js';
+import { validateFormSchema } from '../utils/validate-form-schema.js';
 import { createTerminalDiagnosticReporter } from '../utils/calculation-reporting.js';
 import { printServeBanner } from '../utils/serve-banners.js';
 
@@ -132,7 +132,7 @@ class Form0Server {
     // Process SingleChoiceField choices before validation
     ensureChoiceValuesForSchema(data.form.elements || []);
 
-    validateSchema(data.form);
+    validateFormSchema(data);
     if (JSON.stringify(data) !== JSON.stringify(this.currentSchema))
       this.diagnosticReporter.reset();
     this.diagnosticReporter.report([], {

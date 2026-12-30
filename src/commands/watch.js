@@ -1,13 +1,14 @@
 import chokidar from 'chokidar';
 import fs from 'fs-extra';
 import path from 'path';
-import { createFormEngine, validateSchema } from 'form0-core';
+import { createFormEngine } from 'form0-core';
 import { ensureChoiceValuesForSchema } from '../utils/ensure-choice-values.js';
 import { filterValidValues } from '../utils/value-validation.js';
 import yaml from 'yaml';
 import { colors } from '../utils/theme.js';
 import { t, tn } from '../utils/i18n.js';
 import { collectCalculationIssues } from '../utils/calculation-checks.js';
+import { validateFormSchema } from '../utils/validate-form-schema.js';
 import {
   createTerminalDiagnosticReporter,
   printCalculationStatus,
@@ -105,7 +106,7 @@ class Form0Watcher {
     // Process SingleChoiceField choices before validation
     ensureChoiceValuesForSchema(data.form.elements || []);
 
-    validateSchema(data.form); // Validate on load
+    validateFormSchema(data); // Validate on load
     if (JSON.stringify(data) !== JSON.stringify(this.currentSchema))
       this.diagnosticReporter.reset();
     this.calculationIssues = collectCalculationIssues(data);
@@ -190,7 +191,7 @@ class Form0Watcher {
 
   validateCurrentSchema() {
     try {
-      validateSchema(this.currentSchema.form);
+      validateFormSchema(this.currentSchema);
       printSchemaStructureStatus();
       return printCalculationStatus(this.calculationIssues);
     } catch (err) {

@@ -1,7 +1,6 @@
 import fs from 'fs-extra';
 import path from 'path';
 import chalk from 'chalk';
-import { validateSchema } from 'form0-core';
 import { ensureChoiceValuesForSchema } from '../../../utils/ensure-choice-values.js';
 import { initForInteractive } from '../../init.js';
 import { COMMON_SCHEMA_PATTERNS } from '../../../utils/constants.js';
@@ -10,6 +9,7 @@ import { showSchemaPreview } from '../../../utils/display-utils.js';
 import { t } from '../../../utils/i18n.js';
 import { colors } from '../../../utils/theme.js';
 import { collectCalculationIssues } from '../../../utils/calculation-checks.js';
+import { validateFormSchema } from '../../../utils/validate-form-schema.js';
 import {
   createTerminalDiagnosticReporter,
   printCalculationStatus,
@@ -267,7 +267,7 @@ export class SchemaManager {
     // Process SingleChoiceField choices before validation
     ensureChoiceValuesForSchema(data.form.elements || []);
 
-    validateSchema(data.form);
+    validateFormSchema(data);
     if (!options.deferDiagnostics) {
       createTerminalDiagnosticReporter().report([], {
         staticIssues: collectCalculationIssues(data),
@@ -317,7 +317,7 @@ export class SchemaManager {
       // Always reload from file before validating to ensure we're validating the current file state
       if (options.reload !== false) await this.reloadSchema({ ...options, deferDiagnostics: true });
 
-      validateSchema(this.currentSchema.form);
+      validateFormSchema(this.currentSchema);
       const issues = collectCalculationIssues(this.currentSchema);
       printSchemaStructureStatus();
       if (!options.deferDiagnostics) {
