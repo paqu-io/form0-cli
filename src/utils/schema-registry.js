@@ -296,6 +296,8 @@ function removeObjectRange(arrayContent, range) {
     }
     if (arrayContent[i] === '\n') {
       removeEnd = i;
+      // The whole line goes, with what it is indented by.
+      while (/[ \t]/.test(arrayContent[removeStart - 1] ?? '')) removeStart -= 1;
     }
   } else {
     let j = removeStart - 1;
@@ -388,6 +390,17 @@ export async function registryHasForm(registryPath, formId) {
   return Boolean(findEntryRangeById(inner, formId));
 }
 
+/** The registry without the imports of a form's own files, which are in the folder named by its id. */
+function removeFormImports(source, formId) {
+  const fromFolder = `(['"])\\./${escapeRegExp(formId)}/[^'"\\n]*\\1`;
+  const attributes = '(?:[ \\t]*with[ \\t]*\\{[^}]*\\})?';
+  return source.replace(
+    new RegExp(`^import\\b[^;'"]*${fromFolder}${attributes}[ \\t]*;?[ \\t]*(?:\\r?\\n|$)`, 'gm'),
+    ''
+  );
+}
+
+/** Takes a form out of the registry, with the imports of its files: its folder is deleted too. */
 export async function removeFormFromRegistry(registryPath, formId) {
   const source = await fs.readFile(registryPath, 'utf8');
   const range = findFormsArrayRange(source);
@@ -403,6 +416,6 @@ export async function removeFormFromRegistry(registryPath, formId) {
 
   const updatedInner = removeObjectRange(inner, entryRange);
   const updated = source.slice(0, range.start + 1) + updatedInner + source.slice(range.end);
-  await fs.writeFile(registryPath, updated);
+  await fs.writeFile(registryPath, removeFormImports(updated, formId));
   return { removed: true };
 }
