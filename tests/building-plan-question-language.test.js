@@ -61,7 +61,7 @@ test('the page’s locale and measurement system word the server’s plan questi
   assert.equal(question.params.title, 'Mur partagé : choisir une valeur');
   assert.deepEqual(
     question.params.buttons.map((button) => button.label),
-    ['Chambre (pièce 1) : 8,2 ft', 'Chambre (pièce 2) : 9,84 ft', 'Annuler la modification']
+    [`Chambre (pièce 1) : 8' 2 7/16"`, `Chambre (pièce 2) : 9' 10 1/8"`, 'Annuler la modification']
   );
 });
 

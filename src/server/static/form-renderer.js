@@ -2028,6 +2028,8 @@ export class FormRenderer {
         if (field.min !== undefined) input.min = this.presentation.toDisplay(field, field.min);
         if (field.max !== undefined) input.max = this.presentation.toDisplay(field, field.max);
         if (field.format === 'integer') input.step = '1';
+        if (this.formStateManager?.planNumbers?.takes(field))
+          this.formStateManager.planNumbers.attach(input, field);
         input.dataset.fieldValue = 'true';
         break;
 

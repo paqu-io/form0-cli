@@ -1,5 +1,6 @@
 import { normalizeChoiceOperationValue } from './choice-operation-values.js';
 import { setFieldLabelText } from './dom-utils.js';
+import { PlanNumberFields } from './building-plan-number-fields.js';
 
 /**
  * Manages form state updates and value preservation
@@ -8,6 +9,7 @@ export class FormStateManager {
   constructor(formRenderer, { diagnostics = null } = {}) {
     this.formRenderer = formRenderer;
     this.numericDisplayValues = new WeakMap();
+    this.planNumbers = new PlanNumberFields(this);
     this.diagnostics = diagnostics;
     this.managedUpdate = null;
     this.customValidation = [];
@@ -518,6 +520,8 @@ export class FormStateManager {
 
     switch (field.type) {
       case 'NumericField':
+        if (this.planNumbers.inFeet(field))
+          return this.formRenderer.presentation.readField(field, rawValue) ?? null;
         return (
           this.formRenderer.presentation?.fromDisplay(
             field,
@@ -568,6 +572,8 @@ export class FormStateManager {
     const rawValue = element.value ?? '';
     const shown = this.numericDisplayValues.get(container);
     if (field.type === 'NumericField' && shown?.text === rawValue) return shown.value;
+    if (this.planNumbers.inFeet(field))
+      return this.planNumbers.readFeet(field, container, rawValue);
     return this.parseFieldValue(field, rawValue);
   }
 
@@ -964,12 +970,20 @@ export class FormStateManager {
     }
   }
 
+  /** What a number field's box shows of its value: a number, or a plan's feet and inches. */
+  numericText(field, value) {
+    const presentation = this.formRenderer.presentation;
+    if (this.planNumbers.inFeet(field)) return presentation.fieldText(field, value);
+    return presentation?.toDisplay(field, value) ?? value;
+  }
+
   updateFieldValue(field, container, value, force = false) {
     if (value === undefined) return;
 
     if (field.type === 'NumericField') {
       const canonical = value;
-      value = this.formRenderer.presentation?.toDisplay(field, value) ?? value;
+      value = this.numericText(field, value);
+      if (force && container) this.planNumbers.written(container, canonical);
       if (container && typeof container === 'object')
         this.numericDisplayValues.set(container, {
           value: canonical,
@@ -1078,6 +1092,7 @@ export class FormStateManager {
     // Retain only this control's latest server policy for immediate presence feedback.
     container._form0Validation = { isRequired, errorMessage };
     this.clearFieldInstanceError(container);
+    errorMessage = this.planNumbers.message(container) ?? errorMessage;
 
     if (errorMessage) {
       this.showFieldInstanceError(container, errorMessage);
@@ -2084,8 +2099,7 @@ export class FormStateManager {
     }
 
     const field = this.formRenderer.findFieldByDataName(fieldDataName);
-    if (field?.type === 'NumericField')
-      valueToSet = this.formRenderer.presentation?.toDisplay(field, valueToSet) ?? valueToSet;
+    if (field?.type === 'NumericField') valueToSet = this.numericText(field, valueToSet);
     // Convert the value to string for display
     const displayValue = valueToSet === null || valueToSet === undefined ? '' : String(valueToSet);
     input.value = displayValue;

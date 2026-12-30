@@ -676,7 +676,11 @@ export function createPreviewEventUI({
           const node = stateManager.getNodeState(result.state, contextPath);
           const value = node?.values?.[field.data_name];
           stateManager.updateFieldVisibility(container, node?.visible?.[field.data_name]);
+          const kept =
+            stateManager.planNumbers?.takes(field) &&
+            stateManager.planNumbers.keepsTyping(container, value);
           if (
+            !kept &&
             Object.hasOwn(node?.values || {}, field.data_name) &&
             JSON.stringify(stateManager.readFieldValue(field, container)) !== JSON.stringify(value)
           )
