@@ -5,7 +5,7 @@ import { printedAnswer } from '../src/form-fill/print-answer.js';
 import { createPlanPrinter } from '../src/form-fill/print-plan.js';
 import { createShortIds } from '../src/form-fill/short-ids.js';
 import { setLocale } from '../src/utils/i18n.js';
-import { drawnForm } from './helpers/form-fill.js';
+import { drawnForm, surveyWithPlan } from './helpers/form-fill.js';
 
 // What stands in a room of the form's plan, or on its walls: columns, beams
 // and free walls, by commands. And the room's own corners.
@@ -106,5 +106,34 @@ test('a corner moves with its two walls, and the change says where each was', as
 
   const refused = await run({ command: 'move_end', element: id, end: 'start', by });
   assert.deepEqual([codes(refused), refused.issues[0].use], [['room_wall'], 'move_corner']);
+  session.dispose();
+});
+
+test('a form in feet and inches shows its plan as its fields do', async () => {
+  const schema = surveyWithPlan();
+  schema.form.measurement_system = 'imperial';
+  const { run, room, plan, walls, session } = await drawnForm(schema);
+  const ids = createShortIds();
+  const printer = createPlanPrinter(plan, ids);
+  const plain = (text) => stripVTControlCharacters(text);
+  const read = async (name) =>
+    plain(printer.read(await run({ command: 'inspect', name })).join('\n'));
+
+  assert.match(await read(room), /16' 4 7\/8" × 13' 1 1\/2", 215\.3 ft², at \(0", 0"\)/);
+  assert.match(await read(walls[0].id), /^wall #\d+ \S+  16' 4 7\/8", (7 7\/8|11 13\/16)"/);
+  const { id: door } = await run({
+    command: 'add_door',
+    wall: walls[0].id,
+    offset: 0.6096,
+    width: 0.9144,
+    height: 2.032,
+  });
+  assert.match(await read(door), /3' 0" × 6' 8", 2' 0" from the left end of #\d+/);
+  const changed = await run({
+    command: 'set',
+    element: walls[0].id,
+    values: { wall_thickness: 0.123825 },
+  });
+  assert.match(plain(printedAnswer(changed, ids, printer)), /wall_thickness: .+" → 4 7\/8"/);
   session.dispose();
 });

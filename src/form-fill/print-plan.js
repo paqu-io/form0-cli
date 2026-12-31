@@ -33,24 +33,18 @@ function byKind(entries) {
  * @param {object} ids `createShortIds`'
  */
 export function createPlanPrinter(plan, ids) {
-  const number = (value, { factor, decimals }) => Number((value * factor).toFixed(decimals));
   function measure(value, name, kind) {
-    const unit = plan.unit(name, kind);
-    if (value == null || !unit) return shownValue(value);
-    if (typeof value === 'number') return colors.value(`${number(value, unit)} ${unit.unit}`);
+    if (value == null || !plan.unit(name, kind)) return shownValue(value);
+    if (typeof value === 'number') return colors.value(plan.inWords([value], name, kind));
     return typeof value === 'object'
       ? colors.value([value].flat().map(place).join(' '))
       : shownValue(value);
   }
-  const place = ({ x, y }) => {
-    const unit = plan.unit('length');
-    return `(${number(x, unit)}, ${number(y, unit)})`;
-  };
-  /** Sizes in one unit: `0.9 × 2 m`. */
+  const place = ({ x, y }) => `(${plan.shown(x, 'x')}, ${plan.shown(y, 'y')})`;
+  /** Sizes in one unit: `0.9 × 2 m`, or `3' 0" × 6' 8"`. */
   const size = (values, name, kind) => {
-    const unit = plan.unit(name, kind);
-    const known = values.filter((value) => value != null).map((value) => number(value, unit));
-    return known.length ? `${known.join(' × ')} ${unit.unit}` : '';
+    const known = values.filter((value) => value != null);
+    return known.length ? plan.inWords(known, name, kind) : '';
   };
   const length = (key, value) =>
     value == null ? '' : word(key, { length: size([value], 'length') });

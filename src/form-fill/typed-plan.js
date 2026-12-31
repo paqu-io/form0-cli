@@ -69,8 +69,9 @@ export function createPlanReader(plan) {
     },
     /** An answer to one of the plan's fields. */
     answer(name, text) {
-      const unit = plan.fieldUnit(name);
-      return unit ? withUnit(text.trim(), unit) : typedAnswer(plan.field(name), text);
+      if (!plan.fieldUnit(name)) return typedAnswer(plan.field(name), text);
+      // As the field takes it, in metres: `12.5` keeps its half, `8 10` and `4 7/8` need no marks.
+      return plan.read(text, name) ?? text.trim();
     },
   };
 }

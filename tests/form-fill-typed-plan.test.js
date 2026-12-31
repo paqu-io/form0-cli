@@ -59,16 +59,25 @@ test('a bare number is in the unit the form shows, and any other is as it is wri
   assert.equal(by('move wall #2 "12 ft 6 in"'), '12 ft 6 in');
   assert.equal(by('move wall #2 far'), 'far');
   const answers = (line, using = read) => using(line).values;
-  assert.deepEqual(answers('set #2 wall_thickness 300'), { wall_thickness: '300 mm' });
+  assert.deepEqual(answers('set #2 wall_thickness 300'), { wall_thickness: 0.3 });
+  assert.deepEqual(answers('set #2 wall_thickness 12,5'), { wall_thickness: 0.0125 });
   assert.deepEqual(answers('set #2 wall_thickness 30 cm'), { wall_thickness: '30 cm' });
   assert.deepEqual(answers('set #2 wall_height=3 wall_label="A 1"'), {
-    wall_height: '3 m',
+    wall_height: 3,
     wall_label: 'A 1',
   });
   const imperial = await reader('imperial');
   assert.equal(imperial('move wall #2 1').by, '1 ft');
-  assert.deepEqual(answers('set #2 wall_thickness 8', imperial), { wall_thickness: '8 in' });
+  assert.deepEqual(answers('set #2 wall_thickness 8', imperial), { wall_thickness: 0.2032 });
   assert.deepEqual(answers('set #1 floor_upper_number 2', imperial), { floor_upper_number: 2 });
+  // As the field takes them, with or without their marks; what is no length, for core to refuse.
+  for (const typed of ['4 7/8', '4 7/8"', '4 7/8 in'])
+    assert.deepEqual(answers(`set #2 wall_thickness ${typed}`, imperial), {
+      wall_thickness: 0.123825,
+    });
+  for (const typed of ['8 10', `8'10`, `8' 10"`, '8 ft 10 in'])
+    assert.deepEqual(answers(`set #2 wall_height ${typed}`, imperial), { wall_height: 2.6924 });
+  assert.deepEqual(answers('set #2 wall_thickness abc', imperial), { wall_thickness: 'abc' });
 });
 
 test('places and shapes are read number by number', () => {
@@ -180,7 +189,7 @@ test('an id goes to the form or the plan by what it is of', async () => {
   assert.deepEqual(read('set #3 door_offset 0.5 --room #2'), {
     command: 'set',
     element: 'door',
-    values: { door_offset: '0.5 m' },
+    values: { door_offset: 0.5 },
     room: 'wall',
   });
   assert.equal(read('remove #2:#9'), 'unknown_id');
